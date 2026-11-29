@@ -503,7 +503,7 @@ async function printCatalogue(){
     const paragraphs=String(body||"").split("\n").filter(line=>line.trim()).map(line=>{const value=line.trim(),isList=/^(?:\d+[.)]|[א-ת][.)])\s*/u.test(value);return '<p'+(isList?' class="rule-list-line"':'')+'>'+escapeHtml(value).replace(/\*([^*\n]+)\*/g,"<strong>$1</strong>")+'</p>'}).join("");
     return '<section class="catalogue-rule-section"><h2>'+escapeHtml(title)+'</h2><div class="catalogue-rule-copy">'+paragraphs+'</div></section>';
   };
-  const extraConditionsMatch=String(ruleSections[2].body||"").match(/(?:^|\n)\s*\*?תנאים נוספים\*?\s*:\s*\n/i);
+  const extraConditionsMatch=String(ruleSections[2].body||"").match(/(?:^|\n)\s*\*?תנאים נוספים:?\*?\s*\n/i);
   let fathersBody=ruleSections[2].body||"",extraConditionsBody="";
   if(extraConditionsMatch){
     const splitAt=extraConditionsMatch.index+(extraConditionsMatch[0].startsWith("\n")?1:0);
