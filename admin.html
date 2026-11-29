@@ -500,7 +500,7 @@ async function printCatalogue(){
     {title:ruleValues.title3,body:ruleValues.body3}
   ];
   const ruleMarkup=ruleSections.map(section=>{
-    const paragraphs=String(section.body||"").split(/\\n\\s*\\n/).flatMap(block=>block.split("\\n").filter(line=>line.trim()).map(line=>'<p>'+escapeHtml(line.trim()).replace(/\\*([^*]+)\\*/g,"<strong>$1</strong>")+'</p>')).join("");
+    const paragraphs=String(section.body||"").split(/\n\s*\n/).flatMap(block=>block.split("\n").filter(line=>line.trim()).map(line=>'<p>'+escapeHtml(line.trim()).replace(/\*([^*]+)\*/g,"<strong>$1</strong>")+'</p>')).join("");
     return '<section class="catalogue-rule-section"><h2>'+escapeHtml(section.title)+'</h2><div class="catalogue-rule-copy">'+paragraphs+'</div></section>';
   }).join("");
   pages.push('<section class="page rules-page" dir="rtl"><header class="page-head"><div class="brand">הרשקופ שול</div><div class="heading">נהלי חלוקה, מכירה ואבות ובנים</div></header><div class="catalogue-rules">'+ruleMarkup+'</div><footer>הרשקופ שול · '+(contentPageCount+2)+'</footer></section>');
