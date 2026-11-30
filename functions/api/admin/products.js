@@ -98,6 +98,11 @@ export async function onRequest({ request, env, waitUntil }) {
     if (request.method === "DELETE") {
       const recordId = typeof body?.recordId === "string" ? body.recordId : "";
       if (!/^rec[A-Za-z0-9]+$/.test(recordId)) return json({ error: "מוצר לא תקין" }, 400);
+      if (body?.permanent === true) {
+        const removal = await airtable(env, recordId, { method: "DELETE" });
+        if (!removal.ok) return json({ error: "לא ניתן למחוק את המוצר" }, 502);
+        return json({ success: true, deleted: true });
+      }
       const response = await airtable(env, recordId, { method: "PATCH", body: JSON.stringify({ fields: { Hidden: true } }) });
       if (!response.ok) return json({ error: "לא ניתן להסתיר את המוצר" }, 502);
       return json({ success: true });
