@@ -21,7 +21,7 @@ button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradie
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .item{display:flex;gap:12px;align-items:center;border:1px solid #344765;border-radius:14px;padding:12px;margin:9px 0;background:linear-gradient(120deg,#1b2a42,#172338);box-shadow:0 3px 12px #0002;cursor:pointer}.item:hover{border-color:#688bbd;background:#20314b}
 .thumb{width:76px;height:76px;border-radius:11px;object-fit:cover;background:#0b1424;border:1px solid #3b4d68;flex:none}.itemmain{min-width:0;flex:1}.itemmain strong{display:block;overflow-wrap:anywhere;color:#f2f5fc}.itemmain small{color:#a8b6cd}
-#editor[hidden],#login[hidden],#app[hidden],.admin-tab-panel[hidden]{display:none}.notice{padding:10px 12px;border-radius:10px;background:#1b3555;color:#d9e9ff;margin:10px 0;border:1px solid #34577e}.error{background:#48252c;color:#ffdce0;border-color:#86434d}.empty{text-align:center;color:var(--muted);padding:24px;border:1px dashed #3b4c68;border-radius:14px;margin-top:12px}
+#editor[hidden],#login[hidden],#app[hidden],.admin-tab-panel[hidden],#deleteProduct[hidden]{display:none}.notice{padding:10px 12px;border-radius:10px;background:#1b3555;color:#d9e9ff;margin:10px 0;border:1px solid #34577e}.error{background:#48252c;color:#ffdce0;border-color:#86434d}.empty{text-align:center;color:var(--muted);padding:24px;border:1px dashed #3b4c68;border-radius:14px;margin-top:12px}
 .admin-tabs{display:flex;gap:9px;margin:0 0 14px;padding:6px;background:#0d1728;border:1px solid #2a3b57;border-radius:15px;position:sticky;top:66px;z-index:2}.admin-tab{flex:1;background:transparent;border:1px solid transparent;color:#aebbd0;padding:12px 14px}.admin-tab.active{background:linear-gradient(135deg,#b8892e,#f0cf72);border-color:#f5d98c;color:#171d2a;box-shadow:0 4px 14px #d3a94335}
 #bannerManager{margin:0;padding:18px;background:linear-gradient(145deg,#18263e,#121b2d);border:1px solid #354b6b;border-radius:18px}#bannerList{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px;margin-top:18px}#bannerList .item{display:grid;grid-template-columns:88px 1fr;grid-template-rows:auto auto;align-items:start;gap:8px;margin:0;padding:12px;min-width:0}#bannerList .thumb{width:88px;height:104px;grid-row:span 2;object-fit:contain}#bulletinProgress{width:100%;height:12px;accent-color:#e6bd58}#bannerList .item>button{grid-column:2;justify-self:start}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin:14px auto}.panel{padding:14px}.item{align-items:flex-start}.thumb{width:64px;height:64px}.admin-tabs{top:58px}.admin-tab{padding:10px 6px;font-size:.92rem}#bannerList{grid-template-columns:1fr}#bannerList .item{grid-template-columns:74px 1fr}#bannerList .thumb{width:74px;height:92px}}
@@ -125,7 +125,7 @@ button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradie
 <label><input id="showZero" type="checkbox"> הצג גם כשאין מלאי</label>
 <label><input id="hidden" type="checkbox"> הסתר מהחנות</label>
 </div>
-<div class="actions"><button type="submit" id="save">הוסף לרשימת השמירה</button><button type="button" class="secondary" id="cancel">ביטול</button></div>
+<div class="actions"><button type="submit" id="save">הוסף לרשימת השמירה</button><button type="button" class="secondary" id="cancel">ביטול</button><button type="button" class="danger" id="deleteProduct" hidden>🗑️ מחק מוצר</button></div>
 </form>
 <div id="formMsg" class="notice" hidden></div>
 </section>
@@ -561,6 +561,7 @@ async function load(){
 function resetForm(){
   editing=null;$("productForm").reset();$("emoji").value="🎁";
   $("editorTitle").textContent="מוצר חדש";$("save").textContent="הוסף לרשימת השמירה";
+  $("deleteProduct").hidden=true;
   message($("formMsg"),"");$("editor").hidden=true;
   $("editorHome").appendChild($("editor"));
 }
@@ -569,6 +570,7 @@ function edit(p){
   editing=p?p.recordId:null;
   $("editorTitle").textContent=p?"עריכת מוצר":"מוצר חדש";
   $("save").textContent="הוסף לרשימת השמירה";
+  $("deleteProduct").hidden=!p;
   $("name").value=p?.name||"";$("price").value=p?.price??"";
   $("stock").value=p?.stock??"";$("emoji").value=p?.emoji||"🎁";
   $("images").value=(p?.images&&p.images.length?p.images:(p?.image?[p.image]:[])).join("\n");
@@ -634,6 +636,24 @@ $("logout").addEventListener("click",async()=>{
 });
 $("add").addEventListener("click",()=>edit(null));
 $("cancel").addEventListener("click",resetForm);
+$("deleteProduct").addEventListener("click",async()=>{
+  if(!editing)return;
+  const id=editing,p=products.find(x=>x.recordId===id);if(!p)return;
+  if(!confirm("למחוק לצמיתות את המוצר \""+p.name+"\"? אי אפשר לשחזר פעולה זו."))return;
+  if(String(id).indexOf("draft-")===0){
+    pendingNew=pendingNew.filter(x=>x.tempId!==id);
+    products=products.filter(x=>x.recordId!==id);
+    resetForm();render();message($("listMsg"),"המוצר הוסר מהרשימה.");return;
+  }
+  const button=$("deleteProduct");button.disabled=true;message($("formMsg"),"מוחק את המוצר...");
+  try{
+    await api("/api/admin/products",{method:"DELETE",body:JSON.stringify({recordId:id,permanent:true})});
+    pending.delete(id);
+    products=products.filter(x=>x.recordId!==id);
+    resetForm();render();message($("listMsg"),"המוצר \""+p.name+"\" נמחק.");
+  }catch(err){message($("formMsg"),"המחיקה נכשלה: "+err.message,true)}
+  finally{button.disabled=false}
+});
 $("products").addEventListener("click",e=>{
   const button=e.target.closest("button[data-edit]");if(!button)return;
   e.preventDefault();e.stopPropagation();
