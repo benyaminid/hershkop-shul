@@ -97,6 +97,10 @@ export async function onRequest({ request, env, waitUntil }) {
   if (!(await isAdmin(request, env))) return json({ error: "נדרשת התחברות" }, 401);
   if (request.method === "GET") {
     try {
+      if (env.PREVIEW_MODE === "true" && env.PRODUCT_IMAGES) {
+        const records = await previewRecords(env);
+        return json({ products: records.map(present) });
+      }
       const records = await allRecords(env);
       return json({ products: records.map(present) });
     } catch (error) {
