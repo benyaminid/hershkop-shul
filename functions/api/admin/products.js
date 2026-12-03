@@ -1,7 +1,7 @@
 import { json, sameOrigin, isAdmin } from "../../_lib/admin-auth.js";
 import { queueProduct, delayedProductNotify } from "../../_lib/push.js";
 
-const TABLE_ID = "tblqCaAc3G8p2XjXO";
+const TABLE_ID = "tblECRtFJ1fWAHCuI";
 async function airtable(env, path = "", options = {}) {
   if (!env.AIRTABLE_WRITE_TOKEN || !env.AIRTABLE_BASE_ID) throw new Error("ConfigurationMissing");
   const url = "https://api.airtable.com/v0/" + env.AIRTABLE_BASE_ID + "/" + TABLE_ID + (path ? "/" + encodeURIComponent(path) : "");
