@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-04, 00:47
+עודכן לאחרונה: 2026-12-04, 01:05
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -1383,9 +1383,13 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - אימות קוד: נבדק שה-overlay הקודם הוסר, שה-PDF ממתין ליצירת PNG עם אלפא אמיתית, ושהגרסה/תיעוד תואמים. לא בוצעה בדיקה חזותית של PDF בדפדפן.
 
 
-### 04.12.2026 – יצירת סביבת Preview נפרדת
-- נוצר ענף GitHub בשם `preview` על בסיס `main`; ענף `main` ואתר Production לא שונו.
-- נוסף `PREVIEW_SETUP.md` עם כתובת Preview הצפויה, הנחיות להפעלת Preview deployments ב-Cloudflare Pages והגדרת Airtable ו-R2 נפרדים. האתר משתמש ב-Airtable וב-R2, לא ב-D1.
-- `index.html` ו-`sw.js`: גרסת המטמון בענף Preview הועלתה מ-v91 ל-v92; חותמת הזמן בתפריט: 04.12.26 00:47.
-- לא בוצעה גישה לחשבון Cloudflare דרך החיבור הנוכחי. לכן הגדרות Cloudflare Preview, משתני הסביבה, סודות ו-R2 bucket נפרד טרם הוגדרו, ולא נטען שהאתר Preview כבר פעיל או מבודד מנתוני Production. יש להשלים לפי `PREVIEW_SETUP.md` לפני בדיקות כתיבה.
-- לא שונו Airtable, R2, DNS, Netlify, ענף `main` או נתוני Production.
+### 04.12.2026 01:05 – הקמת סביבת Preview מבודדת והפעלת קטלוג בדיקות (v93)
+- Cloudflare: נבדק חשבון Pages `hershkop-shul`; ענף `preview` מוגדר לפריסה אוטומטית וענף `main` נשאר Production.
+- נוצר R2 bucket נפרד `hershkop-shul-preview`, והוגדר binding `PRODUCT_IMAGES` בסביבת Preview בלבד. הועתקו 85 קובצי תמונה ו-3 קובצי JSON ציבוריים (`site-content.json`, `site-banners.json`, `weekly-bulletin.json`). לא הועתקו קובצי Push פרטיים.
+- נוצר Airtable Base נפרד `הרשקופ-שול Preview` (ID `appVHt4cPej13ek5a`) עם טבלאות Products ו-Lottery Winners; הועתקו 69 מוצרי קטלוג, וטבלת הזוכים נשארה ריקה.
+- נוצרו ב-R2 Preview הקבצים `products.json` ו-`weekly-lottery.json`. קוד Preview ב-`functions/api/products.js`, `functions/api/admin/products.js` ו-`functions/api/winners.js` הותאם כך שקריאת/כתיבת המוצרים וההגרלה תשתמש במשאבי Preview מבודדים. מסלולי ניהול המוצרים ב-Preview אינם שולחים התראות Push.
+- הוגדרו ב-Preview משתני `PREVIEW_MODE=true`, `AIRTABLE_BASE_ID` ו-`AIRTABLE_TABLE_NAME`; מזהי טבלאות fallback עודכנו למזהים של בסיס Preview.
+- נותרה פעולה ידנית: להגדיר ב-Cloudflare Preview את הסודות `ADMIN_PASSWORD` ו-`ADMIN_SESSION_SECRET` עם ערכים חדשים שאינם זהים ל-Production, ואז לבצע redeploy. ממשק הניהול לא יוכל לאמת מנהל לפני הגדרת הסודות.
+- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v92 ל-v93; חותמת הזמן בתפריט: 04.12.26 01:05.
+- פריסת Preview שהופעלה בעקבות commit הקוד האחרון נצפתה בתהליך; נדרש אימות סופי לאחר השלמתה ובדיקת דפדפן. לא בוצעו בדיקות כתיבה לנתוני Production.
+- לא שונו ענף `main`, פריסת Production, משתני Production, דלי Production, DNS או נתוני Production.
