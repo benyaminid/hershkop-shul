@@ -1,49 +1,57 @@
 # סביבת Preview – הרשקופ-שול
 
-## כתובות וסנכרון
+## כתובות ופריסה
 
-- אתר Production: https://hershkop-shul.pages.dev (ענף `main`).
-- אתר Preview: https://preview.hershkop-shul.pages.dev (ענף `preview`, לאחר ש-Cloudflare Pages יוצר את פריסת הענף).
-- כל commit לענף `preview` יוצר פריסת בדיקה בלבד. אין למזג את ענף preview אל main כדי לפרסם עד שבעל האתר בדק ואישר את התוצאה.
-- קוד המקור וה-README בענף preview הם סביבת העבודה. main נשאר ללא שינוי.
+- Production: https://hershkop-shul.pages.dev (ענף `main`).
+- Preview: https://preview.hershkop-shul.pages.dev (ענף `preview`).
+- Cloudflare Pages מוגדר לפרוס ענפי Preview אוטומטית. `main` נשאר ענף הייצור.
+- אין למזג את `preview` אל `main` בלי בדיקה ואישור מפורש של בעל האתר.
 
-## הפרדת נתונים – חובה לפני בדיקת פעולות ניהול
+## משאבים מבודדים שהוקמו
 
-הקוד של האתר משתמש ב-Airtable וב-Cloudflare R2, ולא ב-D1. לכן אין להגדיר את סביבת Preview עם אותם credentials או אותו R2 bucket של Production.
+- R2 Preview bucket: `hershkop-shul-preview`.
+- Binding בסביבת Preview: `PRODUCT_IMAGES` -> `hershkop-shul-preview`.
+- הועתקו לדלי הבדיקות 85 קובצי תמונה ו-3 קובצי JSON ציבוריים: `site-content.json`, `site-banners.json`, `weekly-bulletin.json`.
+- נוצר `weekly-lottery.json` נפרד עם נתוני ההגרלה הציבוריים וההיסטוריה, ללא רישומי זוכים/פרטי ילדים.
+- לא הועתקו `push-subscribers.json`, `push-vapid.json` או נתוני Push פרטיים.
+- נוצר Airtable Base נפרד בשם "הרשקופ-שול Preview" (ID: `appVHt4cPej13ek5a`) עם טבלאות `Products` ו-`Lottery Winners`. הועתקו אליו 69 מוצרי קטלוג; טבלת הזוכים נשארה ריקה.
+- כדי שה-Preview יעבוד בלי לשתף טוקנים עם Production, קטלוג המוצרים של Preview נטען ונשמר ב-`products.json` בתוך R2. פעולות הניהול בענף Preview קוראות וכותבות לקובץ הזה בלבד. ההגרלה נשמרת ב-`weekly-lottery.json` בתוך R2.
 
-ב-Cloudflare Dashboard > Workers & Pages > hershkop-shul > Settings:
+## משתני Preview
 
-1. תחת Builds & deployments, ודא ש-Preview deployments פעיל לענפים שאינם main.
-2. תחת Variables and Secrets, עבור ל-Preview environment והגדר משתנים נפרדים:
-   - `AIRTABLE_TOKEN`: טוקן קריאה של Airtable בדיקה.
-   - `AIRTABLE_WRITE_TOKEN`: טוקן כתיבה של Airtable בדיקה.
-   - `AIRTABLE_BASE_ID`: Base בדיקה נפרד עם טבלאות Products ו-Lottery Winners והסכמה התואמת ל-Production.
-   - `AIRTABLE_TABLE_NAME`: `Products`.
-   - `WINNERS_AIRTABLE_TOKEN`: טוקן בדיקה בלבד אם מסלול הזוכים משתמש בו.
-   - `ADMIN_PASSWORD`: סיסמת מנהל נפרדת ל-Preview.
-   - `ADMIN_SESSION_SECRET`: מפתח אקראי נפרד ל-Preview.
-3. תחת Functions > R2 bucket bindings, הוסף binding בשם `PRODUCT_IMAGES` שמצביע ל-bucket נפרד, למשל `hershkop-shul-preview`. אין לחבר את bucket הייצור.
-4. אם מוגדרים bindings נוספים ב-Production, אל תעתיק אותם אוטומטית. הוסף ל-Preview רק bindings שנדרשים לקוד, עם משאבי בדיקה נפרדים.
-5. שמור את ההגדרות ב-Preview environment בלבד, לא ב-Production.
+הוגדרו ב-Cloudflare Pages Preview:
+- `PREVIEW_MODE=true`
+- `AIRTABLE_BASE_ID=appVHt4cPej13ek5a`
+- `AIRTABLE_TABLE_NAME=Products`
+- Binding `PRODUCT_IMAGES` לדלי Preview.
 
-## בדיקת בטיחות
+הקוד בענף Preview עודכן להשתמש במזהי טבלאות Airtable החדשים במקרה של fallback:
+- Products: `tblECRtFJ1fWAHCuI`
+- Lottery Winners: `tblzt0lSCWzvdKa1o`
 
-- לפני יצירת מוצרים, העלאת תמונות, שינוי הגרלה, באנרים או עלון, ודא ש-Preview מחובר ל-Airtable Base ול-R2 bucket של בדיקה בלבד.
-- אם משתני Preview או binding חסרים, ה-API עשוי להחזיר שגיאת תצורה. זה מצב בטוח ועדיף על חיבור לנתוני Production.
-- אין להשתמש בסיסמת המנהל של Production בסביבת Preview.
-- אין להפעיל התראות או לשלוח הודעות למנויי Production מתוך Preview.
-- כתובת Preview היא כתובת בדיקה, אך אינה בהכרח מוגנת בסיסמה. אל תכניס בה מידע אישי או סודי.
+**נדרשת הגדרה ידנית חד-פעמית של שני סודות Preview בלבד** ב-Cloudflare Dashboard > Workers & Pages > hershkop-shul > Settings > Variables and Secrets > Preview:
+- `ADMIN_PASSWORD`: סיסמת מנהל חדשה ונפרדת לסביבת Preview.
+- `ADMIN_SESSION_SECRET`: מחרוזת אקראית חזקה ונפרדת ל-Preview.
 
-## פרסום גרסה
+אין להשתמש בסיסמת Production. אין לשלוח סודות בצ'אט או לשמור אותם ב-GitHub. אחרי הגדרת הסודות יש לבצע redeploy לענף `preview`.
 
-1. עובדים ובודקים רק בענף `preview`.
-2. בודקים את הפריסה ואת פעולות האתר בסביבת נתונים נפרדת.
-3. רק לאחר אישור בעל האתר יוצרים Pull Request מ-`preview` אל `main`.
-4. ממזגים רק את השינויים שנבדקו. המיזוג יפעיל פריסת Production אוטומטית.
+אין צורך להגדיר `AIRTABLE_TOKEN`, `AIRTABLE_WRITE_TOKEN` או `WINNERS_AIRTABLE_TOKEN` עבור מסלולי Preview הנוכחיים, משום שהקטלוג, ניהול המוצרים וההגרלה משתמשים ב-R2 המבודד. בסיס Airtable הנפרד נשמר כעותק בדיקה ואפשר לחברו בעתיד אם יוגדרו לו טוקנים ייעודיים.
 
-## מצב ההקמה
+## כללי בטיחות
 
-- נוצר ענף GitHub בשם `preview` על בסיס `main`.
-- תיעוד ההקמה נשמר בענף זה.
-- לא בוצע שינוי ב-`main`, ב-Production, ב-DNS, ב-Netlify או בנתונים.
-- אין חיבור מאומת לחשבון Cloudflare מתוך חיבור GitHub הנוכחי; לכן הפעלת Preview ב-Dashboard והגדרת משתני Preview ו-R2 הם שלב תשתיתי שטרם ניתן לבצע דרך GitHub.
+- אין לחבר את Preview ל-R2 או ל-Airtable של Production.
+- אין להעתיק נתוני Push, סיסמאות, tokens, session secrets או פרטי ילדים מסביבת Production.
+- אין להפעיל שליחת התראות מתוך Preview. קוד שמירת המוצרים בענף Preview אינו מפעיל את התראות המוצר.
+- כתובת Preview אינה נחשבת פרטית או מוגנת בסיסמה. אין להזין בה מידע אישי או סודי.
+- אין למזג ל-`main` לפני בדיקה ואישור מפורש של בעל האתר.
+
+## אימות ומצב נוכחי
+
+- ענף `preview` נפרס בהצלחה לאחר השינויים האחרונים; יש להמתין לסיום הפריסה העדכנית ולבדוק את הכתובת.
+- נוצרו והוגדרו משאבי R2 ו-Airtable מבודדים.
+- הועתקו 69 רשומות מוצרים ל-Airtable Preview ו-69 רשומות ל-`products.json` ב-R2.
+- הועתקו 85 קובצי תמונה ו-3 קובצי JSON ציבוריים ל-R2 Preview; קובץ ההגרלה נוצר בנפרד.
+- קוד Preview עודכן כך שקריאת מוצרים וניהול מוצרים יעבדו מול R2 Preview, ולא מול Airtable Production.
+- סודות ההתחברות לממשק הניהול עדיין לא הוגדרו. עד להגדרתם, ממשק הניהול לא יוכל לאמת מנהל.
+- יש לאמת בפועל את כל מסלולי ה-API ואת התצוגה בדפדפן אחרי שהפריסה תסתיים.
+- לא שונו `main`, הגדרות Production, נתוני Production, DNS או דלי Production.
