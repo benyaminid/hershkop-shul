@@ -356,7 +356,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#news" data-p="news">נהלי חלוקה ומכירה</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">01.12.26 21:05</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v91</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 00:47</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v92</span></div>
 </nav></div></header>
 
 <main>
@@ -704,5 +704,17 @@ init();
 
 </script>
 <script src="./popup.js?v=6" defer></script>
+<script>
+(function(){
+  if(location.hostname.startsWith("preview.")){
+    var notice=document.createElement("div");
+    notice.textContent="סביבת בדיקה בלבד – שינויים כאן אינם מתפרסמים באתר הציבורי";
+    notice.setAttribute("role","status");
+    notice.style.cssText="position:fixed;z-index:99999;top:0;left:0;right:0;padding:8px 12px;text-align:center;background:#8b5cf6;color:#fff;font-weight:800;font-size:13px;box-shadow:0 2px 10px #0005";
+    document.body.appendChild(notice);
+    document.body.style.paddingTop="38px";
+  }
+})();
+</script>
 </body>
 </html>
