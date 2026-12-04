@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-04, 01:26
+עודכן לאחרונה: 2026-12-04, 10:26
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `main`
 
@@ -47,19 +47,43 @@
 
 | רכיב | כתובת / מזהה |
 |---|---|
-| האתר הפעיל | https://hershkop-shul.pages.dev/ |
-| ניהול מוצרים | https://hershkop-shul.pages.dev/admin.html |
+| האתר הראשי (Production) | https://hershkop-shul.pages.dev/ |
+| ניהול באתר הראשי | https://hershkop-shul.pages.dev/admin.html |
+| אתר הבדיקות (Preview) | https://preview.hershkop-shul.pages.dev/ |
+| ניהול באתר הבדיקות | https://preview.hershkop-shul.pages.dev/admin.html |
+| ענף האתר הראשי | `main` |
+| ענף אתר הבדיקות | `preview` |
 | אתר Netlify הישן | https://hershkop-shul.netlify.app/ |
 | GitHub | https://github.com/benyaminid/hershkop-shul |
 | Cloudflare Dashboard | https://dash.cloudflare.com/ |
-| Airtable Base | https://airtable.com/app4Bzao9FxtOgAS8 |
-| Base ID | `app4Bzao9FxtOgAS8` |
-| Branch | `main` |
+| Airtable ראשי | https://airtable.com/app4Bzao9FxtOgAS8 |
+| Base ID ראשי | `app4Bzao9FxtOgAS8` |
+| Base ID לבדיקות | `appVHt4cPej13ek5a` |
 
-Cloudflare Pages project: `hershkop-shul`.  
-הפרויקט מחובר ל-GitHub ופורס אוטומטית בעקבות commit ל-main.
+Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר GitHub `benyaminid/hershkop-shul`.
 
-הגדרות Build הידועות: Build command `exit 0`, Output directory `.`. יש לאמת את ההגדרות בחשבון לפני שינוי.
+**סביבת Production:**
+- ענף מקור: `main`.
+- כתובת קבועה: https://hershkop-shul.pages.dev/
+- נתוני Airtable: Base `app4Bzao9FxtOgAS8`, טבלת `Products`.
+- תמונות מוצרים ב-R2: bucket בשם `hershkop-product-images`.
+- כל commit ל-`main` מפעיל פריסת Production אוטומטית.
+
+**סביבת בדיקות (Preview):**
+- ענף ייעודי: `preview`.
+- כתובת קבועה באמצעות alias: https://preview.hershkop-shul.pages.dev/
+- כתובת פריסה מוצלחת אחרונה שנבדקה: https://42d0f4dc.hershkop-shul.pages.dev/
+- ה-commit של הפריסה האחרונה שנבדקה: `ff20e3a3845af6da8fd1202ccd8b409e3959ec70`.
+- משתנה הסביבה `PREVIEW_MODE=true`.
+- נתוני Airtable נפרדים: Base `appVHt4cPej13ek5a), טבלת `Products`.
+- תמונות מוצרים נשמרות ב-R2 נפרד: bucket בשם `hershkop-shul-preview`.
+- הגדרת Cloudflare מאפשרת פריסות Preview לענפים שאינם Production; הענף הייעודי לעבודה ולבדיקה בפרויקט הוא `preview`.
+- סביבת הבדיקות מופרדת מנתוני Production ב-Airtable וב-R2. אין להחליף או לשתף ביניהם מזהי Base, buckets או נתונים.
+- כל שינוי שמיועד לבדיקה יש לבצע בענף `preview` ולוודא את תוצאת הפריסה בכתובת הבדיקות. אין למזג ל-`main` או לפרסם Production בלי הוראה מפורשת מבעל האתר.
+
+**כלל בחירת סביבה:** לפני כל שינוי יש לוודא במפורש אם הוא מיועד ל-Production (`main`) או ל-Preview (`preview`). אם בעל האתר לא ציין את הסביבה, יש לעצור ולשאול. אין לנחש ואין לבצע commit לענף הלא נכון.
+
+הגדרות Build הידועות בשתי הסביבות: Build command `exit 0`, Output directory `.`. יש לאמת את ההגדרות בחשבון לפני שינוי.
 
 ## 4. ארכיטקטורה ומקורות אמת
 
@@ -565,6 +589,14 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 אין להשתמש ברשומות זוכים או במלאי אמיתיים כנתוני בדיקה. אין לרשום זוכה פיקטיבי ואין לבצע הפחתת מלאי לצורך בדיקה. בדיקות של התראות מול מכשיר אמיתי יוצרות הגרלה/מוצר/עלון/באנר אמיתיים, ולכן יש לתאם אותן מול בעל האתר.
 
 ## 19. יומן שינויים
+
+### 04.12.2026 10:26 – תיעוד סביבת הבדיקות ב-Cloudflare Pages
+- `README.md`: נוספו כתובת Preview הקבועה `https://preview.hershkop-shul.pages.dev/`, ענף `preview`, קישור לניהול, כתובת הפריסה המוצלחת האחרונה שנבדקה וה-commit שלה.
+- תועדו הפרדת ההגדרות והנתונים בין Production ל-Preview: `PREVIEW_MODE=true`, Base נפרד ב-Airtable ו-bucket נפרד ב-R2.
+- נוספה הוראה מפורשת לבחור ולאמת את סביבת היעד לפני שינוי, ולא לבצע פרסום ל-`main` ללא הוראה מפורשת.
+- מקור האימות: הגדרות פרויקט Pages ורשימת פריסות Preview ב-Cloudflare. הפריסה האחרונה שנבדקה הסתיימה בהצלחה.
+- שינוי תיעוד בלבד: לא שונו קוד האתר, הגדרות Cloudflare, נתונים או גרסת המטמון.
+
 
 ### 30.11.2026 14:58 – תיעוד מחיקה פיזית של מוצרים והוספת 38 מוצרים חדשים
 - `functions/api/admin/products.js`: נוספה תמיכה ב-`DELETE` עם `{ recordId, permanent: true }` למחיקה פיזית של רשומת Airtable. ללא `permanent: true` נשמרת ההתנהגות הקודמת של הסתרה באמצעות `Hidden=true`. Commit קוד: `7c6b8fcb689cc02c14d7b18d73c8bec70cb661fe`.
