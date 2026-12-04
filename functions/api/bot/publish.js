@@ -17,7 +17,7 @@ export async function onRequest({request,env,waitUntil}){
   const bytes=await request.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>MAX_IMAGE)return json({error:"גודל התמונה אינו תקין"},413);
   const key=crypto.randomUUID()+"."+ext,src="/api/images/"+key;await env.PRODUCT_IMAGES.put(key,bytes,{httpMetadata:{contentType,cacheControl:"public, max-age=31536000, immutable"}});
   let banners=[];try{const old=await env.PRODUCT_IMAGES.get("site-banners.json");if(old){const parsed=JSON.parse(await old.text());if(Array.isArray(parsed))banners=parsed}}catch{}
-  banners.unshift({id:"telegram-"+key,type:"image",src,date:israelDate(),popup:false,w:Number(request.headers.get("X-Image-Width"))||0,h:Number(request.headers.get("X-Image-Height"))||0,alt:filename.replace(/\.[^.]+$/,"").slice(0,180)});
+  banners.unshift({id:"telegram-"+key,type:"image",src,date:israelDate(),popup:true,w:Number(request.headers.get("X-Image-Width"))||0,h:Number(request.headers.get("X-Image-Height"))||0,alt:filename.replace(/\.[^.]+$/,"").slice(0,180)});
   await env.PRODUCT_IMAGES.put("site-banners.json",JSON.stringify(banners.slice(0,100)),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
   if(waitUntil)waitUntil(notifyEvent(env,{cat:"news",title:"באנר חדש בהרשקופ-שול",body:"פורסם באנר חדש באתר",url:"/#updates"}));
   return json({success:true,kind:"image",url:src,bytes:bytes.byteLength});
