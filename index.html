@@ -336,6 +336,15 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
   line-height:1.02;overflow:hidden
 }
 
+
+/* תנועה עדינה לתמונות ארבעת אריחי דף הבית */
+#tiles .tile img{width:100%;height:auto;display:block;transform-origin:center;animation:homeTileImageMotion 9s ease-in-out infinite alternate;will-change:transform}
+#tiles a:nth-of-type(2) img{animation-delay:-2.2s;animation-direction:alternate-reverse}
+#tiles a:nth-of-type(3) img{animation-delay:-4.4s}
+#tiles a:nth-of-type(4) img{animation-delay:-6.6s;animation-direction:alternate-reverse}
+@keyframes homeTileImageMotion{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.075) translate3d(-.45%,.35%,0)}}
+@media(prefers-reduced-motion:reduce){#tiles .tile img,.tile,.tile .cta,.newsbtn{animation:none!important;transition:none!important;will-change:auto}}
+
 </style>
 </head>
 <body>
@@ -356,7 +365,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#news" data-p="news">נהלי חלוקה ומכירה</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 01:05</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v93</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 10:48</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v94</span></div>
 </nav></div></header>
 
 <main>
