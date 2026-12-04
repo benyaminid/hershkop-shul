@@ -90,6 +90,37 @@ header{background:rgba(8,10,16,.82);backdrop-filter:saturate(1.4) blur(12px);-we
 #tiles a:nth-of-type(3) .tile-visual{animation-delay:-6s}
 #tiles a:nth-of-type(4) .tile-visual{animation-delay:-9s;animation-direction:alternate-reverse}
 @keyframes homeTileImageMotion{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.022) translate3d(-.12%,.1%,0)}}
+
+/* Dynamic cinematic motion inside all four homepage images */
+#tiles .tile-visual{isolation:isolate}
+#tiles .tile-visual img{position:relative;z-index:0}
+#tiles .tile-visual::before{content:"";position:absolute;z-index:1;inset:-12%;pointer-events:none;opacity:.42;background:radial-gradient(ellipse at 18% 28%,rgba(255,224,135,.48),transparent 30%),radial-gradient(ellipse at 82% 72%,rgba(116,190,255,.32),transparent 34%),radial-gradient(ellipse at 58% 12%,rgba(255,255,255,.22),transparent 25%);mix-blend-mode:screen;animation:tileAuraDrift 7.5s ease-in-out infinite alternate}
+#tiles .tile-visual::after{content:"";position:absolute;z-index:1;top:-35%;bottom:-35%;left:-58%;width:34%;pointer-events:none;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06) 22%,rgba(255,244,205,.52) 48%,rgba(255,255,255,.12) 68%,transparent);filter:blur(2px);animation:tileLightSweep 6.4s cubic-bezier(.4,0,.2,1) infinite}
+#tiles .tile-fx{position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none}
+#tiles .tile-fx i{position:absolute;display:block;width:7px;height:7px;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff 0 16%,#ffe6a1 32%,rgba(255,190,55,.08) 72%,transparent 76%);box-shadow:0 0 9px 2px rgba(255,218,130,.62);animation:tileSparkFloat 3.8s ease-in-out infinite}
+#tiles .tile-fx i::after{content:"";position:absolute;left:2px;top:-4px;width:2px;height:15px;border-radius:2px;background:linear-gradient(transparent,rgba(255,255,255,.9),transparent);transform:rotate(35deg)}
+#tiles .tile-fx .s1{left:13%;top:67%;animation-delay:-.4s}
+#tiles .tile-fx .s2{left:32%;top:24%;width:5px;height:5px;animation-delay:-2.1s;animation-duration:4.5s}
+#tiles .tile-fx .s3{left:58%;top:74%;width:6px;height:6px;animation-delay:-1.2s;animation-duration:3.3s}
+#tiles .tile-fx .s4{left:78%;top:34%;width:8px;height:8px;animation-delay:-2.8s;animation-duration:4.2s}
+#tiles .tile-fx .s5{left:89%;top:78%;width:5px;height:5px;animation-delay:-.9s;animation-duration:3.6s}
+#tiles .tile-fx .s6{left:46%;top:49%;width:4px;height:4px;animation-delay:-3.2s;animation-duration:4.8s}
+#tiles a:nth-of-type(2) .tile-visual::before{animation-delay:-2.4s}
+#tiles a:nth-of-type(2) .tile-visual::after{animation-delay:-1.7s}
+#tiles a:nth-of-type(3) .tile-visual::before{animation-delay:-4.8s}
+#tiles a:nth-of-type(3) .tile-visual::after{animation-delay:-3.4s}
+#tiles a:nth-of-type(4) .tile-visual::before{animation-delay:-6.1s}
+#tiles a:nth-of-type(4) .tile-visual::after{animation-delay:-4.9s}
+#tiles a:nth-of-type(2) .tile-fx i{animation-delay:-1.1s}
+#tiles a:nth-of-type(3) .tile-fx i{animation-delay:-2.2s}
+#tiles a:nth-of-type(4) .tile-fx i{animation-delay:-3.1s}
+@keyframes tileAuraDrift{0%{transform:translate3d(-3%,-2%,0) scale(.96);opacity:.22}50%{opacity:.5}100%{transform:translate3d(4%,3%,0) scale(1.08);opacity:.38}}
+@keyframes tileLightSweep{0%,18%{left:-58%;opacity:0}28%{opacity:1}58%,100%{left:132%;opacity:0}}
+@keyframes tileSparkFloat{0%,100%{transform:translate3d(0,10px,0) scale(.55);opacity:0}18%{opacity:.95}55%{transform:translate3d(10px,-18px,0) scale(1.12);opacity:.85}82%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){#tiles .tile-visual::before,#tiles .tile-visual::after,#tiles .tile-fx i{animation:none!important;display:none!important}}
+/* Reset legacy .tile span presentation on the transparent animation layer */
+#tiles .tile-fx{background:transparent;padding:0;text-align:initial;font-size:initial;font-weight:400}
+
 @media(prefers-reduced-motion:reduce){#tiles .tile-visual,.tile,.tile .cta,.newsbtn{animation:none!important;transition:none!important;will-change:auto}}
 #tiles{display:grid;grid-template-columns:1fr;gap:20px;margin:26px 0 8px}@media(min-width:760px){#tiles{grid-template-columns:1fr 1fr;gap:24px}}#tiles hr{display:none}
 .tile{margin:0;border-radius:var(--r);overflow:hidden;background:#000;box-shadow:0 10px 26px rgba(15,25,55,.22);transition:transform .25s ease,box-shadow .25s ease;position:relative;animation:rise .55s ease both}.tile:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(15,25,55,.3)}.tile:active{transform:scale(.985)}.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none}
@@ -365,7 +396,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#news" data-p="news">נהלי חלוקה ומכירה</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 11:24</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v94</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 13:46</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v95</span></div>
 </nav></div></header>
 
 <main>
@@ -655,7 +686,16 @@ return""}
 function pgAnim(k){var e=document.getElementById(k);if(!e||!e.animate||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;e.animate([{opacity:0,transform:"translateY(18px)"},{opacity:1,transform:"none"}],{duration:420,easing:"ease-out"})}
 function cleanParshaTitle(value){return String(value||"").normalize("NFC").replace(/\p{M}/gu,"").replace(/^(?:\s*פרשת\s*)+/u,"").trim()}
 function homeParshaText(){if(HOME_PARASHA)return "פרשת "+cleanParshaTitle(HOME_PARASHA);var title=String(PAGES.bulletin&&PAGES.bulletin.t||"");var match=title.match(/פרשת\s+(.+)$/u);return match?"פרשת "+cleanParshaTitle(match[1]):"פרשת השבוע"}
-function homeRender(){HOME.tiles.forEach(function(tile){if(HOME_TILE_IMAGES[tile.h])tile.img=HOME_TILE_IMAGES[tile.h]});document.getElementById("hero").innerHTML=HOME.hero?'<img src="'+A(HOME.hero)+'" alt="הרשקופ שול">':'<h1>הרשקופ שול</h1>';document.getElementById("tiles").innerHTML=HOME.tiles.map(function(x){var isBulletin=x.h==="#bulletin";return '<a class="tile" href="'+x.h+'">'+(x.img?'<div class="tile-visual"><img src="'+A(x.img)+'" alt="'+esc(x.t)+'">'+(isBulletin?'<span class="tile-parsha" id="home-parsha" aria-live="polite">'+esc(homeParshaText())+'</span>':'')+'</div>':'<span>'+esc(x.t)+'</span>')+'</a><hr>'}).join("");document.getElementById("newsbtn").textContent=HOME.btn;if(cloud)document.getElementById("tiles").insertAdjacentHTML("beforeend",'<button class="btn alt" data-edit="home">✏ עריכת עמוד הבית</button>')}
+function homeRender(){
+HOME.tiles.forEach(function(tile){if(HOME_TILE_IMAGES[tile.h])tile.img=HOME_TILE_IMAGES[tile.h]});
+document.getElementById("hero").innerHTML=HOME.hero?'<img src="'+A(HOME.hero)+'" alt="הרשקופ שול">':'<h1>הרשקופ שול</h1>';
+document.getElementById("tiles").innerHTML=HOME.tiles.map(function(x){
+var isBulletin=x.h==="#bulletin",imageUrl=HOME_TILE_IMAGES[x.h]||"";
+return '<a class="tile" href="'+x.h+'"><div class="tile-visual"><img src="'+imageUrl+'" alt="'+esc(x.t)+'">'+(isBulletin?'<span class="tile-parsha" id="home-parsha" aria-live="polite">'+esc(homeParshaText())+'</span>':'')+'<span class="tile-fx" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i></span></div></a><hr>'
+}).join("");
+document.getElementById("newsbtn").textContent=HOME.btn;
+if(cloud)document.getElementById("tiles").insertAdjacentHTML("beforeend",'<button class="btn alt" data-edit="home">✏ עריכת עמוד הבית</button>')
+}
 function loadHomeParsha(){var parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),date={};parts.forEach(function(p){if(p.type!=="literal")date[p.type]=p.value});var day=Date.UTC(Number(date.year),Number(date.month)-1,Number(date.day)),weekday=new Date(day).getUTCDay(),untilShabbat=(6-weekday+7)%7,shabbat=new Date(day+untilShabbat*86400000).toISOString().slice(0,10),params=new URLSearchParams({v:"1",cfg:"json",start:shabbat,end:shabbat,s:"on",i:"on",lg:"he"});return fetch("https://www.hebcal.com/hebcal?"+params.toString(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Hebcal request failed");return r.json()}).then(function(data){var event=(data.items||[]).filter(function(item){return item.category==="parashat"})[0];if(!event||!event.title)throw new Error("Parsha not found");HOME_PARASHA=cleanParshaTitle(event.title);var label=document.getElementById("home-parsha");if(label)label.textContent=homeParshaText()}).catch(function(error){console.warn("Using saved bulletin parsha fallback:",error)})}
 function TABS(){document.getElementById("atabs").innerHTML=[["p","מוצרים"],["h","עמוד הבית"],["g","דפים"]].map(function(x){return '<button class="chip'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>'}).join("");document.getElementById("addp").hidden=tab!=="p";dirty()}
 function homeAdmin(){var im=function(i){return '<div class="ph">'+(i?'<img src="'+A(i)+'">':'')+'</div>'};return '<div class="panel arow">'+im(HOME.hero)+'<b>תמונת כותרת</b><label class="btn alt">החלפה<input type="file" accept="image/*" data-up="hero" hidden></label></div>'+HOME.tiles.map(function(x,i){return '<div class="panel arow">'+im(x.img)+'<input data-ti="'+i+'" value="'+esc(x.t)+'" aria-label="כותרת"><label class="btn alt">החלפת תמונה<input type="file" accept="image/*" data-up="'+i+'" hidden></label></div>'}).join("")+'<div class="panel arow"><b>טקסט הכפתור</b><input data-hb value="'+esc(HOME.btn)+'"></div>'+Object.keys(NV).map(function(k){return '<div class="panel arow"><div class="ph">'+(HOME.ban&&HOME.ban[k]?'<img src="'+A(HOME.ban[k])+'">':'')+'</div><b>באנר: '+TIERS[k]+'</b><label class="btn alt">החלפה<input type="file" accept="image/*" data-up="b:'+k+'" hidden></label></div>'}).join("")}
@@ -682,6 +722,8 @@ if(t.dataset.del!=null){PRODUCTS.splice(+t.dataset.del,1);renderAdmin()}
 if(t.id==="wa")t.href="https://wa.me/972586796770?text="+encodeURIComponent(orderText());
 if(t.id==="savep"){amsg("שומר…");cloud.publish({"site.json":JSON.stringify({products:PRODUCTS,pages:PAGES,home:HOME,bull:BULL,winners:WIN,bv:1,bw:BW,pv:3,ad:ADV})}).then(function(){amsg("נשמר ✓");snap();dirty();render()},function(er){var c=er&&er.code;amsg(c==="not_writer"?"אין הרשאת עריכה.":c==="capability_disabled"?"השמירה לא זמינה בתצוגה הזו. פתחו את הדף מהחשבון שלכם.":"השמירה נכשלה, נסו שוב.")})}});
 function init(){
+/* Render immediately; remote APIs must not block the homepage first paint. */
+snap();route();
 fetch("/api/site-content",{cache:"no-store"}).then(function(r){return r.ok?r.json():Promise.reject(new Error("site content unavailable"))}).then(function(x){return x&&x.site?x.site:fetch("site.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():EMB})}).catch(function(){return fetch("site.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():EMB}).catch(function(){return EMB})}).then(function(d){if(d){if(Array.isArray(d.products)){PRODUCTS=d.products}if(d.pages){PAGES=d.pages;if(PAGES.bulletin&&PAGES.bulletin.t==="עלון שבועי")PAGES.bulletin.t="עלון שבועי – פרשת חיי שרה"}if(d.bw===BW&&Array.isArray(d.bull))BULL=d.bull;else if(PAGES.bulletin)PAGES.bulletin.t=BT;if(d.winners&&Array.isArray(d.winners.nums))WIN={wk:d.winners.wk||"",nums:d.winners.nums,history:Array.isArray(d.winners.history)?d.winners.history:[]};if(d.home){if(d.home.v!==2){d.home.v=2;d.home.hero=HOME.hero}HOME=d.home}}}).catch(function(){}).then(function(){return fetch("/api/lottery",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Lottery API unavailable");return r.json()}).then(function(d){var w=d&&d.lottery;if(w&&Array.isArray(w.nums)&&w.nums.length===5)WIN={wk:w.wk||"",nums:w.nums,history:Array.isArray(w.history)?w.history:[]}}).catch(function(){})}).then(function(){return fetch("/api/bulletin",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Bulletin API unavailable");return r.json()}).then(function(d){var b=d&&d.bulletin;if(b&&Array.isArray(b.pages)&&b.pages.length){BULL=b.pages.map(function(url){return{id:url}});if(PAGES.bulletin)PAGES.bulletin.t="עלון שבועי – פרשת "+String(b.parsha||"").trim()}}).catch(function(){})}).then(function(){return fetch("/api/products").then(function(r){if(!r.ok)throw new Error("Airtable products request failed");return r.json()}).then(function(p){if(Array.isArray(p))PRODUCTS=p}).catch(function(err){console.warn("Using bundled product fallback:",err)})}).then(function(){snap();route();loadHomeParsha()});
 if(window.claude&&claude.use){claude.use("user").then(function(u){if(!(u&&u.canEdit&&u.canEdit()))return;return Promise.all([claude.use("artifact"),claude.use("assets")]).then(function(a){cloud=a[0];asset=a[1];if(cloud){document.getElementById("adm").hidden=false;route()}})}).catch(function(){})}}
 init();
