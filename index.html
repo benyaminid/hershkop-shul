@@ -376,6 +376,9 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 @keyframes tileSparkFloat{0%,100%{transform:translate3d(0,10px,0) scale(.55);opacity:0}18%{opacity:.95}55%{transform:translate3d(10px,-18px,0) scale(1.12);opacity:.85}82%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){#tiles .tile-visual::before,#tiles .tile-visual::after,#tiles .tile-fx i{animation:none!important;display:none!important}}
 
+
+/* Prevent the generic .tile span styling from covering homepage artwork */
+#tiles .tile-fx{background:transparent;padding:0;text-align:initial;font-size:initial;font-weight:400}
 </style>
 </head>
 <body>
@@ -396,7 +399,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#news" data-p="news">נהלי חלוקה ומכירה</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 12:06</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v104</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 12:10</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v105</span></div>
 </nav></div></header>
 
 <main>
