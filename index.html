@@ -338,47 +338,44 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 
 
 /* תנועה עדינה לתמונות ארבעת אריחי דף הבית */
-#tiles .tile-visual{position:relative;display:block;overflow:hidden;transform-origin:center;animation:homeTileImageMotion 12s ease-in-out infinite alternate;will-change:transform}
+#tiles .tile-visual{position:relative;display:block;overflow:hidden;transform-origin:center;animation:homeTileImageMotion 18s ease-in-out infinite alternate;will-change:transform}
 #tiles .tile-visual img{width:100%;height:auto;display:block}
 #tiles .tile-parsha{position:absolute;z-index:2;inset-inline:0;bottom:6%;display:block;padding:0;background:transparent;color:#fff;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.8);font-size:clamp(1.25rem,4.5vw,1.5rem);line-height:1.15;font-weight:600;pointer-events:none}
 #tiles a:nth-of-type(2) .tile-visual{animation-delay:-3s;animation-direction:alternate-reverse}
 #tiles a:nth-of-type(3) .tile-visual{animation-delay:-6s}
 #tiles a:nth-of-type(4) .tile-visual{animation-delay:-9s;animation-direction:alternate-reverse}
-@keyframes homeTileImageMotion{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.022) translate3d(-.12%,.1%,0)}}
+@keyframes homeTileImageMotion{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.014) translate3d(-.08%,.06%,0)}}
 @media(prefers-reduced-motion:reduce){#tiles .tile-visual,.tile,.tile .cta,.newsbtn{animation:none!important;transition:none!important;will-change:auto}}
 
 
-/* Dynamic cinematic motion inside all four homepage images */
+/* Scene-specific, slow continuous motion inside the four homepage illustrations */
 #tiles .tile-visual{isolation:isolate}
 #tiles .tile-visual img{position:relative;z-index:0}
-#tiles .tile-visual::before{content:"";position:absolute;z-index:1;inset:-12%;pointer-events:none;opacity:.42;background:radial-gradient(ellipse at 18% 28%,rgba(255,224,135,.48),transparent 30%),radial-gradient(ellipse at 82% 72%,rgba(116,190,255,.32),transparent 34%),radial-gradient(ellipse at 58% 12%,rgba(255,255,255,.22),transparent 25%);mix-blend-mode:screen;animation:tileAuraDrift 7.5s ease-in-out infinite alternate}
-#tiles .tile-visual::after{content:"";position:absolute;z-index:1;top:-35%;bottom:-35%;left:-58%;width:34%;pointer-events:none;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06) 22%,rgba(255,244,205,.52) 48%,rgba(255,255,255,.12) 68%,transparent);filter:blur(2px);animation:tileLightSweep 6.4s cubic-bezier(.4,0,.2,1) infinite}
-#tiles .tile-fx{position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none}
-#tiles .tile-fx i{position:absolute;display:block;width:7px;height:7px;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff 0 16%,#ffe6a1 32%,rgba(255,190,55,.08) 72%,transparent 76%);box-shadow:0 0 9px 2px rgba(255,218,130,.62);animation:tileSparkFloat 3.8s ease-in-out infinite}
-#tiles .tile-fx i::after{content:"";position:absolute;left:2px;top:-4px;width:2px;height:15px;border-radius:2px;background:linear-gradient(transparent,rgba(255,255,255,.9),transparent);transform:rotate(35deg)}
-#tiles .tile-fx .s1{left:13%;top:67%;animation-delay:-.4s}
-#tiles .tile-fx .s2{left:32%;top:24%;width:5px;height:5px;animation-delay:-2.1s;animation-duration:4.5s}
-#tiles .tile-fx .s3{left:58%;top:74%;width:6px;height:6px;animation-delay:-1.2s;animation-duration:3.3s}
-#tiles .tile-fx .s4{left:78%;top:34%;width:8px;height:8px;animation-delay:-2.8s;animation-duration:4.2s}
-#tiles .tile-fx .s5{left:89%;top:78%;width:5px;height:5px;animation-delay:-.9s;animation-duration:3.6s}
-#tiles .tile-fx .s6{left:46%;top:49%;width:4px;height:4px;animation-delay:-3.2s;animation-duration:4.8s}
-#tiles a:nth-of-type(2) .tile-visual::before{animation-delay:-2.4s}
-#tiles a:nth-of-type(2) .tile-visual::after{animation-delay:-1.7s}
-#tiles a:nth-of-type(3) .tile-visual::before{animation-delay:-4.8s}
-#tiles a:nth-of-type(3) .tile-visual::after{animation-delay:-3.4s}
-#tiles a:nth-of-type(4) .tile-visual::before{animation-delay:-6.1s}
-#tiles a:nth-of-type(4) .tile-visual::after{animation-delay:-4.9s}
-#tiles a:nth-of-type(2) .tile-fx i{animation-delay:-1.1s}
-#tiles a:nth-of-type(3) .tile-fx i{animation-delay:-2.2s}
-#tiles a:nth-of-type(4) .tile-fx i{animation-delay:-3.1s}
-@keyframes tileAuraDrift{0%{transform:translate3d(-3%,-2%,0) scale(.96);opacity:.22}50%{opacity:.5}100%{transform:translate3d(4%,3%,0) scale(1.08);opacity:.38}}
-@keyframes tileLightSweep{0%,18%{left:-58%;opacity:0}28%{opacity:1}58%,100%{left:132%;opacity:0}}
-@keyframes tileSparkFloat{0%,100%{transform:translate3d(0,10px,0) scale(.55);opacity:0}18%{opacity:.95}55%{transform:translate3d(10px,-18px,0) scale(1.12);opacity:.85}82%{opacity:.15}}
-@media(prefers-reduced-motion:reduce){#tiles .tile-visual::before,#tiles .tile-visual::after,#tiles .tile-fx i{animation:none!important;display:none!important}}
+#tiles .tile-motion{position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none}
+#tiles .tile-motion i{position:absolute;display:block;font-style:normal;pointer-events:none}
+#tiles .shop-glow{left:38%;top:26%;width:28%;height:28%;border-radius:50%;background:radial-gradient(circle,rgba(255,225,135,.24),rgba(255,190,70,.08) 45%,transparent 72%);animation:shopGlow 15s ease-in-out infinite}
+#tiles .shop-coin{left:76%;top:28%;width:clamp(22px,3.8vw,38px);aspect-ratio:1;border:2px solid #ffe08a;border-radius:50%;display:grid!important;place-items:center;background:radial-gradient(circle at 35% 30%,#fff3b2,#d99a28 55%,#85500e);color:#75420a;font-size:clamp(13px,2vw,21px);font-weight:900;line-height:1;box-shadow:0 0 10px rgba(255,202,91,.48),inset 0 0 0 2px rgba(255,255,255,.28);text-shadow:0 1px rgba(255,255,255,.35);animation:coinHoverTurn 16s ease-in-out infinite;transform-style:preserve-3d}
+#tiles .shop-coin::after{content:"";position:absolute;inset:3px;border:1px solid rgba(255,246,190,.7);border-radius:50%}
+@keyframes coinHoverTurn{0%,100%{transform:translate3d(0,3px,0) rotateY(0deg) rotateZ(-7deg)}50%{transform:translate3d(-3px,-8px,0) rotateY(180deg) rotateZ(7deg)}}
+@keyframes shopGlow{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.78;transform:scale(1.08)}}
+#tiles .book-glow{left:39%;top:55%;width:39%;height:12%;border-radius:50%;background:linear-gradient(100deg,transparent,rgba(255,236,174,.25) 35%,rgba(255,255,220,.42) 50%,rgba(255,220,145,.2) 68%,transparent);filter:blur(5px);transform:rotate(-5deg);animation:bookPageGlow 18s ease-in-out infinite}
+@keyframes bookPageGlow{0%,100%{opacity:.18;transform:translateX(-8%) rotate(-5deg) scaleX(.82)}50%{opacity:.72;transform:translateX(8%) rotate(-5deg) scaleX(1.04)}}
+#tiles .scroll-glow{left:8%;top:17%;width:23%;height:34%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,227,157,.26),rgba(255,205,115,.1) 48%,transparent 72%);filter:blur(7px);animation:scrollGlow 19s ease-in-out infinite}
+#tiles .page-glow{left:43%;top:31%;width:44%;height:25%;background:linear-gradient(105deg,transparent,rgba(255,242,198,.05) 25%,rgba(255,246,211,.32) 49%,rgba(255,224,155,.08) 70%,transparent);filter:blur(4px);transform:skewY(-5deg);animation:pageGlow 21s ease-in-out infinite}
+@keyframes scrollGlow{0%,100%{opacity:.2;transform:translateY(3px) scale(.94)}50%{opacity:.68;transform:translateY(-4px) scale(1.06)}}
+@keyframes pageGlow{0%,100%{opacity:.12;transform:translateX(-8%) skewY(-5deg)}50%{opacity:.55;transform:translateX(8%) skewY(-5deg)}}
+#tiles .network-line{left:15%;top:24%;width:70%;height:2px;background:linear-gradient(90deg,transparent,rgba(255,226,145,.12),rgba(255,242,190,.72),rgba(255,226,145,.12),transparent);filter:blur(.5px);transform:rotate(-5deg);transform-origin:left center;animation:networkFlow 18s ease-in-out infinite}
+#tiles .network-node{width:clamp(16px,2.7vw,27px);aspect-ratio:1;border:1px solid rgba(255,226,145,.68);border-radius:50%;box-shadow:0 0 0 0 rgba(255,214,118,.34);animation:nodePulse 14s ease-in-out infinite}
+#tiles .network-node::after{content:"";position:absolute;inset:4px;border-radius:50%;background:rgba(255,236,176,.45);filter:blur(2px)}
+#tiles .network-node.n1{left:11%;top:19%;animation-delay:-1s}
+#tiles .network-node.n2{left:29%;top:25%;animation-delay:-4s}
+#tiles .network-node.n3{left:48%;top:17%;animation-delay:-7s}
+#tiles .network-node.n4{left:69%;top:21%;animation-delay:-10s}
+#tiles .network-node.n5{left:87%;top:16%;animation-delay:-12s}
+@keyframes networkFlow{0%,100%{opacity:.2;transform:rotate(-5deg) scaleX(.9)}50%{opacity:.8;transform:rotate(-5deg) scaleX(1.04)}}
+@keyframes nodePulse{0%,100%{opacity:.42;transform:scale(.9);box-shadow:0 0 0 0 rgba(255,214,118,.2)}50%{opacity:.95;transform:scale(1.08);box-shadow:0 0 0 7px rgba(255,214,118,0)}}
+@media(prefers-reduced-motion:reduce){#tiles .tile-visual,.tile,.tile .cta,.newsbtn,#tiles .tile-motion i{animation:none!important;transition:none!important;will-change:auto}#tiles .tile-motion{display:none}}
 
-
-/* Prevent the generic .tile span styling from covering homepage artwork */
-#tiles .tile-fx{background:transparent;padding:0;text-align:initial;font-size:initial;font-weight:400}
 </style>
 </head>
 <body>
@@ -399,7 +396,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#news" data-p="news">נהלי חלוקה ומכירה</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">04.12.26 12:10</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v105</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">06.12.26 01:02</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v106</span></div>
 </nav></div></header>
 
 <main>
@@ -693,7 +690,7 @@ var homeImageFiles=["hersh-shop-wide.png","avot-uvanim-wide.png","alon-shvuei-wi
 document.getElementById("hero").innerHTML=HOME.hero?'<img src="'+A(HOME.hero)+'" alt="הרשקופ שול">':'<h1>הרשקופ שול</h1>';
 document.getElementById("tiles").innerHTML=HOME.tiles.map(function(x,i){
 var isBulletin=x.h==="#bulletin",imageUrl="/img/"+homeImageFiles[i];
-return '<a class="tile" href="'+x.h+'"><div class="tile-visual"><img src="'+imageUrl+'" alt="'+esc(x.t)+'">'+(isBulletin?'<span class="tile-parsha" id="home-parsha" aria-live="polite"><b>'+esc(homeParshaText())+'</b></span>':'')+'<span class="tile-fx" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i></span></div></a><hr>'
+return '<a class="tile" href="'+x.h+'"><div class="tile-visual"><img src="'+imageUrl+'" alt="'+esc(x.t)+'">'+(isBulletin?'<span class="tile-parsha" id="home-parsha" aria-live="polite"><b>'+esc(homeParshaText())+'</b></span>':'')+'<span class="tile-motion '+(i===0?'motion-shop':i===1?'motion-avot':i===2?'motion-bulletin':'motion-links')+'" aria-hidden="true">'+(i===0?'<i class="shop-glow"></i><i class="shop-coin">₪</i>':i===1?'<i class="book-glow"></i>':i===2?'<i class="scroll-glow"></i><i class="page-glow"></i>':'<i class="network-line"></i><i class="network-node n1"></i><i class="network-node n2"></i><i class="network-node n3"></i><i class="network-node n4"></i><i class="network-node n5"></i>')+'</span></div></a><hr>'
 }).join("");
 document.getElementById("newsbtn").textContent=HOME.btn;
 if(cloud)document.getElementById("tiles").insertAdjacentHTML("beforeend",'<button class="btn alt" data-edit="home">✏ עריכת עמוד הבית</button>')
