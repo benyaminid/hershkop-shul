@@ -378,6 +378,37 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 @keyframes nodePulse{0%,100%{opacity:.42;transform:scale(.9);box-shadow:0 0 0 0 rgba(255,214,118,.2)}50%{opacity:.95;transform:scale(1.08);box-shadow:0 0 0 7px rgba(255,214,118,0)}}
 @media(prefers-reduced-motion:reduce){#tiles .tile-visual,.tile,.tile .cta,.newsbtn,#tiles .tile-motion i{animation:none!important;transition:none!important;will-change:auto}#tiles .tile-motion{display:none}}
 
+
+/* v110: keep the four source illustrations completely still; animate only visible foreground effects. */
+#tiles .tile-visual{animation:none!important;transform:none!important;will-change:auto!important}
+#tiles .tile{animation:none!important;transition:box-shadow .25s ease!important}
+#tiles .tile:hover,#tiles .tile:active{transform:none!important}
+#tiles .tile-motion{isolation:isolate}
+#tiles .tile-motion::before{content:"";position:absolute;z-index:0;top:-24%;bottom:-24%;left:-48%;width:42%;pointer-events:none;transform:skewX(-19deg);filter:blur(2px);mix-blend-mode:screen}
+#tiles .motion-avot::before{background:linear-gradient(90deg,transparent 0%,rgba(255,246,205,.08) 18%,rgba(255,255,235,.78) 50%,rgba(255,226,150,.24) 72%,transparent 100%);animation:avotLightSweep 6.8s ease-in-out infinite}
+#tiles .motion-bulletin::before{width:50%;background:linear-gradient(90deg,transparent 0%,rgba(255,230,165,.12) 18%,rgba(255,250,222,.82) 50%,rgba(255,212,120,.28) 74%,transparent 100%);animation:bulletinLightSweep 7.6s ease-in-out infinite}
+@keyframes avotLightSweep{0%,8%{left:-52%;opacity:0}20%{opacity:.9}82%{opacity:.9}96%,100%{left:112%;opacity:0}}
+@keyframes bulletinLightSweep{0%,10%{left:-58%;opacity:0}24%{opacity:.95}82%{opacity:.95}98%,100%{left:115%;opacity:0}}
+#tiles .tile-motion i{z-index:1}
+#tiles .shop-coin{width:clamp(34px,6vw,54px);font-size:clamp(19px,3vw,29px);box-shadow:0 0 18px rgba(255,202,91,.9),0 0 34px rgba(255,190,60,.55),inset 0 0 0 3px rgba(255,255,255,.4);animation:coinHoverTurnV110 6.5s ease-in-out infinite}
+@keyframes coinHoverTurnV110{0%,100%{transform:translate3d(0,12px,0) rotateY(0deg) rotateZ(-12deg)}50%{transform:translate3d(-9px,-20px,0) rotateY(180deg) rotateZ(12deg)}}
+#tiles .shop-glow{background:radial-gradient(circle,rgba(255,240,175,.58),rgba(255,190,70,.24) 46%,transparent 74%);animation:shopGlowV110 5.5s ease-in-out infinite}
+@keyframes shopGlowV110{0%,100%{opacity:.35;transform:scale(.78)}50%{opacity:1;transform:scale(1.28)}}
+#tiles .book-glow{left:30%;top:45%;width:52%;height:23%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,225,.68),rgba(255,224,145,.3) 48%,transparent 76%);filter:blur(3px);animation:bookPageGlowV110 5.8s ease-in-out infinite}
+@keyframes bookPageGlowV110{0%,100%{opacity:.12;transform:translateX(-14%) rotate(-5deg) scaleX(.72)}50%{opacity:1;transform:translateX(14%) rotate(-5deg) scaleX(1.12)}}
+#tiles .scroll-glow{left:4%;top:12%;width:31%;height:48%;background:radial-gradient(ellipse,rgba(255,245,195,.62),rgba(255,205,115,.22) 48%,transparent 74%);filter:blur(5px);animation:scrollGlowV110 6.2s ease-in-out infinite}
+#tiles .page-glow{left:38%;top:26%;width:54%;height:34%;background:linear-gradient(105deg,transparent,rgba(255,242,198,.18) 25%,rgba(255,255,232,.76) 49%,rgba(255,224,155,.24) 70%,transparent);filter:blur(2px);animation:pageGlowV110 7.2s ease-in-out infinite}
+@keyframes scrollGlowV110{0%,100%{opacity:.18;transform:translateY(8px) scale(.86)}50%{opacity:1;transform:translateY(-8px) scale(1.12)}}
+@keyframes pageGlowV110{0%,100%{opacity:.08;transform:translateX(-15%) skewY(-5deg)}50%{opacity:.95;transform:translateX(15%) skewY(-5deg)}}
+#tiles .network-line{top:23%;height:4px;background:linear-gradient(90deg,transparent,rgba(255,226,145,.2),rgba(255,250,205,1),rgba(255,226,145,.2),transparent);filter:drop-shadow(0 0 5px rgba(255,215,120,.9));animation:networkFlowV110 5.5s ease-in-out infinite}
+#tiles .network-node{width:clamp(23px,4vw,38px);border:2px solid rgba(255,235,170,.95);background:radial-gradient(circle,rgba(255,255,235,.95) 0 18%,rgba(255,210,105,.5) 42%,rgba(255,190,60,.06) 72%);box-shadow:0 0 10px 3px rgba(255,214,118,.58);animation:nodePulseV110 3.6s ease-in-out infinite}
+#tiles .network-node::after{inset:5px;background:rgba(255,255,225,.95);filter:blur(2px)}
+#tiles .network-node::before{content:"";position:absolute;inset:-8px;border:2px solid rgba(255,226,145,.75);border-radius:50%;animation:nodeRingV110 3.6s ease-out infinite}
+@keyframes networkFlowV110{0%,100%{opacity:.35;transform:rotate(-5deg) scaleX(.78)}50%{opacity:1;transform:rotate(-5deg) scaleX(1.08)}}
+@keyframes nodePulseV110{0%,100%{opacity:.52;transform:scale(.82)}50%{opacity:1;transform:scale(1.28)}}
+@keyframes nodeRingV110{0%{opacity:.9;transform:scale(.45)}100%{opacity:0;transform:scale(1.6)}}
+@media(prefers-reduced-motion:reduce){#tiles .tile-motion i,#tiles .tile-motion::before{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -398,7 +429,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#news" data-p="news">נהלי חלוקה ומכירה</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">06.12.26 01:09</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v109</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">06.12.26 01:17</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v110</span></div>
 </nav></div></header>
 
 <main>
