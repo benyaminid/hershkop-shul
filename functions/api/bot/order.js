@@ -43,7 +43,9 @@ async function readAll(env){
 }
 export async function onRequest({request,env}){
   if(request.method!=="POST")return json({error:"Method not allowed"},405);
-  if(!env.BOT_PUBLISH_SECRET||!equalSecret(request.headers.get("X-Bot-Publish-Secret"),env.BOT_PUBLISH_SECRET))return json({error:"Unauthorized"},401);
+  const supplied=request.headers.get("X-Bot-Publish-Secret");
+  const authorized=(env.BOT_PUBLISH_SECRET&&equalSecret(supplied,env.BOT_PUBLISH_SECRET))||(env.ASSISTANT_API_SECRET&&equalSecret(supplied,env.ASSISTANT_API_SECRET));
+  if(!authorized)return json({error:"Unauthorized"},401);
   if(!env.PRODUCT_IMAGES||!env.AIRTABLE_BASE_ID||!env.AIRTABLE_WRITE_TOKEN)return json({error:"שירות המלאי אינו מוגדר"},503);
   let body;try{const raw=await request.text();if(raw.length>MAX_BODY)return json({error:"ההודעה ארוכה מדי"},413);body=JSON.parse(raw)}catch{return json({error:"JSON לא תקין"},400)}
   const updateId=String(body?.updateId||""),userId=String(body?.userId||""),orderText=String(body?.text||"");

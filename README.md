@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-05, 19:34
+עודכן לאחרונה: 2026-12-05, 23:00
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `main`
 
@@ -1512,3 +1512,12 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - עודכן Worker Production בלבד; לא בוצעו שינויים במלאי, באתר או בנתוני מוצרים.
 - העלאת Worker הושלמה בהצלחה: deployment `5f5d7e76fbac43049c1dd9fe5546587e`, tag `8ee9b2d70f914ed9873ee9b604cb879a`.
 - נדרשת בדיקה חזותית בהודעת הזמנה אמיתית ב-Telegram כדי לאשר שהתצוגה במכשיר תקינה.
+
+
+### 05.12.2026 23:00 – הוספת ממשק ניהול מאובטח ל-MCP ב-Production (v104)
+- נוסף `functions/api/assistant/inventory.js`: API מאובטח לקביעת מלאי, הגדלה והפחתה לפי שם מוצר מדויק או Legacy ID, עם בדיקת הרשאה, התאמה חד-משמעית, אימות מלאי מספרי וטווחי כמות.
+- `functions/api/bot/order.js` ו-`functions/api/bot/publish.js`: נשמרה הרשאת `BOT_PUBLISH_SECRET` הקיימת ונוספה תמיכה בסוד נפרד `ASSISTANT_API_SECRET`; סוד Telegram הקיים לא הוחלף.
+- נוסף Worker נפרד `hershkop-admin-mcp` עם endpoint בנתיב `/mcp` וכלים מוגבלים לקריאת מוצרים, עדכון מלאי ועיבוד הזמנה מאושרת. ה-Worker אינו מקבל גישה כללית ל-Airtable ואינו חושף את מפתחות Airtable.
+- `ASSISTANT_API_SECRET` נוצר ונשמר כ-Cloudflare Secret נפרד ב-Worker וב-Cloudflare Pages Production. ערכו לא נרשם בקוד או במסמך זה.
+- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v103 ל-v104; חותמת העדכון בתפריט עודכנה ל-05.12.26 23:00.
+- אימות נדרש: פריסת Pages, בדיקת `/health` של ה-Worker ופעולות MCP לאחר חיבורו ל-ChatGPT. פריסת שרת אינה מחברת אותו אוטומטית לחשבון ChatGPT; נדרש לקוח/connector שתומך בשרת MCP מרוחק ובאימות Bearer.

@@ -9,7 +9,9 @@ function israelDate(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Je
 function cleanParsha(s){const n=String(s||"").normalize("NFKC").replace(/\.pdf$/i,"").replace(/[._]+/g," ").replace(/^.*?פרשת\s*/u,"").trim(),compact=n.replace(/[\s_-]/g,"");return PARSHIYOT.find(p=>compact.includes(p.replace(/[-\s]/g,"")))||""}
 export async function onRequest({request,env,waitUntil}){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
- if(!env.BOT_PUBLISH_SECRET||!equalSecret(request.headers.get("X-Bot-Publish-Secret"),env.BOT_PUBLISH_SECRET))return json({error:"Unauthorized"},401);
+ const supplied=request.headers.get("X-Bot-Publish-Secret");
+  const authorized=(env.BOT_PUBLISH_SECRET&&equalSecret(supplied,env.BOT_PUBLISH_SECRET))||(env.ASSISTANT_API_SECRET&&equalSecret(supplied,env.ASSISTANT_API_SECRET));
+  if(!authorized)return json({error:"Unauthorized"},401);
  if(!env.PRODUCT_IMAGES)return json({error:"אחסון האתר אינו זמין"},503);
  const url=new URL(request.url),kind=url.searchParams.get("kind"),filename=String(request.headers.get("X-File-Name")||"upload").replace(/[\r\n"]/g,"").slice(0,180),contentType=(request.headers.get("Content-Type")||"").split(";")[0].toLowerCase(),declared=Number(request.headers.get("Content-Length")||"0");
  if(kind==="image"){
