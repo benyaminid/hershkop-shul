@@ -13,7 +13,9 @@
   var BANNERS=[];
   // הצגת המודעה רק בכניסה לעמוד הראשי, ולא בקישורי עמודים פנימיים.
   var initialHash=window.location.hash||'';
-  var showPopup=(initialHash===''||initialHash==='#home');
+  // Preview deployments use unique *.hershkop-shul.pages.dev hosts. Keep the entry popup off there so it cannot cover the homepage demo; production behavior remains unchanged.
+  var isPreviewHost=window.location.hostname.endsWith('.hershkop-shul.pages.dev')&&window.location.hostname!=='hershkop-shul.pages.dev';
+  var showPopup=!isPreviewHost&&(initialHash===''||initialHash==='#home');
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* per-banner "don't show again" (the old single key of the birth popup still counts for 'daughter') */
