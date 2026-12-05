@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-05, 23:00
+עודכן לאחרונה: 2026-12-05, 23:40
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `main`
 
@@ -1521,3 +1521,10 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `ASSISTANT_API_SECRET` נוצר ונשמר כ-Cloudflare Secret נפרד ב-Worker וב-Cloudflare Pages Production. ערכו לא נרשם בקוד או במסמך זה.
 - `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v103 ל-v104; חותמת העדכון בתפריט עודכנה ל-05.12.26 23:00.
 - אימות נדרש: פריסת Pages, בדיקת `/health` של ה-Worker ופעולות MCP לאחר חיבורו ל-ChatGPT. פריסת שרת אינה מחברת אותו אוטומטית לחשבון ChatGPT; נדרש לקוח/connector שתומך בשרת MCP מרוחק ובאימות Bearer.
+
+
+### 05.12.2026 23:40 – פריסת שרת MCP והגדרת הרשאות Production (v105)
+- Worker `hershkop-admin-mcp` נפרס ב-Cloudflare והוקצתה לו גרסה פעילה ב-100% מהתעבורה. כתובת MCP: `https://hershkop-admin-mcp.benyaminid.workers.dev/mcp`; בדיקת שירות: `https://hershkop-admin-mcp.benyaminid.workers.dev/health`.
+- הוגדר `ASSISTANT_API_SECRET` כסוד נפרד ב-Worker וב-Cloudflare Pages Production. ההגדרה ב-Pages בוצעה לאחר פריסת הקוד הראשונה, ולכן commit זה מפעיל פריסת Production נוספת כדי לוודא שה-Functions ייטענו עם הסוד החדש. לא שונו ערכי Secrets קיימים.
+- כלים זמינים בשרת: `list_products`, `adjust_stock`, `process_order`. השרת דורש כותרת `Authorization: Bearer` עם הסוד; ערך הסוד אינו מתועד.
+- אימות תשתית: Cloudflare אישר שה-Worker והסוד שלו קיימים, והפריסה הפעילה שלו היא 100%. פריסת Pages עם משתנה הסביבה החדש תיבדק לאחר סיום ה-deploy. בדיקת קריאות MCP מקצה לקצה וחיבור ל-ChatGPT עדיין לא בוצעו.
