@@ -68,7 +68,8 @@ export async function onRequest({request,env}){
   item.status="processing";item.processingAt=new Date().toISOString();await save(env,id,data);
   try{
    const records=await readRecords(env);
-   const matches=records.filter(r=>String(r.fields?.["Legacy ID"]??r.id)===item.productId||norm(r.fields?.Name)===norm(item.name));
+   let matches=records.filter(r=>String(r.fields?.["Legacy ID"]??r.id)===item.productId);
+   if(!matches.length)matches=records.filter(r=>norm(r.fields?.Name)===norm(item.name));
    if(matches.length!==1){item.status="pending";delete item.processingAt;await save(env,id,data);return json({error:matches.length?"נמצאו כמה מוצרים תואמים":"המוצר לא נמצא במלאי"},409)}
    const record=matches[0],before=record.fields?.Stock;
    if(!Number.isSafeInteger(before)||before<0){item.status="pending";delete item.processingAt;await save(env,id,data);return json({error:"המלאי אינו מוגדר כמספר תקין"},409)}
