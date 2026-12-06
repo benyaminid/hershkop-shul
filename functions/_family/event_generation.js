@@ -81,6 +81,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
     date_origin:row.date_origin,date_status:row.date_status,birth_gregorian_date:row.birth_gregorian_date,born_after_sunset:row.born_after_sunset,birth_hebrew_day:row.birth_hebrew_day,birth_hebrew_month:row.birth_hebrew_month,birth_hebrew_year:row.birth_hebrew_year
    });
    eventMap.set(event.eventId,event);
+   if(event.dateOrigin==="FROM_GREGORIAN"&&event.afterSunset==="UNKNOWN"){addReview(event,"SUNSET_STATUS_UNKNOWN",sourceDateLabel(event));continue}
    if(!row.date_status||row.date_status!=="COMPLETE"){addReview(event,"BIRTH_DATE_INCOMPLETE",sourceDateLabel(event));continue}
    if(event.dateOrigin==="EXPLICIT_HEBREW"&&(!Number.isInteger(event.hebrewYear)||!Number.isInteger(event.hebrewDay)||!MONTHS.has(event.hebrewMonth))){addReview(event,"HEBREW_BIRTH_DATE_INCOMPLETE",sourceDateLabel(event));continue}
    if(event.dateOrigin==="EXPLICIT_HEBREW"&&event.hebrewMonth==="AMBIGUOUS_ADAR"){addReview(event,"AMBIGUOUS_ADAR",sourceDateLabel(event));continue}
@@ -101,6 +102,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
     date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:row.death_hebrew_day,death_hebrew_month:row.death_hebrew_month,death_hebrew_year:row.death_hebrew_year
    });
    eventMap.set(event.eventId,event);
+   if(event.dateOrigin==="FROM_GREGORIAN"&&event.afterSunset==="UNKNOWN"){addReview(event,"SUNSET_STATUS_UNKNOWN",sourceDateLabel(event));continue}
    if(row.date_status!=="COMPLETE"){addReview(event,"YAHRZEIT_DATE_INCOMPLETE",sourceDateLabel(event));continue}
    if(event.dateOrigin==="EXPLICIT_HEBREW"&&(!Number.isInteger(event.hebrewYear)||!Number.isInteger(event.hebrewDay)||!MONTHS.has(event.hebrewMonth))){addReview(event,"HEBREW_YAHRZEIT_DATE_INCOMPLETE",sourceDateLabel(event));continue}
    if(event.dateOrigin==="EXPLICIT_HEBREW"&&event.hebrewMonth==="AMBIGUOUS_ADAR"){addReview(event,"AMBIGUOUS_ADAR",sourceDateLabel(event));continue}
