@@ -95,3 +95,10 @@
 - `/api/family/share` משתמש ב-write guard וב-Audit גם לעדכון opt-in לפרסום.
 - הוחל ב-D1 Preview trigger `trg_write_guard_require_family_manager`; הוא מוודא שגם ברמת מסד הנתונים למשתמש משפחתי יש הרשאת ניהול פעילה. קובץ מיגרציה נמצא ב-`family-system/migrations/2026-12-06-family-manager-write-guard.sql`.
 - בדיקות דפדפן והרשאות חיות עדיין נדרשות. אין לייבא את הגיליון לפני מיפוי הכותרות והשלמת מנוע האירועים.
+
+
+## הקשחת Google Sign-In ואזור אישי – v104
+- כל ניסיון Google Sign-In מקבל nonce חד-פעמי מהשרת, בתוקף 5 דקות. השרת מאמת שה-claim `nonce` ב-ID Token תואם ושטרם נעשה בו שימוש.
+- הטבלה `google_auth_nonces` קיימת ב-D1 Preview. המיגרציה המתאימה נמצאת ב-`family-system/migrations/2026-12-06-google-auth-nonce.sql`.
+- משתמש משפחתי מאושר עם `can_manage_family=1` יכול לפתוח `family.html` ולעדכן רק את בני משפחתו. השינויים נשמרים מיידית ב-D1 ומתועדים ב-Audit. אין גישה לנתוני אזכרה מתוך האזור האישי.
+- אין עדיין מנוע רענון אירועים שנתי או מיפוי מאומת של A1:AY71; אין להפעיל ייבוא עד השלמתם.
