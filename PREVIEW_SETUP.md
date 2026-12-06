@@ -55,3 +55,13 @@
 - סודות ההתחברות לממשק הניהול עדיין לא הוגדרו. עד להגדרתם, ממשק הניהול לא יוכל לאמת מנהל.
 - יש לאמת בפועל את כל מסלולי ה-API ואת התצוגה בדפדפן אחרי שהפריסה תסתיים.
 - לא שונו `main`, הגדרות Production, נתוני Production, DNS או דלי Production.
+
+
+## מערכת משפחות ואירועים – Preview בלבד
+- D1 ייעודי: `hershkop-family-preview` (UUID: `96aed722-8eba-42f8-b8ce-ed16cdee9549`), אזור WEUR, ללא read replicas.
+- Pages Preview binding: `FAMILY_DB` -> מסד D1 זה. אין binding מקביל ב-Production.
+- הוחלה סכמת `family_events_schema.sql`: טבלאות משפחות, אנשים, תאריכים, אזכרות, הרשאות, sessions, audit ו-event_occurrences. אומתו 14 טבלאות ו-3 triggers.
+- ממשק מנהלים ראשוני נוסף כטאב "ימי הולדת ואזכרות" בתוך `admin.html`; הוא קורא רק נתונים מתוך D1 ומוגן בעוגיית מנהל האתר הקיימת.
+- מסד D1 ריק מנתוני משפחות. לא חובר Google Sheet, לא בוצע ייבוא, ולא נוצרו חשבונות או sessions.
+- טרם הוגדרו OAuth/Google Client ID או מנגנון כניסה למשפחות. תהליך יצירת מופעי אירועים שנתיים ורענון `event_occurrences` עדיין לא מחובר. התצוגה כרגע היא תשתית ראשונית ולא מערכת פעילה.
+- סודות ההתחברות למנהל Preview הקיים (`ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`) עדיין מחייבים הגדרה ידנית ב-Cloudflare Pages > Settings > Variables and Secrets > Preview, לפי סעיף זה. אין להשתמש בסיסמאות Production.

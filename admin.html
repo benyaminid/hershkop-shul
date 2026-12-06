@@ -36,7 +36,7 @@ button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradie
 <div id="loginMsg" class="notice" hidden></div>
 </section>
 <section id="app" hidden>
-<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button></nav>
+<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="family">📅 ימי הולדת ואזכרות</button></nav>
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול האתר</h1><p class="muted">ניהול מוצרים, תמונות ומודעות Popup במקום אחד.</p></div><div class="actions"><button type="button" id="saveAll" hidden>שמירת כל השינויים</button><button id="add">＋ מוצר חדש</button></div></div>
@@ -107,6 +107,19 @@ button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradie
   <p class="muted" style="margin-top:14px">הקטלוג יוצא כקובץ PDF רגיל: כל עמוד הוא A4 לאורך, בסדר קריאה רגיל, ללא הטלת חוברת או חלוקה לשני עמודים על דף. אפשר לבחור "שמירה כ-PDF".</p>
 </div>
 </section>
+<section id="familyTab" class="admin-tab-panel" hidden>
+<div class="panel">
+  <div class="topline"><div><h2>ימי הולדת, יארצייט ועליות לתורה</h2><p class="muted">רשימת העליות לשבת הקרובה, כולל סיבות החיוב ומקרים שממתינים לבדיקה.</p></div></div>
+  <label for="familyShabbat">שבת להצגה</label>
+  <div class="actions" style="margin-top:4px"><input id="familyShabbat" type="date" style="max-width:210px"><button type="button" id="familyRefresh">רענון רשימה</button></div>
+  <div id="familyStatus" class="notice">טוען את מצב המערכת...</div>
+  <h3 style="margin-top:18px">רשימת עליות</h3>
+  <div id="familyRoster"><div class="empty">בחר שבת ולחץ על רענון.</div></div>
+  <h3 style="margin-top:18px">דורש בדיקה</h3>
+  <div id="familyReview"><div class="empty">אין נתונים לטעינה.</div></div>
+  <p class="muted" style="margin-top:14px">המערכת מציגה את האדם, המשפחה, מעמד כהן/לוי/ישראל והסיבות להופעה. היא אינה קובעת מספר עלייה או סדר עליות.</p>
+</div>
+</section>
 <section id="editor" class="panel" hidden>
 <h2 id="editorTitle">מוצר חדש</h2>
 <form id="productForm">
@@ -153,12 +166,13 @@ function setAdminTab(tab){
  $("lotteryTab").hidden=tab!=="lottery";
  $("catalogueTab").hidden=tab!=="catalogue";
  $("rulesTab").hidden=tab!=="rules";
+ $("familyTab").hidden=tab!=="family";
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="family")loadFamilyAliyot()}));
 const bannerDateInput=$("bannerDate");
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
@@ -687,6 +701,66 @@ $("productForm").addEventListener("submit",e=>{
 });
 $("saveAll").addEventListener("click",saveAll);
 $("saveAllBottom").addEventListener("click",saveAll);
+
+
+function familyEscape(value){
+ return String(value==null?"":value).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]});
+}
+function nextShabbatDate(){
+ const d=new Date();
+ d.setHours(12,0,0,0);
+ d.setDate(d.getDate()+((6-d.getDay()+7)%7));
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function familyReason(code){
+ const labels={
+  HEAD_FOR_YAHRZEIT:"יארצייט במשפחה",
+  HEAD_FOR_FAMILY_BIRTHDAY:"יום הולדת במשפחה",
+  SON_BIRTHDAY_FROM_13:"יום הולדת 13 ומעלה של הבן",
+  TRIBAL_STATUS_UNKNOWN:"מעמד כהונה לא ידוע"
+ };
+ return labels[code]||code||"סיבה לא צוינה";
+}
+async function loadFamilyAliyot(){
+ const statusBox=$("familyStatus"), rosterBox=$("familyRoster"), reviewBox=$("familyReview");
+ const dateInput=$("familyShabbat");
+ if(!dateInput.value)dateInput.value=nextShabbatDate();
+ $("familyRefresh").disabled=true;
+ statusBox.className="notice";statusBox.textContent="טוען נתונים...";
+ rosterBox.innerHTML="";reviewBox.innerHTML="";
+ try{
+  const statusResponse=await fetch("/api/family/status",{credentials:"same-origin",cache:"no-store"});
+  if(!statusResponse.ok)throw new Error(statusResponse.status===401?"נדרשת התחברות מחדש לניהול.":"לא ניתן לקרוא את מצב מערכת המשפחות.");
+  const status=await statusResponse.json();
+  const counts=status.counts||{};
+  const aliyahResponse=await fetch("/api/family/aliyot?shabbat="+encodeURIComponent(dateInput.value),{credentials:"same-origin",cache:"no-store"});
+  if(!aliyahResponse.ok)throw new Error(aliyahResponse.status===400?"יש לבחור תאריך שבת תקין.":"לא ניתן לטעון את רשימת העליות.");
+  const data=await aliyahResponse.json();
+  statusBox.textContent="מסד בדיקות מחובר · משפחות: "+(counts.families||0)+" · אנשים: "+(counts.persons||0)+" · מופעי אירועים: "+(counts.occurrences||0);
+  if(!counts.families){
+   statusBox.textContent+=" · עדיין לא יובאו נתוני משפחות אמיתיים.";
+  }
+  const roster=data.roster||[];
+  if(!roster.length){
+   rosterBox.innerHTML='<div class="empty">לא נמצאו עליות לשבת שנבחרה.</div>';
+  }else{
+   rosterBox.innerHTML=roster.map(function(person){
+    const reasons=(person.reasons||[]).map(function(reason){return familyEscape(familyReason(reason.code))+" · "+familyEscape(reason.eventDate||"")}).join("<br>");
+    return '<div class="item" style="cursor:default"><div class="itemmain"><strong>'+familyEscape(person.personName)+'</strong><small>'+familyEscape(person.familyName)+' · '+familyEscape(person.tribalStatus)+'</small><div class="muted">'+reasons+'</div></div></div>';
+   }).join("");
+  }
+  const review=data.review||[];
+  reviewBox.innerHTML=review.length?review.map(function(item){
+   return '<div class="item" style="cursor:default"><div class="itemmain"><strong>'+familyEscape(item.personName||item.subjectName||item.familyName||"אירוע לבדיקה")+'</strong><small>'+familyEscape(item.familyName||"")+' · '+familyEscape(item.eventDate||"")+'</small><div class="muted">'+familyEscape(item.reason||"נדרשת בדיקה")+'</div></div></div>';
+  }).join(""):'<div class="empty">אין פריטים שממתינים לבדיקה לשבת זו.</div>';
+ }catch(error){
+  statusBox.className="notice error";statusBox.textContent=error.message||"שגיאה בטעינת המערכת.";
+  rosterBox.innerHTML='<div class="empty">לא ניתן לטעון את הרשימה.</div>';
+  reviewBox.innerHTML='<div class="empty">לא ניתן לטעון את פריטי הבדיקה.</div>';
+ }finally{$("familyRefresh").disabled=false}
+}
+$("familyRefresh").addEventListener("click",loadFamilyAliyot);
+$("familyShabbat").value=nextShabbatDate();
 
 (async()=>{
   try{await load();showApp()}catch{showLogin()}
