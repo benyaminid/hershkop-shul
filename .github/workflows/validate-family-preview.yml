@@ -1,0 +1,66 @@
+name: Validate Hershkop family Preview code
+
+on:
+  push:
+    branches: [preview]
+    paths:
+      - "functions/_family/**"
+      - "functions/api/family/**"
+      - "birthdays.html"
+      - "family.html"
+      - "yahrzeits.html"
+      - "aliyot.html"
+      - "audit.html"
+      - "family-system/**"
+      - ".github/workflows/validate-family-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check family JavaScript modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            cp "$file" /tmp/family-check.mjs
+            node --check /tmp/family-check.mjs
+          done < <(find functions/_family functions/api/family -type f -name '*.js' -print0)
+      - name: Check inline JavaScript in family pages
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          pages = ["birthdays.html", "family.html", "yahrzeits.html", "aliyot.html", "audit.html"]
+          for page in pages:
+              text = pathlib.Path(page).read_text(encoding="utf-8")
+              for i, script in enumerate(re.findall(r"<script[^>]*>(.*?)</script>", text, re.S), 1):
+                  with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as f:
+                      f.write(script)
+                      f.flush()
+                      subprocess.run(["node", "--check", f.name], check=True)
+          print("Inline family page scripts passed syntax checks.")
+          PY
+      - name: Validate D1 schema and Preview migrations
+        run: |
+          python3 - <<'PY'
+          import pathlib, sqlite3
+          db = sqlite3.connect(":memory:")
+          db.execute("PRAGMA foreign_keys=ON")
+          db.executescript(pathlib.Path("family-system/family_events_schema.sql").read_text(encoding="utf-8"))
+          for migration in sorted(pathlib.Path("family-system/migrations").glob("*.sql")):
+              db.executescript(migration.read_text(encoding="utf-8"))
+          names = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          required = {"google_auth_nonces", "event_occurrences_stage", "event_calculation_reviews", "event_generation_runs"}
+          assert required.issubset(names), f"Missing schema tables: {required - names}"
+          triggers = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
+          assert "trg_write_guard_require_family_manager" in triggers
+          print("D1 schema and Preview migrations passed.")
+          PY
