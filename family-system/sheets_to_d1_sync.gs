@@ -1,0 +1,222 @@
+/**
+ * Initial-only importer for "תגובות לטופס 1" A1:AY71.
+ * No data is sent unless D1_IMPORT_ENABLED=true and endpoint + HMAC secret are configured.
+ * Column mapping is deliberately explicit: unknown source headers are never guessed.
+ */
+
+const SOURCE_SHEET = "תגובות לטופס 1";
+const SOURCE_RANGE = "A1:AY71";
+const PROP = PropertiesService.getScriptProperties();
+
+function familyImportConfig_() {
+  const raw = PROP.getProperty("FAMILY_IMPORT_MAPPING_JSON");
+  if (!raw) throw new Error("Missing FAMILY_IMPORT_MAPPING_JSON Script Property. No source columns will be guessed.");
+  const cfg = JSON.parse(raw);
+  if (!cfg.familyName || !cfg.head || !cfg.head.firstName || !cfg.head.lastName) {
+    throw new Error("Mapping must define familyName and head.firstName/head.lastName.");
+  }
+  return cfg;
+}
+
+function colIndex_(letter) {
+  if (typeof letter !== "string" || !/^[A-Z]{1,3}$/.test(letter)) throw new Error("Invalid column mapping: " + letter);
+  return letter.split("").reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
+}
+function cell_(row, letter) {
+  if (!letter) return "";
+  return row[colIndex_(letter)];
+}
+function clean_(value) {
+  if (value === null || value === undefined) return "";
+  return String(value).trim();
+}
+function safeDate_(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) return Utilities.formatDate(value,SpreadsheetApp.getActive().getSpreadsheetTimeZone(),"yyyy-MM-dd");
+  const s = clean_(value);
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return null;
+}
+function idFor_(kind, sourceRow, discriminator) {
+  const secret = PROP.getProperty("ID_DERIVATION_SECRET");
+  if (!secret) throw new Error("Missing ID_DERIVATION_SECRET Script Property.");
+  const material = [SpreadsheetApp.getActive().getId(),SOURCE_SHEET,sourceRow,kind,discriminator || ""].join("|");
+  const bytes = Utilities.computeHmacSha256Signature(material,secret);
+  return kind.toUpperCase().slice(0,3) + "-" + bytes.slice(0,16).map(b=>(b<0?b+256:b).toString(16).padStart(2,"0")).join("");
+}
+function makeBirthOperation_(personId,familyId,row,map,now) {
+  if (!map) return null;
+  const greg = safeDate_(cell_(row,map.gregorian));
+  const dayRaw = cell_(row,map.hebrewDay);
+  const day = dayRaw === "" ? null : Number(dayRaw);
+  const month = clean_(cell_(row,map.hebrewMonth)).toUpperCase() || null;
+  const yearRaw = cell_(row,map.hebrewYear);
+  const year = yearRaw === "" ? null : Number(yearRaw);
+  const sunset = clean_(cell_(row,map.afterSunset)).toUpperCase() || "UNKNOWN";
+  if (!greg && day === null && !month && year === null) return null;
+  const validDay = day === null || (Number.isInteger(day) && day >= 1 && day <= 30);
+  const validYear = year === null || (Number.isInteger(year) && year >= 5000 && year <= 6500);
+  const validMonth = month === null || ["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CHESHVAN","KISLEV","TEVET","SHEVAT","ADAR","ADAR_I","ADAR_II","AMBIGUOUS_ADAR"].includes(month);
+  const complete = (greg || (day !== null && month));
+  return {
+    table:"person_birth_dates", action:"INSERT",
+    payload:{
+      person_id:personId,family_id:familyId,birth_gregorian_date:greg,
+      birth_hebrew_day:validDay?day:null,birth_hebrew_month:validMonth?month:"AMBIGUOUS_ADAR",
+      birth_hebrew_year:validYear?year:null,date_origin:greg?"FROM_GREGORIAN":"EXPLICIT_HEBREW",
+      born_after_sunset:["YES","NO","UNKNOWN"].includes(sunset)?sunset:"UNKNOWN",
+      date_status:validDay&&validYear&&validMonth&&complete?"COMPLETE":"NEEDS_REVIEW"
+    }
+  };
+}
+function makePersonOps_(row, familyId, sourceRow, role, index, map, cfg) {
+  const first = clean_(cell_(row,map.firstName));
+  const last = clean_(cell_(row,map.lastName)) || clean_(cell_(row,cfg.head.lastName));
+  if (!first || !last) return [];
+  const personId = idFor_("person",sourceRow,role+":"+index);
+  const ops = [{
+    table:"persons",action:"INSERT",
+    payload:{
+      person_id:personId,family_id:familyId,role:role,
+      child_index:role==="CHILD"?index:null,
+      first_name:first,last_name:last,
+      gender:gender_(cell_(row,map.gender)),
+      nickname:clean_(cell_(row,map.nickname)) || null,
+      publish_birthday:0,is_active:1
+    }
+  }];
+  const birth = makeBirthOperation_(personId,familyId,row,map.birthDate,cfg.now);
+  if (birth) ops.push(birth);
+  return ops;
+}
+function buildFamilyRowPlan_(row,sourceRow,cfg) {
+  const familyName = clean_(cell_(row,cfg.familyName));
+  const headFirst = clean_(cell_(row,cfg.head.firstName));
+  const headLast = clean_(cell_(row,cfg.head.lastName));
+  if (!familyName || !headFirst || !headLast) {
+    return {source_row:sourceRow,status:"NEEDS_REVIEW",reason:"Missing family/head name",operations:[]};
+  }
+  const familyId = idFor_("family",sourceRow,"primary");
+  const ops = [{
+    table:"families",action:"INSERT",
+    payload:{family_id:familyId,family_name:familyName,match_status:"NEEDS_REVIEW",is_active:1}
+  }];
+  ops.push({
+    table:"source_mappings",action:"INSERT",
+    payload:{
+      mapping_id:idFor_("mapping",sourceRow,"family"),
+      source_sheet:SOURCE_SHEET,source_anchor_key:"ROW:"+sourceRow,
+      entity_scope:"FAMILY",source_row_number:sourceRow,
+      source_column_range:"A:AY",source_timestamp:null,
+      family_id:familyId,person_id:null,deceased_parent_id:null,
+      mapping_approval_status:"PENDING_REVIEW",match_status:"NEEDS_REVIEW"
+    }
+  });
+  ops.push(...makePersonOps_(row,familyId,sourceRow,"HEAD",0,cfg.head,cfg));
+  if (cfg.spouse && clean_(cell_(row,cfg.spouse.firstName))) {
+    ops.push(...makePersonOps_(row,familyId,sourceRow,"SPOUSE",0,cfg.spouse,cfg));
+  }
+  (cfg.children || []).forEach((child,i)=>{
+    if (clean_(cell_(row,child.firstName))) ops.push(...makePersonOps_(row,familyId,sourceRow,"CHILD",i+1,child,cfg));
+  });
+  // Deceased-parent fields are intentionally configurable; no father/mother column assumptions.
+  const childIds=(cfg.children || []).map((child,i)=>({index:i+1,id:idFor_("person",sourceRow,"CHILD:"+(i+1))})).filter(x=>clean_(cell_(row,(cfg.children||[])[x.index-1].firstName)));
+  (cfg.deceasedParents || []).forEach((parent,i)=>{
+    const fullName = clean_(cell_(row,parent.fullName));
+    if (!fullName) return;
+    const parentId = idFor_("deceased",sourceRow,(parent.role||"UNKNOWN")+":"+i);
+    ops.push({
+      table:"deceased_parents",action:"INSERT",
+      payload:{
+        deceased_parent_id:parentId,family_id:familyId,
+        parent_role:parent.role,full_name:fullName,
+        death_gregorian_date:safeDate_(cell_(row,parent.deathGregorian)),
+        death_hebrew_day:parent.deathHebrewDay?Number(cell_(row,parent.deathHebrewDay)):null,
+        death_hebrew_month:clean_(cell_(row,parent.deathHebrewMonth)).toUpperCase()||null,
+        death_hebrew_year:parent.deathHebrewYear?Number(cell_(row,parent.deathHebrewYear)):null,
+        date_origin:parent.deathGregorian?"FROM_GREGORIAN":"EXPLICIT_HEBREW",
+        death_after_sunset:clean_(cell_(row,parent.afterSunset)).toUpperCase()||"UNKNOWN",
+        date_status:"NEEDS_REVIEW"
+      }
+    });
+    if (parent.linkToHead === true) {
+      const headId=idFor_("person",sourceRow,"HEAD:0");
+      ops.push({table:"parent_child_links",action:"INSERT",payload:{link_id:idFor_("link",sourceRow,parent.role+":"+headId),family_id:familyId,deceased_parent_id:parentId,person_id:headId,relation_type:"BIOLOGICAL",is_active:1}});
+    }
+    if (parent.linkToChildren === true) childIds.forEach(child=>ops.push({table:"parent_child_links",action:"INSERT",payload:{link_id:idFor_("link",sourceRow,parent.role+":"+child.id),family_id:familyId,deceased_parent_id:parentId,person_id:child.id,relation_type:"BIOLOGICAL",is_active:1}}));
+  });
+  const signature = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(row)));
+  return {
+    source_row:sourceRow,family_id:familyId,status:"NEEDS_REVIEW",
+    batch_id:idFor_("batch",sourceRow,signature),
+    idempotency_key:idFor_("idem",sourceRow,signature),
+    operations:ops
+  };
+}
+
+function loadImportPlans_() {
+  const sheet = SpreadsheetApp.getActive().getSheetByName(SOURCE_SHEET);
+  if (!sheet) throw new Error("Source sheet not found: " + SOURCE_SHEET);
+  const values = sheet.getRange(SOURCE_RANGE).getValues();
+  if (values.length !== 71) throw new Error("Expected A1:AY71 (71 rows including header).");
+  const cfg = familyImportConfig_();
+  return values.slice(1).map((row,i)=>buildFamilyRowPlan_(row,i+2,cfg));
+}
+function plansDigest_(plans) {
+  const bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(plans));
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/,"");
+}
+
+/** Preview only. Only a digest is stored; the personal import plan stays in memory. */
+function previewFamilyImport() {
+  const plans=loadImportPlans_();
+  PropertiesService.getDocumentProperties().setProperty("LAST_IMPORT_PREVIEW_HASH",plansDigest_(plans));
+  return {
+    source_sheet:SOURCE_SHEET,source_range:SOURCE_RANGE,
+    families_ready:plans.filter(p=>p.operations.length>0).length,
+    rows_needing_review:plans.filter(p=>p.operations.length===0).length,
+    operation_count:plans.reduce((n,p)=>n+p.operations.length,0),
+    rows:plans.map(p=>({source_row:p.source_row,status:p.status,reason:p.reason||null,operation_count:p.operations.length}))
+  };
+}
+
+function sendFamilyImportPreviewed() {
+  if (PROP.getProperty("D1_IMPORT_ENABLED") !== "true") {
+    throw new Error("D1 import is disabled. Set D1_IMPORT_ENABLED=true only after staging review and explicit operator approval.");
+  }
+  const endpoint = PROP.getProperty("D1_IMPORT_ENDPOINT");
+  const secret = PROP.getProperty("D1_SYNC_HMAC_SECRET");
+  if (!endpoint || !secret) throw new Error("Missing D1_IMPORT_ENDPOINT or D1_SYNC_HMAC_SECRET.");
+  const expectedHash=PropertiesService.getDocumentProperties().getProperty("LAST_IMPORT_PREVIEW_HASH");
+  if (!expectedHash) throw new Error("Run previewFamilyImport() first.");
+  const plans=loadImportPlans_();
+  if (plansDigest_(plans)!==expectedHash) throw new Error("The source sheet or mapping changed after preview. Run previewFamilyImport() again and review it.");
+  const readyPlans=plans.filter(p=>p.operations.length);
+  const results = [];
+  readyPlans.forEach(plan=>{
+    const body = JSON.stringify({
+      batch_id:plan.batch_id,idempotency_key:plan.idempotency_key,
+      source_sheet:SOURCE_SHEET,change_source:"SHEETS_SYNC",
+      operations:plan.operations
+    });
+    const timestamp = String(Math.floor(Date.now()/1000));
+    const nonce = Utilities.getUuid();
+    const signature = Utilities.base64EncodeWebSafe(
+      Utilities.computeHmacSha256Signature(timestamp+"."+nonce+"."+body,secret)
+    ).replace(/=+$/,"");
+    const response = UrlFetchApp.fetch(endpoint,{
+      method:"post",contentType:"application/json",payload:body,
+      muteHttpExceptions:true,
+      headers:{
+        "X-Import-Timestamp":timestamp,
+        "X-Import-Nonce":nonce,
+        "X-Import-Signature":signature
+      }
+    });
+    results.push({source_row:plan.source_row,http_status:response.getResponseCode()});
+    if (response.getResponseCode()<200 || response.getResponseCode()>=300) {
+      throw new Error("Import stopped at source row "+plan.source_row+" (HTTP "+response.getResponseCode()+"). No personal data was written to logs.");
+    }
+  });
+  return {sent:results.length,results:results};
+}
