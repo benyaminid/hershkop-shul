@@ -68,8 +68,13 @@
 - סודות ההתחברות למנהל Preview הקיים (`ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`) עדיין מחייבים הגדרה ידנית ב-Cloudflare Pages > Settings > Variables and Secrets > Preview, לפי סעיף זה. אין להשתמש בסיסמאות Production.
 
 
-## קישור דרך "הרש-קישורים"
-- בעמוד הקישורים של סביבת Preview מופיע קישור "ניהול ימי הולדת ואזכרות" ל-`https://preview.hershkop-shul.pages.dev/admin.html#family`.
-- הקישור מפנה לטאב המשפחות בתוך `admin.html`. אם אין session מנהל פעיל, מוצג מסך ההתחברות; לאחר התחברות נפתח הטאב המבוקש.
-- אין חשיפת נתונים ציבורית: מסכי המשפחות וה-API הקיימים דורשים אימות מנהל האתר. טבלת `admin_users` אינה נחשפת דרך API ציבורי. Google OAuth עדיין לא הושלם.
-- הקישור נוסף לקוד Preview בלבד; אין להעתיק אותו לענף Production ללא החלטה מפורשת.
+## התחברות Google ועמוד ימי הולדת – Preview בלבד
+- נוצר עמוד `birthdays.html`, המקושר דרך "הרש-קישורים" בשם "ימי הולדת בקהילה".
+- מסלולי התחברות: `/api/family/auth/config`, `/api/family/auth/google`, `/api/family/auth/session`, `/api/family/auth/logout`. אימות ID Token מתבצע בצד השרת מול Google JWKS, עם בדיקת חתימה RS256, issuer, audience, תפוגה ו-`email_verified`.
+- Session אקראי נשמר כ-hash ב-D1; cookie הוא HttpOnly, Secure, SameSite=Lax. כתובות מייל נשארות בטבלאות D1 הפרטיות בלבד.
+- נדרש להגדיר ב-Cloudflare Pages Preview משתנה `GOOGLE_CLIENT_ID` עם OAuth Client ID ולהוסיף ב-Google Cloud Authorized JavaScript origin: `https://preview.hershkop-shul.pages.dev`. אין צורך ב-Client Secret לזרימת Google Identity Services.
+- `/api/family/birthdays` דורש session ומחזיר רק BIRTHDAY עם `persons.publish_birthday=1`; אירועי YAHRZEIT אינם מוחזרים.
+- `/api/family/my-people` ו-`/api/family/share` מאפשרים שינוי שיתוף רק למשתמש עם הרשאה מאושרת, פעילה ו-`can_manage_family=1` ב-`user_permissions`. הרשאות ההורים ונתוני המשפחות טרם יובאו.
+- `admin.html`: הוסר טאב המשפחות. מנהל Google פעיל ב-D1 מקבל הרשאה ל-API הקיים דרך `isAdmin`.
+- יצירת מופעי אירועים שנתיים וייבוא נתוני משפחות עדיין לא בוצעו; לכן הרשימה תישאר ריקה עד חיבור מקור הנתונים והפקת `event_occurrences`.
+- הקישור והשינויים נמצאים ב-Preview בלבד. אין לשנות `main` או Production ללא אישור מפורש.
