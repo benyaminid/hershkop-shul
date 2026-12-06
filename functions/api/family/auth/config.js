@@ -1,0 +1,1 @@
+import{json}from "../../../_lib/admin-auth.js";export async function onRequest({request,env}){return request.method==="GET"?json({clientId:env.GOOGLE_CLIENT_ID||null}):json({error:"Method not allowed"},405)}
