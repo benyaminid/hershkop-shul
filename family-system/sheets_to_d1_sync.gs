@@ -197,7 +197,7 @@ function loadImportPlans_() {
     if(parts.some(v=>!v)){invalid.push({row,sourceRow});return}
     const key=JSON.stringify(parts),timestamp=cfg.sourceTimestamp?timestamp_(cell_(row,cfg.sourceTimestamp)):null,prior=latest.get(key);
     if(!prior){latest.set(key,{row,sourceRow,timestamp});return}
-    const newer=timestamp&&prior.timestamp?Date.parse(timestamp)>Date.parse(prior.timestamp):sourceRow>prior.sourceRow;
+    const newer=timestamp&&prior.timestamp?(Date.parse(timestamp)>Date.parse(prior.timestamp)||(Date.parse(timestamp)===Date.parse(prior.timestamp)&&sourceRow>prior.sourceRow)):sourceRow>prior.sourceRow;
     if(newer)latest.set(key,{row,sourceRow,timestamp});
   });
   const selected=[...latest.values()].sort((a,b)=>a.sourceRow-b.sourceRow).map(x=>buildFamilyRowPlan_(x.row,x.sourceRow,cfg));
