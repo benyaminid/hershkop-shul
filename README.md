@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-06, 23:00
+עודכן לאחרונה: 2026-12-06, 23:40
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -1422,3 +1422,11 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `index.html`: חותמת העדכון עודכנה ל-06.12.26 23:00 ותווית המטמון הועלתה מ-v95 ל-v96. `sw.js`: CACHE הועלה מ-v95 ל-v96.
 - לא שונו ענף `main`, Production, מסד הנתונים או המשאבים של Production. לא נחשפו כתובות מייל דרך האתר.
 - אימות: שאילתת D1 החזירה רשומת מנהל פעילה אחת עבור החשבון שהוגדר; קוד OAuth/Google עדיין לא קיים ולכן לא בוצעה בדיקת התחברות.
+
+
+### 06.12.2026 23:40 – התחברות Google ועמוד ימי הולדת בקהילה ב-Preview (v97)
+- נוספו אימות Google ID Token מול Google JWKS, בדיקת חתימה RS256, issuer, audience, תוקף ו-`email_verified`; session אקראי נשמר כ-hash ב-D1 וה-cookie הוא HttpOnly/Secure/SameSite=Lax.
+- נוספו `birthdays.html`, מסלולי `/api/family/auth/*`, `/api/family/birthdays`, `/api/family/my-people`, `/api/family/share`. רשימת הקהילה מחזירה רק BIRTHDAY עם `publish_birthday=1`, ללא YAHRZEIT.
+- `admin-auth.js`: מנהל Google פעיל מקבל הרשאה ל-API הניהול הקיים. `admin.html`: הוסר טאב המשפחות/אזכרות. `index.html` ו-`site.json`: קישור Preview עודכן ל-"ימי הולדת בקהילה". `sw.js`: cache v97.
+- נדרשת הגדרה ידנית של `GOOGLE_CLIENT_ID` ב-Cloudflare Pages Preview ו-origin מורשה ב-Google Cloud. נתוני משפחות, הרשאות הורים ויצירת מופעי אירועים שנתיים טרם הושלמו, ולכן הרשימה עדיין לא תציג נתונים עד לייבוא ולהפקת האירועים.
+- לא שונו Production או ענף `main`.
