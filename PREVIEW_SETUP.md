@@ -61,10 +61,10 @@
 - D1 ייעודי: `hershkop-family-preview` (UUID: `96aed722-8eba-42f8-b8ce-ed16cdee9549`), אזור WEUR, ללא read replicas.
 - Pages Preview binding: `FAMILY_DB` -> מסד D1 זה. אין binding מקביל ב-Production.
 - הוחלה סכמת `family_events_schema.sql`: טבלאות משפחות, אנשים, תאריכים, אזכרות, הרשאות, sessions, audit ו-event_occurrences. אומתו 14 טבלאות ו-3 triggers.
-- ממשק מנהלים ראשוני נוסף כטאב "ימי הולדת ואזכרות" בתוך `admin.html`; הוא קורא רק נתונים מתוך D1 ומוגן בעוגיית מנהל האתר הקיימת.
-- מסד D1 ריק מנתוני משפחות. לא חובר Google Sheet ולא בוצע ייבוא. נוצרה רשומת מנהל ראשונה בטבלת `admin_users` במסד D1, אך מנגנון Google OAuth ואימות ID Token עדיין לא מומש ולכן הרשומה עדיין אינה מאפשרת התחברות.
-- טרם הוגדרו OAuth/Google Client ID או מנגנון כניסה למשפחות. תהליך יצירת מופעי אירועים שנתיים ורענון `event_occurrences` עדיין לא מחובר. התצוגה כרגע היא תשתית ראשונית ולא מערכת פעילה.
-- רשימת מנהלי Google נשמרת בטבלת `admin_users` במסד D1 הפרטי, דרך binding שרת `FAMILY_DB`. כתובות המייל אינן נשמרות בקובצי האתר או במאגר GitHub, ואין API ציבורי לקריאת הטבלה. הרשומה הראשונה הוזנה ישירות ל-D1; פרטי המייל עצמם אינם מתועדים בקובצי המאגר. עד להשלמת OAuth, הוספת הרשומה היא הכנה בלבד ולא התחברות פעילה.
+- טאב המשפחות הוסר מ-`admin.html`; ניהול ימי ההולדת הועבר לעמוד הייעודי `birthdays.html`, והגישה למידע המשפחתי מבוססת Google sessions.
+- מסד D1 ריק מנתוני משפחות. לא חובר Google Sheet ולא בוצע ייבוא. נוצרה רשומת מנהל ראשונה בטבלת `admin_users` במסד D1. קוד Google OAuth ואימות ID Token מומש בענף Preview, אך `GOOGLE_CLIENT_ID` עדיין לא הוגדר ולכן התחברות בפועל טרם אפשרית.
+- זרימת Google Identity Services ומנגנון session קיימים בקוד. עדיין נדרשת הגדרת `GOOGLE_CLIENT_ID`, וכן חיבור מקור הנתונים, ייבוא משפחות והפקת מופעי אירועים שנתיים ב-`event_occurrences`.
+- רשימת מנהלי Google נשמרת בטבלת `admin_users` במסד D1 הפרטי, דרך binding שרת `FAMILY_DB`. כתובות המייל אינן נשמרות בקובצי האתר או במאגר GitHub, ואין API ציבורי לקריאת הטבלה. הרשומה הראשונה הוזנה ישירות ל-D1; פרטי המייל עצמם אינם מתועדים בקובצי המאגר. עד להגדרת `GOOGLE_CLIENT_ID` ואימות ה-deployment, הרשומה היא הכנת הרשאות בלבד ולא התחברות פעילה.
 - סודות ההתחברות למנהל Preview הקיים (`ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`) עדיין מחייבים הגדרה ידנית ב-Cloudflare Pages > Settings > Variables and Secrets > Preview, לפי סעיף זה. אין להשתמש בסיסמאות Production.
 
 
