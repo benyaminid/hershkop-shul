@@ -39,7 +39,7 @@ export async function createSession(secret) {
 }
 
 export async function isAdmin(request, env) {
-  if (!env.ADMIN_SESSION_SECRET) return false;
+  if (!env.ADMIN_SESSION_SECRET) return await isGoogleAdmin(request, env);
   const cookie = request.headers.get("Cookie") || "";
   const match = cookie.split(";").map(x => x.trim()).find(x => x.startsWith(COOKIE + "="));
   if (!match) return false;
@@ -51,7 +51,7 @@ export async function isAdmin(request, env) {
   if (expected.length !== parts[1].length) return false;
   let diff = 0;
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ parts[1].charCodeAt(i);
-  return diff === 0;
+  return diff === 0 || await isGoogleAdmin(request, env);
 }
 
 export function sessionCookie(value, maxAge) {
@@ -60,4 +60,18 @@ export function sessionCookie(value, maxAge) {
 
 export function clearSessionCookie() {
   return COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+}
+
+async function isGoogleAdmin(request,env){
+ try{
+  if(!env.FAMILY_DB)return false;
+  const prefix="hershkop_google=";
+  const item=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(prefix));
+  if(!item)return false;
+  const token=decodeURIComponent(item.slice(prefix.length));
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+  const id=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const row=await env.FAMILY_DB.prepare("SELECT s.user_id FROM auth_sessions s JOIN admin_users a ON a.admin_id=s.user_id AND a.is_active=1 WHERE s.session_id=? AND s.principal_type='ADMIN' AND s.revoked_at IS NULL AND s.expires_at>?").bind(id,new Date().toISOString()).first();
+  return !!row;
+ }catch{return false}
 }
