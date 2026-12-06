@@ -7,6 +7,7 @@ export async function onRequest({request,env}){
  const actor=await principal(request,env);if(!actor)return json({error:"נדרשת התחברות"},401);if(actor.type!=="ADMIN")return json({error:"אין הרשאה"},403);
  let b;try{b=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  if(typeof b.familyId!=="string"||!Array.isArray(b.permissions))return json({error:"נתונים לא תקינים"},400);
+ const peopleUpdates=Array.isArray(b.people)?b.people:[];
  try{
   const family=await env.FAMILY_DB.prepare("SELECT family_id,version,match_status FROM families WHERE family_id=?").bind(b.familyId).first();
   if(!family)return json({error:"המשפחה לא נמצאה"},404);
@@ -19,7 +20,15 @@ export async function onRequest({request,env}){
    const mappings=await env.FAMILY_DB.prepare("SELECT mapping_id,version FROM source_mappings WHERE family_id=? AND (mapping_approval_status!='APPROVED' OR match_status!='CONFIRMED')").bind(b.familyId).all();
    for(const m of mappings.results||[])operations.push({table:"source_mappings",action:"UPDATE",payload:{mapping_id:m.mapping_id,family_id:b.familyId,expected_version:Number(m.version),mapping_approval_status:"APPROVED",match_status:"CONFIRMED"}});
   }
-  if(b.permissions.length>20)return json({error:"ניתן לעדכן עד 20 הרשאות בפעולה אחת"},400);
+  if(b.permissions.length>20||peopleUpdates.length>20)return json({error:"ניתן לעדכן עד 20 רשומות בכל פעולה"},400);
+  for(const item of peopleUpdates){
+   if(!item||typeof item.id!=="string"||!Number.isInteger(item.version)||!["COHEN","LEVI","ISRAEL","UNKNOWN"].includes(item.tribalStatus))return json({error:"מעמד כהונה לא תקין"},400);
+   const person=await env.FAMILY_DB.prepare("SELECT person_id,family_id,version,gender,tribal_status FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(item.id,b.familyId).first();
+   if(!person)return json({error:"בן המשפחה לא נמצא"},404);
+   if(person.gender!=="M")return json({error:"מעמד כהונה ניתן לעדכן רק לגבר"},400);
+   if(Number(person.version)!==item.version)return json({error:"פרטי בן המשפחה השתנו. רענן ונסה שוב."},409);
+   if(person.tribal_status!==item.tribalStatus)operations.push({table:"persons",action:"UPDATE",payload:{person_id:item.id,family_id:b.familyId,expected_version:item.version,tribal_status:item.tribalStatus}});
+  }
   for(const item of b.permissions){
    if(!item||typeof item.id!=="string"||!Number.isInteger(item.version)||(item.decision&&!["APPROVE","REVOKE"].includes(item.decision)))return json({error:"נתוני הרשאה לא תקינים"},400);
    const current=await env.FAMILY_DB.prepare("SELECT permission_id,family_id,version,google_account_email,contact_email,approval_status,is_active,can_manage_family FROM user_permissions WHERE permission_id=? AND family_id=?").bind(item.id,b.familyId).first();
