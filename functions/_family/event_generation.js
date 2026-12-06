@@ -61,7 +61,7 @@ async function writeStage(db,generationId,occurrences,reviews,generatedAt){
 export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  if(!db?.prepare||!db?.batch)throw new Error("D1_UNAVAILABLE");
  const generatedAt=new Date().toISOString(),generationId=crypto.randomUUID(),today=todayIsrael(),currentYear=nowHebrewYear(),targetYears=[currentYear,currentYear+1];
- await db.prepare("UPDATE event_generation_runs SET status='FAILED',completed_at=?,error_code='STALE_RUN' WHERE status='RUNNING' AND started_at < datetime('now','-15 minutes')").bind(generatedAt).run();
+ await db.prepare("UPDATE event_generation_runs SET status='FAILED',completed_at=?,error_code='STALE_RUN' WHERE status='RUNNING' AND julianday(started_at) < julianday('now','-15 minutes')").bind(generatedAt).run();
  await db.prepare("INSERT INTO event_generation_runs(generation_id,started_at,status) VALUES(?,?,'RUNNING')").bind(generationId,generatedAt).run();
  const occurrences=[],reviews=[],eventMap=new Map(),standard=[],adarBirthdays=[],adarYahrzeits=[];
  const people=await db.prepare(`SELECT p.person_id,p.family_id,p.role,p.child_index,p.first_name,p.last_name,p.gender,p.tribal_status,p.is_active,
