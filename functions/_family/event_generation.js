@@ -64,7 +64,10 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  await db.prepare("UPDATE event_generation_runs SET status='FAILED',completed_at=?,error_code='STALE_RUN' WHERE status='RUNNING' AND julianday(started_at) < julianday('now','-15 minutes')").bind(generatedAt).run();
  await db.prepare("INSERT INTO event_generation_runs(generation_id,started_at,status) VALUES(?,?,'RUNNING')").bind(generationId,generatedAt).run();
  const occurrences=[],reviews=[],eventMap=new Map(),standard=[],adarBirthdays=[],adarYahrzeits=[];
- const people=await db.prepare(`SELECT p.person_id,p.family_id,p.role,p.child_index,p.first_name,p.last_name,p.gender,p.tribal_status,p.is_active,
+ try{
+  const familyCount=await db.prepare("SELECT COUNT(*) AS n FROM families WHERE is_active=1 AND match_status='CONFIRMED'").first();
+  if(!Number(familyCount?.n))throw new Error("NO_CONFIRMED_FAMILIES");
+  const people=await db.prepare(`SELECT p.person_id,p.family_id,p.role,p.child_index,p.first_name,p.last_name,p.gender,p.tribal_status,p.is_active,
  b.birth_gregorian_date,b.birth_hebrew_day,b.birth_hebrew_month,b.birth_hebrew_year,b.date_origin,b.born_after_sunset,b.date_status,
  f.family_name,h.person_id AS head_person_id,h.first_name AS head_first_name,h.last_name AS head_last_name,h.tribal_status AS head_tribal_status
  FROM persons p JOIN families f ON f.family_id=p.family_id
@@ -72,8 +75,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  LEFT JOIN person_birth_dates b ON b.person_id=p.person_id AND b.family_id=p.family_id
  WHERE p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED'
  ORDER BY f.family_name,p.role,p.child_index`).all();
- const addReview=(event,reason,sourceDate)=>reviews.push(reviewFor(event,reason,generatedAt,sourceDate));
- try{
+  const addReview=(event,reason,sourceDate)=>reviews.push(reviewFor(event,reason,generatedAt,sourceDate));
   for(const row of people.results||[]){
    const event=baseEvent(row,"BIRTHDAY",row.role,row.person_id,fullName(row.first_name,row.last_name),row.gender,row.tribal_status,{
     date_origin:row.date_origin,date_status:row.date_status,birth_gregorian_date:row.birth_gregorian_date,born_after_sunset:row.born_after_sunset,birth_hebrew_day:row.birth_hebrew_day,birth_hebrew_month:row.birth_hebrew_month,birth_hebrew_year:row.birth_hebrew_year
