@@ -36,7 +36,7 @@ button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradie
 <div id="loginMsg" class="notice" hidden></div>
 </section>
 <section id="app" hidden>
-<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button></nav>
+<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="requests">📦 בקשות מוצרים</button></nav>
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול האתר</h1><p class="muted">ניהול מוצרים, תמונות ומודעות Popup במקום אחד.</p></div><div class="actions"><button type="button" id="saveAll" hidden>שמירת כל השינויים</button><button id="add">＋ מוצר חדש</button></div></div>
@@ -92,6 +92,10 @@ button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradie
 <hr><h3>נהלי מכירת המתנות</h3><label for="rulesTitle2">כותרת</label><input id="rulesTitle2" maxlength="120"><label for="rulesBody2">תוכן הנהלים</label><textarea id="rulesBody2" rows="10"></textarea>
 <hr><h3>נהלי אבות ובנים</h3><label for="rulesTitle3">כותרת</label><input id="rulesTitle3" maxlength="120"><label for="rulesBody3">תוכן הנהלים</label><textarea id="rulesBody3" rows="10"></textarea>
 <div class="actions"><button type="button" id="rulesSave">שמירת הנהלים</button><button type="button" class="secondary" id="rulesReload">טעינה מחדש</button></div>
+</div></section>
+<section id="requestsTab" class="admin-tab-panel" hidden><div class="panel">
+ <div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div>
+ <div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div>
 </div></section>
 <section id="catalogueTab" class="admin-tab-panel" hidden>
 <div class="panel">
@@ -152,6 +156,7 @@ function setAdminTab(tab){
  $("bulletinTab").hidden=tab!=="bulletin";
  $("lotteryTab").hidden=tab!=="lottery";
  $("catalogueTab").hidden=tab!=="catalogue";
+ $("requestsTab").hidden=tab!=="requests";
  $("rulesTab").hidden=tab!=="rules";
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
@@ -554,9 +559,41 @@ function render(){
   }).join("");
   updateSaveButtons();
 }
+function requestsMessage(text,error=false){message($("requestsMsg"),text,error)}
+function renderRequests(rows){
+ const root=$("requestsList");
+ if(!rows.length){root.innerHTML='<div class="empty">אין בקשות מוצרים כרגע.</div>';return}
+ root.innerHTML=rows.map(r=>{
+  const date=r.createdAt?new Date(r.createdAt).toLocaleString("he-IL"):"";
+  const items=(r.items||[]).map((it,i)=>{
+   const done=it.status==="approved";
+   const busy=it.status==="processing";
+   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)"><div><strong>'+escapeHtml(it.name)+'</strong><div class="muted" style="margin:0">'+escapeHtml(it.qty)+' יח׳ · '+escapeHtml(it.price)+' הרשקלים ליחידה'+(done?' · אושר, מלאי: '+escapeHtml(it.stockBefore)+' ← '+escapeHtml(it.stockAfter):'')+'</div></div>'+(done?'<span class="badge">טופל ✓</span>':'<button type="button" data-request-approve="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>'+(busy?'בטיפול...':'אישור והפחתה מהמלאי')+'</button>')+'</div>';
+  }).join("");
+  return '<article class="panel" style="margin:12px 0"><div class="topline"><div><strong>'+(escapeHtml(r.customerName||"ללא שם"))+'</strong><div class="muted" style="margin:0">'+escapeHtml(date)+' · '+escapeHtml(r.id)+'</div></div><strong>'+escapeHtml(r.total)+' הרשקלים</strong></div>'+(r.notes?'<p class="muted" style="margin:8px 0">הערות: '+escapeHtml(r.notes)+'</p>':'')+items+'</article>';
+ }).join("");
+}
+async function loadRequests(){
+ try{const data=await api("/api/order-requests");renderRequests(data.requests||[]);requestsMessage("נטענו "+(data.requests||[]).length+" בקשות.")}
+ catch(e){requestsMessage("טעינת הבקשות נכשלה: "+e.message,true)}
+}
+async function approveRequest(id,index,button){
+ if(!confirm("לאשר את המוצר ולהפחית את הכמות המבוקשת מהמלאי?"))return;
+ button.disabled=true;button.textContent="מעדכן מלאי...";
+ try{
+  const data=await api("/api/order-requests",{method:"PATCH",body:JSON.stringify({id,index})});
+  requestsMessage("המלאי עודכן: "+data.updated.name+" · "+data.updated.before+" ← "+data.updated.after);
+  await loadRequests();
+ }catch(e){requestsMessage("האישור נכשל: "+e.message,true);button.disabled=false;button.textContent="אישור והפחתה מהמלאי"}
+}
+$("requestsRefresh").addEventListener("click",loadRequests);
+$("requestsList").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-request-approve]");if(!b)return;
+ approveRequest(b.dataset.requestApprove,Number(b.dataset.requestIndex),b);
+});
 async function load(){
   message($("listMsg"),"טוען מוצרים...");
-  try{const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();}
+  try{const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();await loadRequests();}
   catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}
 }
 function resetForm(){
