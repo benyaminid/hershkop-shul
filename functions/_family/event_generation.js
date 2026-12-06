@@ -116,14 +116,12 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
    }
   }
   if(adarBirthdays.length){
-   const custom=[];
    for(const e of adarBirthdays){
     const years=targetYears.filter(y=>y>e.hebrewYear);
     if(!years.length){addReview(e,"BIRTH_HEBREW_YEAR_OUT_OF_RANGE",sourceDateLabel(e));continue}
-    custom.push(e);
+    const result=await fetchCommunityBirthdayAdarOccurrences([{eventId:e.eventId,type:"BIRTHDAY",hebrewYear:e.hebrewYear,hebrewMonth:e.hebrewMonth,hebrewDay:e.hebrewDay}],{targetYears:years,fetchImpl});
+    for(const occ of result)if(occ.occurrenceDate>=today)occurrences.push(occurrenceRow(e,occ,generatedAt,{age:occ.age}));
    }
-   const result=custom.length?await fetchCommunityBirthdayAdarOccurrences(custom.map(e=>({eventId:e.eventId,type:"BIRTHDAY",hebrewYear:e.hebrewYear,hebrewMonth:e.hebrewMonth,hebrewDay:e.hebrewDay})),{targetYears:[...new Set(custom.flatMap(e=>targetYears.filter(y=>y>e.hebrewYear)))],fetchImpl}):[];
-   for(const occ of result){const e=eventMap.get(occ.eventId);if(e&&occ.occurrenceDate>=today)occurrences.push(occurrenceRow(e,occ,generatedAt,{age:occ.age}))}
   }
   if(adarYahrzeits.length){
    const custom=[];
