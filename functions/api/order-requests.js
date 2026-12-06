@@ -66,6 +66,7 @@ export async function onRequest({request,env}){
   if(item.status==="processing")return json({error:"הפעולה כבר מתבצעת. רענן בעוד רגע."},409);
   if(item.status!=="pending")return json({error:"סטטוס מוצר לא תקין"},409);
   item.status="processing";item.processingAt=new Date().toISOString();await save(env,id,data);
+  let stockApplied=false;
   try{
    const records=await readRecords(env);
    let matches=records.filter(r=>String(r.fields?.["Legacy ID"]??r.id)===item.productId);
@@ -78,14 +79,15 @@ export async function onRequest({request,env}){
    const u="https://api.airtable.com/v0/"+env.AIRTABLE_BASE_ID+"/"+TABLE_ID+"/"+encodeURIComponent(record.id);
    const r=await fetch(u,{method:"PATCH",headers:{Authorization:"Bearer "+env.AIRTABLE_WRITE_TOKEN,"Content-Type":"application/json"},body:JSON.stringify({fields:{Stock:after}})});
    if(!r.ok)throw new Error("AirtableWrite"+r.status);
+   stockApplied=true;
    item.status="approved";item.approvedAt=new Date().toISOString();item.stockBefore=before;item.stockAfter=after;item.productRecordId=record.id;
    data.status=data.items.every(x=>x.status==="approved")?"completed":"pending";
    await save(env,id,data);
    return json({success:true,request:data,updated:{name:record.fields.Name,qty:item.qty,before,after}});
   }catch(e){
    console.error("Request approval failed",e.message);
-   item.status="pending";delete item.processingAt;await save(env,id,data);
-   return json({error:"עדכון המלאי נכשל. הבקשה נשארה ממתינה."},502);
+   if(!stockApplied){item.status="pending";delete item.processingAt;await save(env,id,data);}
+   return json({error:stockApplied?"המלאי הופחת אך לא ניתן לשמור את סטטוס האישור. הבקשה סומנה בטיפול כדי למנוע הפחתה כפולה; יש לבדוק את המלאי.":"עדכון המלאי נכשל. הבקשה נשארה ממתינה."},502);
   }
  }
  return json({error:"Method not allowed"},405);
