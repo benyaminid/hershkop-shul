@@ -26,12 +26,14 @@ function reviewFor(event,reason,generatedAt,sourceDate=null){
 }
 function occurrenceRow(event,occurrence,generatedAt,{age=null,forceReview=null}={}){
  const hebrewDate=occurrence.hebrewDate||null;
- const review=forceReview||(event.type==="BIRTHDAY"&&event.subjectRole==="CHILD"&&event.subjectGender==="M"&&!Number.isInteger(age)?"AGE_UNAVAILABLE":null);
+ const needsAge=event.type==="BIRTHDAY"&&event.subjectRole==="CHILD"&&event.subjectGender==="M";
+ const review=forceReview||(needsAge&&(!Number.isInteger(age)||age<0||age>150)?(Number.isInteger(age)&&age>150?"AGE_OUT_OF_RANGE":"AGE_UNAVAILABLE"):null);
+ const safeAge=Number.isInteger(age)&&age>=0&&age<=150?age:null;
  return{
   occurrence_id:crypto.randomUUID(),event_key:event.eventId,family_id:event.familyId,family_name:event.familyName,
   event_type:event.type,event_date:occurrence.occurrenceDate,hebrew_date:hebrewDate,
   subject_role:event.subjectRole,subject_person_id:event.subjectPersonId,subject_name:event.subjectName,
-  subject_gender:event.subjectGender,subject_age:Number.isInteger(age)?age:null,subject_tribal_status:event.subjectTribalStatus||"UNKNOWN",
+  subject_gender:event.subjectGender,subject_age:safeAge,subject_tribal_status:event.subjectTribalStatus||"UNKNOWN",
   head_person_id:event.head.personId,head_name:event.head.personName,head_tribal_status:event.head.tribalStatus||"UNKNOWN",
   calculation_status:review?"NEEDS_REVIEW":"READY",review_reason:review,generated_at:generatedAt
  };
@@ -59,6 +61,7 @@ async function writeStage(db,generationId,occurrences,reviews,generatedAt){
 export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  if(!db?.prepare||!db?.batch)throw new Error("D1_UNAVAILABLE");
  const generatedAt=new Date().toISOString(),generationId=crypto.randomUUID(),today=todayIsrael(),currentYear=nowHebrewYear(),targetYears=[currentYear,currentYear+1];
+ await db.prepare("UPDATE event_generation_runs SET status='FAILED',completed_at=?,error_code='STALE_RUN' WHERE status='RUNNING' AND started_at < datetime('now','-15 minutes')").bind(generatedAt).run();
  await db.prepare("INSERT INTO event_generation_runs(generation_id,started_at,status) VALUES(?,?,'RUNNING')").bind(generationId,generatedAt).run();
  const occurrences=[],reviews=[],eventMap=new Map(),standard=[],adarBirthdays=[],adarYahrzeits=[];
  const people=await db.prepare(`SELECT p.person_id,p.family_id,p.role,p.child_index,p.first_name,p.last_name,p.gender,p.tribal_status,p.is_active,
