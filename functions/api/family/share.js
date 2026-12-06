@@ -1,7 +1,9 @@
 import{json,sameOrigin}from "../../_lib/admin-auth.js";
 import{principal,emailFor,sessionIdFor}from "../../_family/google_auth.js";
+import{rebuildEventOccurrences}from "../../_family/event_generation.js";
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
-export async function onRequest({request,env}){
+export async function onRequest(context){
+ const {request,env}=context;
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(!sameOrigin(request))return json({error:"בקשה לא מורשית"},403);
  const actor=await principal(request,env);if(!actor)return json({error:"נדרשת התחברות"},401);
@@ -23,6 +25,7 @@ export async function onRequest({request,env}){
    env.FAMILY_DB.prepare("UPDATE batches SET status='COMMITTED',completed_at_utc=? WHERE batch_id=?").bind(now,batchId)
   ];
   await env.FAMILY_DB.batch(stmts);
-  return json({ok:true,auditBatchId:batchId});
+  context.waitUntil?.(rebuildEventOccurrences(env.FAMILY_DB).catch(e=>console.error("Background event refresh failed",e?.status||e?.message||"Unknown")));
+  return json({ok:true,auditBatchId:batchId,eventRefresh:"queued"});
  }catch(error){console.error("Birthday share update failed",error?.message||"Unknown");return json({error:"לא ניתן לעדכן שיתוף"},error?.message?.includes("AUTHORIZATION_REVOKED")?403:503)}
 }
