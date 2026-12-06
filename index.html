@@ -396,7 +396,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#news" data-p="news">נהלי חלוקה ומכירה</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">05.12.26 23:54</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v107</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">06.12.26 23:59</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v108</span></div>
 </nav></div></header>
 
 <main>
@@ -719,7 +719,20 @@ document.addEventListener("click",function(e){var t=e.target;
 if(t.id==="adm")location.hash="#admin";
 if(t.id==="addp"){PRODUCTS.push({id:Date.now(),n:"מוצר חדש",p:50,e:"🎁"});renderAdmin()}
 if(t.dataset.del!=null){PRODUCTS.splice(+t.dataset.del,1);renderAdmin()}
-if(t.id==="wa")t.href="https://wa.me/972586796770?text="+encodeURIComponent(orderText());
+if(t.id==="wa"){
+ e.preventDefault();
+ var waTab=window.open("about:blank","_blank");
+ if(!waTab){document.getElementById("msg").textContent="אפשר פתיחת WhatsApp רק לאחר אישור חלונות קופצים בדפדפן.";return}
+ var chosen=PRODUCTS.filter(function(x){return(cart[x.id]||0)>0}).map(function(x){return{productId:String(x.id),name:String(x.n),qty:Number(cart[x.id]),price:Number(x.p)||0}});
+ var requestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"req-"+Date.now()+"-"+Math.random().toString(36).slice(2,12);
+ var orderName=document.getElementById("nm").value.trim(),orderNotes=document.getElementById("nt").value.trim();
+ var msg=document.getElementById("msg");msg.textContent="שומר את הבקשה...";
+ fetch("/api/order-requests",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:requestId,items:chosen,name:orderName,notes:orderNotes})})
+ .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"שמירת הבקשה נכשלה");return d})})
+ .then(function(){msg.textContent="הבקשה נשמרה. מעביר ל-WhatsApp...";waTab.location.href="https://wa.me/972586796770?text="+encodeURIComponent(orderText())})
+ .catch(function(err){try{waTab.close()}catch(x){}msg.textContent="לא ניתן לשמור את הבקשה ולכן WhatsApp לא נפתח: "+err.message});
+ return;
+}
 if(t.id==="savep"){amsg("שומר…");cloud.publish({"site.json":JSON.stringify({products:PRODUCTS,pages:PAGES,home:HOME,bull:BULL,winners:WIN,bv:1,bw:BW,pv:3,ad:ADV})}).then(function(){amsg("נשמר ✓");snap();dirty();render()},function(er){var c=er&&er.code;amsg(c==="not_writer"?"אין הרשאת עריכה.":c==="capability_disabled"?"השמירה לא זמינה בתצוגה הזו. פתחו את הדף מהחשבון שלכם.":"השמירה נכשלה, נסו שוב.")})}});
 function init(){
 /* Render immediately; remote APIs must not block the homepage first paint. */
