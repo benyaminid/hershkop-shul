@@ -21,13 +21,22 @@ export async function onRequest({request,env}){
   }
   if(b.permissions.length>20)return json({error:"ניתן לעדכן עד 20 הרשאות בפעולה אחת"},400);
   for(const item of b.permissions){
-   if(!item||typeof item.id!=="string"||!Number.isInteger(item.version)||!["APPROVE","REVOKE"].includes(item.decision))return json({error:"נתוני הרשאה לא תקינים"},400);
-   const current=await env.FAMILY_DB.prepare("SELECT permission_id,family_id,version,google_account_email FROM user_permissions WHERE permission_id=? AND family_id=?").bind(item.id,b.familyId).first();
+   if(!item||typeof item.id!=="string"||!Number.isInteger(item.version)||(item.decision&&!["APPROVE","REVOKE"].includes(item.decision)))return json({error:"נתוני הרשאה לא תקינים"},400);
+   const current=await env.FAMILY_DB.prepare("SELECT permission_id,family_id,version,google_account_email,contact_email,approval_status,is_active,can_manage_family FROM user_permissions WHERE permission_id=? AND family_id=?").bind(item.id,b.familyId).first();
    if(!current)return json({error:"הרשאה לא נמצאה"},404);
    if(Number(current.version)!==item.version)return json({error:"הרשאה השתנתה. רענן ונסה שוב."},409);
+   const nextGoogle=item.googleAccountEmail===undefined?current.google_account_email:(String(item.googleAccountEmail||"").trim().toLowerCase()||null);
+   const nextContact=item.contactEmail===undefined?current.contact_email:(String(item.contactEmail||"").trim().toLowerCase()||null);
+   if(nextGoogle&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextGoogle))return json({error:"כתובת חשבון Google אינה תקינה"},400);
+   if(nextContact&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextContact))return json({error:"כתובת דוא״ל קשר אינה תקינה"},400);
    if(item.decision==="APPROVE"&&family.match_status!=="CONFIRMED")return json({error:"יש לאשר תחילה את המשפחה"},409);
-   if(item.decision==="APPROVE"&&!current.google_account_email)return json({error:"לא הוגדרה כתובת חשבון Google להרשאה זו"},400);
-   operations.push({table:"user_permissions",action:"UPDATE",payload:{permission_id:item.id,family_id:b.familyId,expected_version:item.version,approval_status:item.decision==="APPROVE"?"APPROVED":"REVOKED",is_active:item.decision==="APPROVE"?1:0,can_manage_family:item.decision==="APPROVE"&&item.canManageFamily===true?1:0}});
+   if(item.decision==="APPROVE"&&!nextGoogle)return json({error:"יש להזין כתובת חשבון Google לפני אישור"},400);
+   const payload={permission_id:item.id,family_id:b.familyId,expected_version:item.version};
+   if(nextGoogle!==current.google_account_email)payload.google_account_email=nextGoogle;
+   if(nextContact!==current.contact_email)payload.contact_email=nextContact;
+   if(item.decision==="APPROVE"){payload.approval_status="APPROVED";payload.is_active=1;payload.can_manage_family=item.canManageFamily===true?1:0}
+   if(item.decision==="REVOKE"){payload.approval_status="REVOKED";payload.is_active=0;payload.can_manage_family=0}
+   if(Object.keys(payload).length>3)operations.push({table:"user_permissions",action:"UPDATE",payload});
   }
   if(!operations.length)return json({ok:true,unchanged:true});
   const result=await writeFamilyBatch({db:env.FAMILY_DB,sessionId:await sessionIdFor(request),input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:"ADMIN_REVIEW",change_source:"ADMIN_REVIEW",operations}});
