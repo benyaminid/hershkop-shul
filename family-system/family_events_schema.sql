@@ -297,3 +297,12 @@ AND NOT EXISTS (
     AND p.is_active=1 AND p.approval_status='APPROVED' AND p.can_manage_family=1
 )
 BEGIN SELECT RAISE(ABORT,'FAMILY_MANAGER_REQUIRED'); END;
+
+
+-- One-time nonce used by Google Identity Services ID-token login.
+CREATE TABLE IF NOT EXISTS google_auth_nonces (
+  nonce_hash TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_google_auth_nonces_expiry ON google_auth_nonces(expires_at);
