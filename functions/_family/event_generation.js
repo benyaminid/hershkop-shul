@@ -76,6 +76,8 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  WHERE p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED'
  ORDER BY f.family_name,p.role,p.child_index`).all();
   const addReview=(event,reason,sourceDate)=>reviews.push(reviewFor(event,reason,generatedAt,sourceDate));
+  const headless=await db.prepare(`SELECT f.family_id,f.family_name FROM families f WHERE f.is_active=1 AND f.match_status='CONFIRMED' AND NOT EXISTS(SELECT 1 FROM persons h WHERE h.family_id=f.family_id AND h.role='HEAD' AND h.is_active=1)`).all();
+  for(const f of headless.results||[])addReview({eventId:"FAMILY_HEAD:"+f.family_id,familyId:f.family_id,familyName:f.family_name,type:"BIRTHDAY",subjectRole:"HEAD",subjectName:f.family_name},"ACTIVE_HEAD_MISSING",null);
   for(const row of people.results||[]){
    const event=baseEvent(row,"BIRTHDAY",row.role,row.person_id,fullName(row.first_name,row.last_name),row.gender,row.tribal_status,{
     date_origin:row.date_origin,date_status:row.date_status,birth_gregorian_date:row.birth_gregorian_date,born_after_sunset:row.born_after_sunset,birth_hebrew_day:row.birth_hebrew_day,birth_hebrew_month:row.birth_hebrew_month,birth_hebrew_year:row.birth_hebrew_year
