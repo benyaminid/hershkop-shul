@@ -15,6 +15,12 @@ function familyImportConfig_() {
   if (!cfg.familyName || !cfg.head || !cfg.head.firstName || !cfg.head.lastName) {
     throw new Error("Mapping must define familyName and head.firstName/head.lastName.");
   }
+  if (!Array.isArray(cfg.dedupeColumns) || !cfg.dedupeColumns.length) {
+    throw new Error("Mapping must define dedupeColumns explicitly. Latest duplicate wins is based on these verified columns.");
+  }
+  cfg.dedupeColumns.forEach(colIndex_);
+  if (cfg.sourceTimestamp) colIndex_(cfg.sourceTimestamp);
+  if (cfg.permissions && !Array.isArray(cfg.permissions)) throw new Error("permissions must be an array of explicit column mappings.");
   return cfg;
 }
 
@@ -29,6 +35,10 @@ function cell_(row, letter) {
 function clean_(value) {
   if (value === null || value === undefined) return "";
   return String(value).trim();
+}
+function timestamp_(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) return value.toISOString();
+  const s=clean_(value);if(!s)return null;const d=new Date(s);return isNaN(d.getTime())?null:d.toISOString();
 }
 function safeDate_(value) {
   if (value instanceof Date && !isNaN(value.getTime())) return Utilities.formatDate(value,SpreadsheetApp.getActive().getSpreadsheetTimeZone(),"yyyy-MM-dd");
@@ -65,7 +75,7 @@ function makeBirthOperation_(personId,familyId,row,map,now) {
       birth_hebrew_day:validDay?day:null,birth_hebrew_month:validMonth?month:"AMBIGUOUS_ADAR",
       birth_hebrew_year:validYear?year:null,date_origin:greg?"FROM_GREGORIAN":"EXPLICIT_HEBREW",
       born_after_sunset:["YES","NO","UNKNOWN"].includes(sunset)?sunset:"UNKNOWN",
-      date_status:validDay&&validYear&&validMonth&&complete?"COMPLETE":"NEEDS_REVIEW"
+      date_status:validDay&&validYear&&validMonth&&complete&&(!greg||sunset!=="UNKNOWN")?"COMPLETE":"NEEDS_REVIEW"
     }
   };
 }
@@ -107,7 +117,7 @@ function buildFamilyRowPlan_(row,sourceRow,cfg) {
       mapping_id:idFor_("mapping",sourceRow,"family"),
       source_sheet:SOURCE_SHEET,source_anchor_key:"ROW:"+sourceRow,
       entity_scope:"FAMILY",source_row_number:sourceRow,
-      source_column_range:"A:AY",source_timestamp:null,
+      source_column_range:"A:AY",source_timestamp:cfg.sourceTimestamp?timestamp_(cell_(row,cfg.sourceTimestamp)):null,
       family_id:familyId,person_id:null,deceased_parent_id:null,
       mapping_approval_status:"PENDING_REVIEW",match_status:"NEEDS_REVIEW"
     }
@@ -118,6 +128,28 @@ function buildFamilyRowPlan_(row,sourceRow,cfg) {
   }
   (cfg.children || []).forEach((child,i)=>{
     if (clean_(cell_(row,child.firstName))) ops.push(...makePersonOps_(row,familyId,sourceRow,"CHILD",i+1,child,cfg));
+  });
+  // Optional contact/Google-account permissions are imported inactive and pending admin approval.
+  (cfg.permissions || []).forEach((permission,i)=>{
+    const role=String(permission.personRole||"HEAD").toUpperCase();
+    const childIndex=role==="CHILD"?Number(permission.childIndex||0):0;
+    if(!["HEAD","SPOUSE","CHILD"].includes(role)||(role==="CHILD"&&(!Number.isInteger(childIndex)||childIndex<1||childIndex>9))) {
+      throw new Error("Invalid permission personRole/childIndex in mapping.");
+    }
+    const personId=idFor_("person",sourceRow,role+":"+childIndex);
+    if(role==="CHILD"&&!clean_(cell_(row,(cfg.children||[])[childIndex-1]?.firstName))) return;
+    if(role==="SPOUSE"&&(!cfg.spouse||!clean_(cell_(row,cfg.spouse.firstName)))) return;
+    const googleEmail=clean_(cell_(row,permission.googleAccountEmail)).toLowerCase();
+    const contactEmail=clean_(cell_(row,permission.contactEmail)).toLowerCase();
+    if(!googleEmail&&!contactEmail)return;
+    const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if((googleEmail&&!emailPattern.test(googleEmail))||(contactEmail&&!emailPattern.test(contactEmail))) throw new Error("Invalid email in mapped permission field at source row "+sourceRow+".");
+    ops.push({table:"user_permissions",action:"INSERT",payload:{
+      permission_id:idFor_("permission",sourceRow,role+":"+childIndex+":"+i),
+      family_id:familyId,person_id:personId,
+      contact_email:contactEmail||null,google_account_email:googleEmail||null,
+      approval_status:"PENDING_ADMIN",can_manage_family:0,is_active:0
+    }});
   });
   // Deceased-parent fields are intentionally configurable; no father/mother column assumptions.
   const childIds=(cfg.children || []).map((child,i)=>({index:i+1,id:idFor_("person",sourceRow,"CHILD:"+(i+1))})).filter(x=>clean_(cell_(row,(cfg.children||[])[x.index-1].firstName)));
@@ -159,8 +191,19 @@ function loadImportPlans_() {
   if (!sheet) throw new Error("Source sheet not found: " + SOURCE_SHEET);
   const values = sheet.getRange(SOURCE_RANGE).getValues();
   if (values.length !== 71) throw new Error("Expected A1:AY71 (71 rows including header).");
-  const cfg = familyImportConfig_();
-  return values.slice(1).map((row,i)=>buildFamilyRowPlan_(row,i+2,cfg));
+  const cfg = familyImportConfig_(), latest=new Map(), invalid=[];
+  values.slice(1).forEach((row,i)=>{
+    const sourceRow=i+2,parts=cfg.dedupeColumns.map(col=>clean_(cell_(row,col)).normalize("NFC").toLowerCase());
+    if(parts.some(v=>!v)){invalid.push({row,sourceRow});return}
+    const key=JSON.stringify(parts),timestamp=cfg.sourceTimestamp?timestamp_(cell_(row,cfg.sourceTimestamp)):null,prior=latest.get(key);
+    if(!prior){latest.set(key,{row,sourceRow,timestamp});return}
+    const newer=timestamp&&prior.timestamp?Date.parse(timestamp)>Date.parse(prior.timestamp):sourceRow>prior.sourceRow;
+    if(newer)latest.set(key,{row,sourceRow,timestamp});
+  });
+  const selected=[...latest.values()].sort((a,b)=>a.sourceRow-b.sourceRow).map(x=>buildFamilyRowPlan_(x.row,x.sourceRow,cfg));
+  invalid.forEach(x=>selected.push({source_row:x.sourceRow,status:"NEEDS_REVIEW",reason:"Missing deduplication key",operations:[]}));
+  selected.sort((a,b)=>a.source_row-b.source_row);
+  return{plans:selected,duplicatesDropped:values.length-1-latest.size-invalid.length,sourceRowsSeen:values.length-1};
 }
 function plansDigest_(plans) {
   const bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(plans));
@@ -169,12 +212,14 @@ function plansDigest_(plans) {
 
 /** Preview only. Only a digest is stored; the personal import plan stays in memory. */
 function previewFamilyImport() {
-  const plans=loadImportPlans_();
-  PropertiesService.getDocumentProperties().setProperty("LAST_IMPORT_PREVIEW_HASH",plansDigest_(plans));
+  const loaded=loadImportPlans_(),plans=loaded.plans;
+  PropertiesService.getDocumentProperties().setProperty("LAST_IMPORT_PREVIEW_HASH",plansDigest_(loaded));
   return {
-    source_sheet:SOURCE_SHEET,source_range:SOURCE_RANGE,
+    source_sheet:SOURCE_SHEET,source_range:SOURCE_RANGE,source_rows_seen:loaded.sourceRowsSeen,
+    duplicate_rows_dropped:loaded.duplicatesDropped,
     families_ready:plans.filter(p=>p.operations.length>0).length,
     rows_needing_review:plans.filter(p=>p.operations.length===0).length,
+    permission_operations:plans.reduce((n,p)=>n+p.operations.filter(o=>o.table==="user_permissions").length,0),
     operation_count:plans.reduce((n,p)=>n+p.operations.length,0),
     rows:plans.map(p=>({source_row:p.source_row,status:p.status,reason:p.reason||null,operation_count:p.operations.length}))
   };
@@ -189,8 +234,8 @@ function sendFamilyImportPreviewed() {
   if (!endpoint || !secret) throw new Error("Missing D1_IMPORT_ENDPOINT or D1_SYNC_HMAC_SECRET.");
   const expectedHash=PropertiesService.getDocumentProperties().getProperty("LAST_IMPORT_PREVIEW_HASH");
   if (!expectedHash) throw new Error("Run previewFamilyImport() first.");
-  const plans=loadImportPlans_();
-  if (plansDigest_(plans)!==expectedHash) throw new Error("The source sheet or mapping changed after preview. Run previewFamilyImport() again and review it.");
+  const loaded=loadImportPlans_(),plans=loaded.plans;
+  if (plansDigest_(loaded)!==expectedHash) throw new Error("The source sheet or mapping changed after preview. Run previewFamilyImport() again and review it.");
   const readyPlans=plans.filter(p=>p.operations.length);
   const results = [];
   readyPlans.forEach(plan=>{
