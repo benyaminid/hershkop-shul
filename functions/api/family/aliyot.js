@@ -70,13 +70,19 @@ export async function onRequest({ request, env }) {
         reason: "TRIBAL_STATUS_UNKNOWN"
       });
     }
-    const generatedAt = rows.reduce((latest, row) => row.generated_at > latest ? row.generated_at : latest, "") || null;
+    const [unassignedRows,latestRun] = await Promise.all([
+      env.FAMILY_DB.prepare("SELECT review_id AS id,event_key AS eventKey,family_name AS familyName,event_type AS eventType,subject_role AS subjectRole,subject_name AS subjectName,source_date AS sourceDate,reason,generated_at AS generatedAt FROM event_calculation_reviews ORDER BY family_name,subject_name LIMIT 500").all(),
+      env.FAMILY_DB.prepare("SELECT generation_id AS generationId,started_at AS startedAt,completed_at AS completedAt,status,occurrence_count AS occurrenceCount,review_count AS reviewCount FROM event_generation_runs ORDER BY started_at DESC LIMIT 1").first()
+    ]);
+    const generatedAt = rows.reduce((latest, row) => row.generated_at > latest ? row.generated_at : latest, "") || latestRun?.completedAt || null;
     return json({
       shabbatDate: shabbat,
       eventWindowStart: shabbat,
       eventWindowEnd: end,
       roster,
       review,
+      unassignedReview: unassignedRows.results || [],
+      latestRun: latestRun || null,
       generatedAt,
       attribution: "Hebcal calendar data: CC BY 4.0"
     });
