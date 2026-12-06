@@ -8,6 +8,7 @@ on:
       - "functions/api/family/**"
       - "birthdays.html"
       - "family.html"
+      - "family-admin.html"
       - "yahrzeits.html"
       - "aliyot.html"
       - "audit.html"
@@ -38,7 +39,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, re, subprocess, tempfile
-          pages = ["birthdays.html", "family.html", "yahrzeits.html", "aliyot.html", "audit.html"]
+          pages = ["birthdays.html", "family.html", "family-admin.html", "yahrzeits.html", "aliyot.html", "audit.html"]
           for page in pages:
               text = pathlib.Path(page).read_text(encoding="utf-8")
               for i, script in enumerate(re.findall(r"<script[^>]*>(.*?)</script>", text, re.S), 1):
