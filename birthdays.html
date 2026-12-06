@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020"><title>ימי הולדת בקהילה | הרשקופ-שול</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:20px 14px 50px}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;margin-bottom:22px}.top a{color:var(--gold);text-decoration:none;font-weight:700}
+h1{color:var(--gold);font-size:1.7rem;margin:0 0 6px}h2{font-size:1.15rem;margin:0 0 12px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+button{border:1px solid #496895;border-radius:11px;background:linear-gradient(135deg,#294b7b,#3766a4);color:white;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+#signin{display:flex;justify-content:center;padding:18px}#status{margin:12px 0;color:var(--muted)}
+.birthday,.share-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.date{color:var(--gold);white-space:nowrap}.person{font-weight:700}.small{font-size:.9rem;color:var(--muted)}.share-row input{width:22px;height:22px;accent-color:#e5bd55}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<div class="top"><a href="./">← חזרה לאתר</a><span>הרשקופ-שול</span></div>
+<header><h1>ימי הולדת בקהילה</h1><p class="muted">ימי ההולדת שבני המשפחה בחרו לשתף.</p></header>
+<section class="panel" id="login"><h2>התחברות באמצעות Google</h2><p class="muted">יש להתחבר כדי לצפות בימי ההולדת המשותפים בקהילה.</p><div id="signin"></div><div id="status" role="status"></div></section>
+<section class="panel" id="birthPanel" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>ימי הולדת משותפים</h2><button id="logout">התנתקות</button></div><div id="list" class="muted">טוען...</div></section>
+<section class="panel" id="manage" hidden><h2>הגדרות שיתוף המשפחה</h2><p class="small">כל אדם מוגדר בנפרד. אזכרות אינן מוצגות בעמוד זה.</p><div id="people"></div></section>
+<section class="panel" id="admin" hidden><h2>ניהול האתר</h2><a href="./admin.html" style="color:var(--gold)">פתיחת ממשק הניהול ←</a></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function api(url,options={}){const r=await fetch(url,{...options,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function birthdays(){const d=await api("/api/family/birthdays");$("list").innerHTML=d.birthdays.length?d.birthdays.map(x=>'<div class="birthday"><b class="person">'+esc(x.name)+'</b><span class="date">'+esc(x.hebrewDate||x.date)+'</span></div>').join(""):'<p class="muted">עדיין לא פורסמו ימי הולדת.</p>'}
+async function people(){const d=await api("/api/family/my-people");if(!d.people.length)return;$("manage").hidden=false;$("people").innerHTML=d.people.map(p=>'<label class="share-row"><span>'+esc(p.name)+'</span><input type="checkbox" data-id="'+esc(p.id)+'" '+(p.publishBirthday?'checked':'')+'></label>').join("");$("people").querySelectorAll("input").forEach(i=>i.onchange=async()=>{i.disabled=true;try{await api("/api/family/share",{method:"POST",body:JSON.stringify({personId:i.dataset.id,publishBirthday:i.checked})});await birthdays()}catch(e){i.checked=!i.checked;$("status").textContent=e.message}finally{i.disabled=false}})}
+async function enter(role){$("login").hidden=true;$("birthPanel").hidden=false;$("admin").hidden=role!=="ADMIN";await birthdays();await people()}
+async function init(){try{const s=await api("/api/family/auth/session");if(s.authenticated){await enter(s.role);return}}catch{}const c=await api("/api/family/auth/config");if(!c.clientId){$("status").textContent="התחברות Google עדיין לא הוגדרה בשרת.";return}const poll=()=>{if(!window.google?.accounts?.id){setTimeout(poll,100);return}google.accounts.id.initialize({client_id:c.clientId,callback:async x=>{try{const r=await api("/api/family/auth/google",{method:"POST",body:JSON.stringify({credential:x.credential})});await enter(r.role)}catch(e){$("status").textContent=e.message}}});google.accounts.id.renderButton($("signin"),{theme:"filled_black",size:"large",shape:"pill",text:"signin_with",locale:"he"})};poll()}
+$("logout").onclick=async()=>{await api("/api/family/auth/logout",{method:"POST",body:"{}"});location.reload()};
+init();
+</script></body></html>
