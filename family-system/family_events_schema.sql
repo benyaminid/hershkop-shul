@@ -371,3 +371,5 @@ CREATE TABLE IF NOT EXISTS event_generation_runs (
   review_count INTEGER NOT NULL DEFAULT 0,
   error_code TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_event_generation_one_running ON event_generation_runs(status) WHERE status='RUNNING';
