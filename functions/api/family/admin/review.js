@@ -27,8 +27,8 @@ export async function onRequest({request,env}){
    if(Number(current.version)!==item.version)return json({error:"הרשאה השתנתה. רענן ונסה שוב."},409);
    const nextGoogle=item.googleAccountEmail===undefined?current.google_account_email:(String(item.googleAccountEmail||"").trim().toLowerCase()||null);
    const nextContact=item.contactEmail===undefined?current.contact_email:(String(item.contactEmail||"").trim().toLowerCase()||null);
-   if(nextGoogle&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextGoogle))return json({error:"כתובת חשבון Google אינה תקינה"},400);
-   if(nextContact&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(nextContact))return json({error:"כתובת דוא״ל קשר אינה תקינה"},400);
+   if(nextGoogle&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextGoogle))return json({error:"כתובת חשבון Google אינה תקינה"},400);
+   if(nextContact&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextContact))return json({error:"כתובת דוא״ל קשר אינה תקינה"},400);
    if(item.decision==="APPROVE"&&family.match_status!=="CONFIRMED")return json({error:"יש לאשר תחילה את המשפחה"},409);
    if(item.decision==="APPROVE"&&!nextGoogle)return json({error:"יש להזין כתובת חשבון Google לפני אישור"},400);
    const payload={permission_id:item.id,family_id:b.familyId,expected_version:item.version};
