@@ -163,7 +163,7 @@ function setAdminTab(tab){
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="requests")loadRequests()}));
 const bannerDateInput=$("bannerDate");
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
@@ -568,7 +568,7 @@ function renderRequests(rows){
   const items=(r.items||[]).map((it,i)=>{
    const done=it.status==="approved";
    const busy=it.status==="processing";
-   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)"><div><strong>'+escapeHtml(it.name)+'</strong><div class="muted" style="margin:0">'+escapeHtml(it.qty)+' יח׳ · '+escapeHtml(it.price)+' הרשקלים ליחידה'+(done?' · אושר, מלאי: '+escapeHtml(it.stockBefore)+' ← '+escapeHtml(it.stockAfter):'')+'</div></div>'+(done?'<span class="badge">טופל ✓</span>':'<button type="button" data-request-approve="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>'+(busy?'בטיפול...':'אישור והפחתה מהמלאי')+'</button>')+'</div>';
+   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)"><div><strong>'+escapeHtml(it.name)+'</strong><div class="muted" style="margin:0">'+escapeHtml(it.qty)+' יח׳ · '+escapeHtml(it.price)+' הרשקלים ליחידה'+(done?' · אושר, מלאי: '+escapeHtml(it.stockBefore)+' ← '+escapeHtml(it.stockAfter):'')+'</div></div>'+(done?'<span style="color:#8bd5a5;font-weight:700">טופל ✓</span>':'<button type="button" data-request-approve="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>'+(busy?'בטיפול...':'אישור והפחתה מהמלאי')+'</button>')+'</div>';
   }).join("");
   return '<article class="panel" style="margin:12px 0"><div class="topline"><div><strong>'+(escapeHtml(r.customerName||"ללא שם"))+'</strong><div class="muted" style="margin:0">'+escapeHtml(date)+' · '+escapeHtml(r.id)+'</div></div><strong>'+escapeHtml(r.total)+' הרשקלים</strong></div>'+(r.notes?'<p class="muted" style="margin:8px 0">הערות: '+escapeHtml(r.notes)+'</p>':'')+items+'</article>';
  }).join("");
