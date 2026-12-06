@@ -73,8 +73,8 @@
 - מסלולי התחברות: `/api/family/auth/config`, `/api/family/auth/google`, `/api/family/auth/session`, `/api/family/auth/logout`. אימות ID Token מתבצע בצד השרת מול Google JWKS, עם בדיקת חתימה RS256, issuer, audience, תפוגה ו-`email_verified`.
 - Session אקראי נשמר כ-hash ב-D1; cookie הוא HttpOnly, Secure, SameSite=Lax. כתובות מייל נשארות בטבלאות D1 הפרטיות בלבד.
 - נדרש להגדיר ב-Cloudflare Pages Preview משתנה `GOOGLE_CLIENT_ID` עם OAuth Client ID ולהוסיף ב-Google Cloud Authorized JavaScript origin: `https://preview.hershkop-shul.pages.dev`. אין צורך ב-Client Secret לזרימת Google Identity Services.
-- `/api/family/birthdays` דורש session ומחזיר רק BIRTHDAY עם `persons.publish_birthday=1`; אירועי YAHRZEIT אינם מוחזרים.
+- `/api/family/birthdays` דורש session של מנהל פעיל או חבר קהילה שאושר במפורש ב-`user_permissions` (סטטוס `APPROVED`, הרשאה פעילה), כאשר המשפחה פעילה ובמצב `CONFIRMED`. אימות Google לבדו אינו מעניק גישה. מוחזרים רק אירועי `BIRTHDAY` עם `persons.publish_birthday=1`; אירועי `YAHRZEIT` אינם מוחזרים.
 - `/api/family/my-people` ו-`/api/family/share` מאפשרים שינוי שיתוף רק למשתמש עם הרשאה מאושרת, פעילה ו-`can_manage_family=1` ב-`user_permissions`. הרשאות ההורים ונתוני המשפחות טרם יובאו.
 - `admin.html`: הוסר טאב המשפחות. מנהל Google פעיל ב-D1 מקבל הרשאה ל-API הקיים דרך `isAdmin`.
-- יצירת מופעי אירועים שנתיים וייבוא נתוני משפחות עדיין לא בוצעו; לכן הרשימה תישאר ריקה עד חיבור מקור הנתונים והפקת `event_occurrences`.
+- יצירת מופעי אירועים שנתיים וייבוא נתוני משפחות עדיין לא בוצעו; לכן הרשימה תישאר ריקה עד חיבור מקור הנתונים והפקת `event_occurrences`. עד לייבוא ואישור רשומות החברות, חשבונות Google רגילים שאינם מנהלים פעילים ייחסמו ולא יקבלו session.
 - הקישור והשינויים נמצאים ב-Preview בלבד. אין לשנות `main` או Production ללא אישור מפורש.
