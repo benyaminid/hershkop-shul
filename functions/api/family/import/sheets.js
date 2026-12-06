@@ -30,6 +30,6 @@ export async function onRequest({request,env}){
   await env.FAMILY_DB.prepare("INSERT INTO auth_sessions(session_id,principal_type,user_id,google_account_email,family_id,expires_at,revoked_at,created_at) VALUES(?,'ADMIN',?,?,NULL,?,NULL,?)").bind(sessionId,admin.admin_id,email,new Date(Date.now()+60000).toISOString(),now).run();
   const result=await writeFamilyBatch({db:env.FAMILY_DB,sessionId,input:{...input,source_sheet:String(input.source_sheet||"תגובות לטופס 1"),change_source:"SHEETS_SYNC"},now});
   return json(result,200);
- }catch(e){return json({error:e?.code||"IMPORT_FAILED",message:String(e?.message||"Import failed").slice(0,200)},Number(e?.status)||400)}
- finally{await env.FAMILY_DB.prepare("DELETE FROM auth_sessions WHERE session_id=?").bind(sessionId).run()}
+ }catch(e){return json({error:e?.code||"IMPORT_FAILED"},Number(e?.status)||400)}
+ finally{try{await env.FAMILY_DB.prepare("DELETE FROM auth_sessions WHERE session_id=?").bind(sessionId).run()}catch{}}
 }
