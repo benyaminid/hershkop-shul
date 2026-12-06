@@ -39,19 +39,23 @@ export async function createSession(secret) {
 }
 
 export async function isAdmin(request, env) {
-  if (!env.ADMIN_SESSION_SECRET) return await isGoogleAdmin(request, env);
   const cookie = request.headers.get("Cookie") || "";
   const match = cookie.split(";").map(x => x.trim()).find(x => x.startsWith(COOKIE + "="));
-  if (!match) return false;
-  const parts = match.slice(COOKIE.length + 1).split(".");
-  if (parts.length !== 2 || !/^[0-9]+$/.test(parts[0])) return false;
-  const exp = Number(parts[0]);
-  if (!Number.isSafeInteger(exp) || exp <= Math.floor(Date.now() / 1000)) return false;
-  const expected = hex(await signature(env.ADMIN_SESSION_SECRET, "hershkop-admin:" + exp));
-  if (expected.length !== parts[1].length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ parts[1].charCodeAt(i);
-  return diff === 0 || await isGoogleAdmin(request, env);
+  if (env.ADMIN_SESSION_SECRET && match) {
+    const parts = match.slice(COOKIE.length + 1).split(".");
+    if (parts.length === 2 && /^[0-9]+$/.test(parts[0])) {
+      const exp = Number(parts[0]);
+      if (Number.isSafeInteger(exp) && exp > Math.floor(Date.now() / 1000)) {
+        const expected = hex(await signature(env.ADMIN_SESSION_SECRET, "hershkop-admin:" + exp));
+        if (expected.length === parts[1].length) {
+          let diff = 0;
+          for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ parts[1].charCodeAt(i);
+          if (diff === 0) return true;
+        }
+      }
+    }
+  }
+  return await isGoogleAdmin(request, env);
 }
 
 export function sessionCookie(value, maxAge) {
