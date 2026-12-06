@@ -1,10 +1,12 @@
 import{json,sameOrigin}from "../../_lib/admin-auth.js";
 import{principal,emailFor,sessionIdFor}from "../../_family/google_auth.js";
+import{rebuildEventOccurrences}from "../../_family/event_generation.js";
 const MONTHS=new Set(["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CHESHVAN","KISLEV","TEVET","SHEVAT","ADAR","ADAR_I","ADAR_II","AMBIGUOUS_ADAR"]);
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const val=x=>x===null||x===undefined?"":String(x);
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00.000Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s}
-export async function onRequest({request,env}){
+export async function onRequest(context){
+ const {request,env}=context;
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(!sameOrigin(request))return json({error:"בקשה לא מורשית"},403);
  const actor=await principal(request,env);if(!actor)return json({error:"נדרשת התחברות"},401);
@@ -52,6 +54,7 @@ export async function onRequest({request,env}){
   stmts.push(env.FAMILY_DB.prepare("DELETE FROM write_guards WHERE batch_id=?").bind(batchId));
   stmts.push(env.FAMILY_DB.prepare("UPDATE batches SET status='COMMITTED',completed_at_utc=? WHERE batch_id=?").bind(now,batchId));
   await env.FAMILY_DB.batch(stmts);
-  return json({ok:true,batchId});
+  context.waitUntil?.(rebuildEventOccurrences(env.FAMILY_DB).catch(e=>console.error("Background event refresh failed",e?.status||e?.message||"Unknown")));
+  return json({ok:true,batchId,eventRefresh:"queued"});
  }catch(e){console.error("Family profile update failed",e?.message||"Unknown");return json({error:"לא ניתן לשמור את השינויים"},e?.message?.includes("AUTHORIZATION_REVOKED")?403:503)}
 }
