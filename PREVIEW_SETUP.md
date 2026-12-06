@@ -111,3 +111,13 @@
 - התוצאות נבנות בטבלאות staging ומוחלפות אטומית; כשל משאיר את התוצאות הקודמות. ריצות מקבילות נחסמות ב-D1.
 - אירוע חסר/עמום נשמר בתור בדיקה פרטי ולא נכנס לרשימת העליות. תאריך לועזי שהתוצאה שלו באדר מסומן לבדיקה עד שתאריך עברי מקור יאומת.
 - מסד Preview עדיין ריק ממשפחות, ולכן אין עדיין מופעי אירועים מחושבים. אין להפעיל ייבוא עד אימות מיפוי כותרות הגיליון.
+
+
+## ייבוא Google Sheets ואישור משתמשים – v106
+- Endpoint הייבוא: `POST https://preview.hershkop-shul.pages.dev/api/family/import/sheets`.
+- Cloudflare Pages Preview כולל `SHEETS_SYNC_ACTOR_EMAIL` של מנהל פעיל. יש להגדיר ב-Preview secret בשם `SHEETS_SYNC_HMAC_SECRET` (לפחות 32 תווים אקראיים), ולהגדיר את אותו הערך ב-Apps Script Script Properties בשם `D1_SYNC_HMAC_SECRET`. אין לשלוח את הסוד בצ'אט או לשמור אותו ב-GitHub.
+- Apps Script Script Properties נדרשים: `FAMILY_IMPORT_MAPPING_JSON`, `ID_DERIVATION_SECRET`, `D1_IMPORT_ENDPOINT` (כתובת ה-Preview לעיל), `D1_SYNC_HMAC_SECRET`, `D1_IMPORT_ENABLED`. השאר את `D1_IMPORT_ENABLED=false` עד לסיום מיפוי ובדיקות.
+- `FAMILY_IMPORT_MAPPING_JSON` חייב לכלול `dedupeColumns` מפורשים. אפשר להגדיר `sourceTimestamp` אם קיימת עמודת זמן אמינה. כפילויות נפתרות לפי מפתח העמודות שנבחר, והערך האחרון/החדש ביותר נשמר. אין לנחש עמודות.
+- אפשר להגדיר `permissions` עם מיפוי מפורש של חשבון Google ודוא"ל קשר לראש המשפחה/בן זוג/ילד. הרשומות נוצרות לא פעילות ובסטטוס `PENDING_ADMIN` בלבד.
+- לאחר ייבוא, מנהל נכנס ל-`family-admin.html`, מאשר את המשפחה ומיפוי המקור, ואז מאשר בנפרד כל חשבון Google. רק לאחר אישור המשפחה והרשאת משתמש פעילה ניתן להתחבר. `can_manage_family=1` נדרש לעריכת פרטי המשפחה.
+- הייבוא לא הופעל. אין לשנות `D1_IMPORT_ENABLED` ל-true עד בדיקת preview של 70 הרשומות, כמות כפילויות, הרשאות, תאריכים ומיפויי מקור.
