@@ -6,12 +6,12 @@ export async function onRequest(context){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(!sameOrigin(request))return json({error:"בקשה לא מורשית"},403);
  const actor=await principal(request,env);if(!actor)return json({error:"נדרשת התחברות"},401);
- if(actor.type!=="FAMILY_USER")return json({error:"אין הרשאה"},403);
+ if(actor.type!=="FAMILY_USER"||!actor.familyId)return json({error:"אין הרשאה"},403);
  let body;try{body=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  if(typeof body.personId!=="string"||typeof body.publishBirthday!=="boolean")return json({error:"נתונים לא תקינים"},400);
  const email=await emailFor(request,env),sessionId=await sessionIdFor(request),now=new Date().toISOString();
  try{
-  const person=await env.FAMILY_DB.prepare("SELECT p.family_id,p.version,p.publish_birthday FROM persons p JOIN user_permissions u ON u.family_id=p.family_id WHERE p.person_id=? AND p.is_active=1 AND lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND u.can_manage_family=1 LIMIT 1").bind(body.personId,email).first();
+  const person=await env.FAMILY_DB.prepare("SELECT p.family_id,p.version,p.publish_birthday FROM persons p WHERE p.person_id=? AND p.family_id=? AND p.is_active=1 LIMIT 1").bind(body.personId,actor.familyId).first();
   if(!person)return json({error:"אין הרשאה לאדם זה"},404);
   const next=body.publishBirthday?1:0;if(Number(person.publish_birthday)===next)return json({ok:true,unchanged:true});
   const batchId=crypto.randomUUID(),idempotencyKey=crypto.randomUUID(),requestHash=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({personId:body.personId,publishBirthday:next}))));
