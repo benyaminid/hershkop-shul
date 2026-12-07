@@ -14,13 +14,13 @@ main{max-width:780px;margin:auto}.top{display:flex;justify-content:space-between
 .admin-action{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#263d61,#16253d);border:1px solid #516d96;border-radius:15px;padding:14px 16px;color:#fff;text-decoration:none;font-weight:800}.admin-action span:first-child{font-size:1.5rem}
 [hidden]{display:none!important}@media(max-width:560px){.hero{padding:21px 16px}.hero:after{left:10px;top:16px;font-size:2.5rem}h1{font-size:1.55rem}.birthday{grid-template-columns:1fr}.date{white-space:normal}}
 </style></head><body><main>
-<div class="top"><a href="./">← חזרה לאתר</a><span>הרשקופ-שול</span></div>
+<div class="top"><a href="./#links">← חזרה להרש-קישורים</a><span>הרשקופ-שול</span></div>
 <header class="hero"><h1>ימי הולדת בשבוע הקרוב</h1><p>ימי ההולדת המשותפים בקהילה, מראשון עד שבת. הרשימה מתעדכנת אוטומטית בכל שבוע.</p><button class="week" id="weekRange" type="button" aria-label="בחירת שבוע">טוען את טווח השבוע...</button><input id="weekPicker" type="date" aria-label="בחירת תאריך בשבוע" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></header>
 <section class="panel" id="login" hidden><p class="muted">כדי לצפות ברשימה, התחבר באמצעות Google בתחתית עמוד הרש-קישורים.</p><a href="./#links" style="color:var(--gold)">מעבר להרש-קישורים ולהתחברות ←</a></section>
 <section class="panel" id="birthPanel" hidden><h2>🎉 חוגגים השבוע</h2><div id="list" class="muted">טוען...</div><div id="status" role="status" class="small"></div></section>
-<section class="panel" id="familyArea" hidden><h2>האזור האישי של המשפחה</h2><a href="./family.html" style="color:var(--gold)">עדכון פרטי בני המשפחה ותאריכי הלידה ←</a></section>
+<section class="panel" id="familyArea" hidden><h2>האזור האישי של המשפחה</h2><a href="./family.html" style="color:var(--gold)">ניהול פרטי המשפחה שלי ←</a></section>
 <section class="panel" id="manage" hidden><h2>הגדרות שיתוף ימי ההולדת</h2><p class="small">אפשר לבחור בנפרד מי מבני המשפחה יופיע ברשימה הציבורית.</p><div id="people"></div></section>
-<section class="panel" id="admin" hidden><h2>כלים למנהלים</h2><a class="admin-action" href="./aliyot.html"><span>📖</span><span>רשימת העליות לתורה והאזכרות השבועית ←</span></a></section>
+
 </main><script>
 const $=id=>document.getElementById(id);
 async function api(url,options={}){const r=await fetch(url,{...options,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}
@@ -29,7 +29,7 @@ function dayLabel(s){const d=new Date(s+"T00:00:00Z");return new Intl.DateTimeFo
 function shortDate(s){const d=new Date(s+"T12:00:00Z");return new Intl.DateTimeFormat("he-IL",{day:"numeric",month:"numeric",timeZone:"UTC"}).format(d)}
 async function birthdays(weekOf){const d=await api("/api/family/birthdays"+(weekOf?"?weekOf="+encodeURIComponent(weekOf):""));$("weekRange").textContent="ראשון "+shortDate(d.weekStart)+" · שבת "+shortDate(d.weekEnd)+"  ⌄";$("weekRange").dataset.weekStart=d.weekStart;$("weekPicker").value=d.weekStart;$("list").innerHTML=d.birthdays.length?d.birthdays.map(x=>'<div class="birthday"><b class="person">'+esc(x.name)+'<span class="hebrew">'+esc(dayLabel(x.date))+'</span></b><span class="date">'+esc(x.hebrewDate||x.date)+'</span></div>').join(""):'<p class="muted">אין ימי הולדת משותפים בשבוע שנבחר.</p>'}
 async function people(){try{const d=await api("/api/family/my-people");if(!d.people.length){$("familyArea").hidden=true;return;}$("manage").hidden=false;$("people").innerHTML=d.people.map(p=>'<label class="share-row"><span>'+esc(p.name)+'</span><input type="checkbox" data-id="'+esc(p.id)+'" '+(p.publishBirthday?"checked":"")+'></label>').join("");$("people").querySelectorAll("input").forEach(i=>i.onchange=async()=>{i.disabled=true;try{await api("/api/family/share",{method:"POST",body:JSON.stringify({personId:i.dataset.id,publishBirthday:i.checked})});await birthdays()}catch(e){i.checked=!i.checked;$("status").textContent=e.message}finally{i.disabled=false}})}catch(e){$("status").textContent=e.message}}
-async function enter(role){$("login").hidden=true;$("birthPanel").hidden=false;$("admin").hidden=role!=="ADMIN";$("familyArea").hidden=role!=="FAMILY_USER";await birthdays();await people()}
+async function enter(role){$("login").hidden=true;$("birthPanel").hidden=false;$("familyArea").hidden=role!=="FAMILY_USER";await birthdays();await people()}
 async function init(){try{const s=await api("/api/family/auth/session");if(s.authenticated){await enter(s.role);return}}catch{}$("login").hidden=false}
 $("weekRange").onclick=()=>{const p=$("weekPicker");if(p.showPicker)p.showPicker();else p.click()};$("weekPicker").onchange=()=>{if($("weekPicker").value)birthdays($("weekPicker").value).catch(e=>$("status").textContent=e.message)};init();
 </script></body></html>
