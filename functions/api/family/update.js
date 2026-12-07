@@ -10,7 +10,7 @@ export async function onRequest(context){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(!sameOrigin(request))return json({error:"בקשה לא מורשית"},403);
  const actor=await principal(request,env);if(!actor)return json({error:"נדרשת התחברות"},401);
- if(actor.type!=="FAMILY_USER"||!actor.familyId)return json({error:"אין הרשאה"},403);
+ if(!["FAMILY_USER","ADMIN"].includes(actor.type)||!actor.familyId)return json({error:"אין הרשאה"},403);
  let b;try{b=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  if(typeof b.personId!=="string"||!Number.isInteger(b.personVersion)||!b.birth||typeof b.birth!=="object")return json({error:"נתונים לא תקינים"},400);
  const first=String(b.firstName||"").trim(),last=String(b.lastName||"").trim(),nickname=String(b.nickname||"").trim();
@@ -31,8 +31,9 @@ export async function onRequest(context){
   const birthChanges=birthRow?Object.keys(birthFields).filter(k=>val(birthRow[k])!==val(birthFields[k])):Object.keys(birthFields).filter(k=>birthFields[k]!==null&&birthFields[k]!=="UNKNOWN"&&birthFields[k]!=="PARTIAL");
   if(!personChanges.length&&!birthChanges.length)return json({ok:true,unchanged:true});
   const batchId=crypto.randomUUID(),idem=crypto.randomUUID(),hash=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({personId:b.personId,personFields,birthFields}))));
-  const stmts=[env.FAMILY_DB.prepare("INSERT INTO batches(batch_id,idempotency_key,request_hash,source_sheet,change_source,actor_type,actor_user_id,actor_email,status,has_changes,created_at_utc) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(batchId,idem,hash,"PERSONAL_AREA","PERSONAL_AREA","FAMILY_USER",actor.userId,email,"PENDING",1,now)];
-  const addAudit=(table,operation,field,oldValue,newValue)=>stmts.push(env.FAMILY_DB.prepare("INSERT INTO audit_log(audit_id,batch_id,operation_type,actor_type,actor_user_id,actor_email,change_source,table_name,record_id,family_id,person_id,deceased_parent_id,field_name,old_value,new_value,changed_at_utc) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),batchId,operation,"FAMILY_USER",actor.userId,email,"PERSONAL_AREA",table,b.personId,actor.familyId,b.personId,null,field,oldValue===null?null:String(oldValue),newValue===null?null:String(newValue),now));
+  const actorType=actor.type;
+  const stmts=[env.FAMILY_DB.prepare("INSERT INTO batches(batch_id,idempotency_key,request_hash,source_sheet,change_source,actor_type,actor_user_id,actor_email,status,has_changes,created_at_utc) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(batchId,idem,hash,"PERSONAL_AREA","PERSONAL_AREA",actorType,actor.userId,email,"PENDING",1,now)];
+  const addAudit=(table,operation,field,oldValue,newValue)=>stmts.push(env.FAMILY_DB.prepare("INSERT INTO audit_log(audit_id,batch_id,operation_type,actor_type,actor_user_id,actor_email,change_source,table_name,record_id,family_id,person_id,deceased_parent_id,field_name,old_value,new_value,changed_at_utc) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),batchId,operation,actorType,actor.userId,email,"PERSONAL_AREA",table,b.personId,actor.familyId,b.personId,null,field,oldValue===null?null:String(oldValue),newValue===null?null:String(newValue),now));
   if(personChanges.length){
    stmts.push(env.FAMILY_DB.prepare("INSERT INTO write_guards(guard_id,batch_id,session_id,family_id,table_name,record_id,operation,expected_version,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),batchId,sessionId,actor.familyId,"persons",b.personId,"UPDATE",b.personVersion,now));
    const sets=personChanges.map(k=>k+"=?").join(",");stmts.push(env.FAMILY_DB.prepare("UPDATE persons SET "+sets+",version=version+1,updated_at=? WHERE person_id=? AND family_id=? AND version=?").bind(...personChanges.map(k=>personFields[k]),now,b.personId,actor.familyId,b.personVersion));
