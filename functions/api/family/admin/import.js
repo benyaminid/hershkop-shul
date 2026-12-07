@@ -24,7 +24,7 @@ function latestRows(rows){
  return [...byEmail.values(),...invalid].sort((a,b)=>a.sourceRow-b.sourceRow);
 }
 function person(id,familyId,role,first,last,genderValue,tribalStatus,nickname=null,childIndex=null){
- return {table:"persons",action:"INSERT",payload:{person_id:id,family_id:familyId,role,child_index:childIndex,first_name:first,last_name:last,nickname,gender:genderValue,tribal_status:tribalStatus,publish_birthday:0,is_active:1}};
+ return {table:"persons",action:"INSERT",payload:{person_id:id,family_id:familyId,role,child_index:childIndex,first_name:first,last_name:last,nickname,gender:genderValue,tribal_status:tribalStatus,publish_birthday:1,is_active:1}};
 }
 function birth(id,familyId,date){
  return {table:"person_birth_dates",action:"INSERT",payload:{person_id:id,family_id:familyId,birth_gregorian_date:date,date_origin:"FROM_GREGORIAN",born_after_sunset:"UNKNOWN",date_status:"NEEDS_REVIEW"}};
