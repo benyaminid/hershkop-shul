@@ -13,10 +13,14 @@ export async function principal(request,env){
  const id=await hash(t),r=await env.FAMILY_DB.prepare("SELECT principal_type,user_id,google_account_email,family_id,expires_at,revoked_at FROM auth_sessions WHERE session_id=?").bind(id).first();
  if(r){
   if(r.revoked_at||Date.parse(r.expires_at)<=Date.now())return null;
-  if(r.principal_type==="ADMIN"){if(!await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE admin_id=? AND is_active=1").bind(r.user_id).first())return null;}
+  let familyId=r.family_id||null;
+  if(r.principal_type==="ADMIN"){
+   if(!await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE admin_id=? AND is_active=1").bind(r.user_id).first())return null;
+   const member=await approvedCommunityMember(r.google_account_email,env);familyId=member?.family_id||null;
+  }
   else if(r.principal_type==="FAMILY_USER"){if(!await allowlisted(r.google_account_email,env))return null;const p=await approvedCommunityMember(r.google_account_email,env);if(!p||p.family_id!==r.family_id)return null;}
   else return null;
-  return{type:r.principal_type,userId:r.user_id,familyId:r.family_id||null};
+  return{type:r.principal_type,userId:r.user_id,familyId};
  }
  const c=await env.FAMILY_DB.prepare("SELECT user_id,google_account_email,expires_at,revoked_at FROM community_auth_sessions WHERE session_id=?").bind(id).first();
  if(!c||c.revoked_at||Date.parse(c.expires_at)<=Date.now()||!await allowlisted(c.google_account_email,env))return null;
