@@ -452,7 +452,7 @@ function route(){
   document.querySelectorAll(".sec").forEach(function(s){s.classList.toggle("on",s.id===sec)});
   document.querySelectorAll("nav a").forEach(function(a){a.classList.toggle("on",a.getAttribute("data-p")===page)});
   if(sec==="shop")document.getElementById("shoptitle").textContent=TIERS[page.slice(5)]||TIERS.all;
-  document.getElementById("dd").classList.remove("open");
+  var dd=document.getElementById("dd");if(dd)dd.classList.remove("open");
   if(sec==="shop")document.getElementById("shban").innerHTML=banHtml(page.slice(5));
 if(sec==="shop"){document.getElementById("schips").innerHTML=["all","100","250","over"].map(function(k){return '<a class="chip'+(page==="shop-"+k?' on':'')+'" href="#shop-'+k+'">'+TIERS[k].replace("מוצרים ","")+'</a>'}).join("");renderTagFilters();}
 document.getElementById("shopedit").innerHTML=cloud&&sec==="shop"?'<p><button class="btn alt" data-edit="shop">✏ ניהול מוצרים</button></p>':'';document.documentElement.classList.toggle("nosc",sec==="bulletin");document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+"px");document.querySelector("header").classList.remove("open");window.scrollTo(0,0);if(sec==="admin")renderAdmin();if(PAGES[sec])pageRender(sec);if(sec==="home")homeRender();render();if(!(sec==="shop"&&previousPage.indexOf("shop-")===0))pgAnim(sec);
