@@ -67,7 +67,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  try{
   const familyCount=await db.prepare("SELECT COUNT(*) AS n FROM families WHERE is_active=1 AND match_status='CONFIRMED'").first();
   if(!Number(familyCount?.n))throw new Error("NO_CONFIRMED_FAMILIES");
-  const people=await db.prepare(`SELECT p.person_id,p.family_id,p.role,p.child_index,p.first_name,p.last_name,p.gender,p.tribal_status,p.is_active,
+  const people=await db.prepare(`SELECT p.person_id,p.family_id,p.role,p.child_index,p.first_name,p.last_name,p.gender,CASE WHEN p.role='CHILD' AND p.gender='M' THEN h.tribal_status ELSE p.tribal_status END AS tribal_status,p.is_active,
  b.birth_gregorian_date,b.birth_hebrew_day,b.birth_hebrew_month,b.birth_hebrew_year,b.date_origin,b.born_after_sunset,b.date_status,
  f.family_name,h.person_id AS head_person_id,h.first_name AS head_first_name,h.last_name AS head_last_name,h.tribal_status AS head_tribal_status
  FROM persons p JOIN families f ON f.family_id=p.family_id
