@@ -20,9 +20,7 @@ export async function onRequest(context){
  const explicit=day!==null&&month!==null,origin=greg?"FROM_GREGORIAN":explicit?"EXPLICIT_HEBREW":"UNKNOWN",complete=Boolean(greg||explicit),dateStatus=!complete?"PARTIAL":greg&&sunset==="UNKNOWN"?"NEEDS_REVIEW":"COMPLETE";
  const email=await emailFor(request,env),sessionId=await sessionIdFor(request),now=new Date().toISOString();
  try{
-  const perm=await env.FAMILY_DB.prepare("SELECT permission_id FROM user_permissions WHERE family_id=? AND lower(google_account_email)=lower(?) AND approval_status='APPROVED' AND is_active=1 AND can_manage_family=1").bind(actor.familyId,email).first();
-  if(!perm)return json({error:"אין הרשאה לניהול המשפחה"},403);
-  const person=await env.FAMILY_DB.prepare("SELECT * FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(b.personId,actor.familyId).first();
+   const person=await env.FAMILY_DB.prepare("SELECT * FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(b.personId,actor.familyId).first();
   if(!person)return json({error:"בן המשפחה לא נמצא"},404);
   if(Number(person.version)!==b.personVersion)return json({error:"המידע השתנה. רענן ונסה שוב."},409);
   const birthRow=await env.FAMILY_DB.prepare("SELECT * FROM person_birth_dates WHERE person_id=? AND family_id=?").bind(b.personId,actor.familyId).first();
