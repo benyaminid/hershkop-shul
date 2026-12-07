@@ -14,7 +14,7 @@ export async function onRequest({ request, env }) {
 
   const url = new URL(request.url);
   const week = url.searchParams.get("week") || "";
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(week)) return json({ error: "INVALID_WEEK_START" }, 400);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) return json({ error: "INVALID_WEEK_START" }, 400);
   const weekDate = new Date(week + "T00:00:00.000Z");
   if (Number.isNaN(weekDate.getTime()) || weekDate.toISOString().slice(0,10) !== week || weekDate.getUTCDay() !== 0) return json({ error: "WEEK_MUST_START_SUNDAY" }, 400);
 
