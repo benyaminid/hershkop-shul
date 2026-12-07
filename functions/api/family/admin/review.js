@@ -22,10 +22,10 @@ export async function onRequest({request,env}){
   }
   if(b.permissions.length>20||peopleUpdates.length>20)return json({error:"ניתן לעדכן עד 20 רשומות בכל פעולה"},400);
   for(const item of peopleUpdates){
-   if(!item||typeof item.id!=="string"||!Number.isInteger(item.version)||!["COHEN","LEVI","ISRAEL","UNKNOWN"].includes(item.tribalStatus))return json({error:"מעמד כהונה לא תקין"},400);
+   if(!item||typeof item.id!=="string"||!Number.isInteger(item.version)||!["COHEN","LEVI","ISRAEL","UNKNOWN"].includes(item.tribalStatus))return json({error:"מעמד לא תקין"},400);
    const person=await env.FAMILY_DB.prepare("SELECT person_id,family_id,version,gender,tribal_status FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(item.id,b.familyId).first();
    if(!person)return json({error:"בן המשפחה לא נמצא"},404);
-   if(person.gender!=="M")return json({error:"מעמד כהונה ניתן לעדכן רק לגבר"},400);
+   if(person.gender!=="M")return json({error:"ניתן לעדכן מעמד רק לגבר"},400);
    if(Number(person.version)!==item.version)return json({error:"פרטי בן המשפחה השתנו. רענן ונסה שוב."},409);
    if(person.tribal_status!==item.tribalStatus)operations.push({table:"persons",action:"UPDATE",payload:{person_id:item.id,family_id:b.familyId,expected_version:item.version,tribal_status:item.tribalStatus}});
   }
