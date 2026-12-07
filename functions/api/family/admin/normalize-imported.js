@@ -22,7 +22,8 @@ export async function onRequest({request,env}){
   const sid=await sessionIdFor(request);let changed=0;
   for(let i=0;i<operations.length;i+=100){const result=await writeFamilyBatch({db:env.FAMILY_DB,sessionId:sid,input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:"IMPORT_DEFAULTS",change_source:"ADMIN",operations:operations.slice(i,i+100)}});changed+=Number(result.changes||0)}
   let eventGeneration=null,eventGenerationError=null;
-  if((families.results||[]).length){try{eventGeneration=await rebuildEventOccurrences(env.FAMILY_DB)}catch(e){eventGenerationError="EVENT_GENERATION_FAILED";console.error("Imported family event rebuild failed",e?.message||"Unknown")}}
+  const latestRun=await env.FAMILY_DB.prepare("SELECT status FROM event_generation_runs ORDER BY started_at DESC LIMIT 1").first();
+  if((families.results||[]).length&&(operations.length>0||latestRun?.status!=="COMPLETED")){try{eventGeneration=await rebuildEventOccurrences(env.FAMILY_DB)}catch(e){eventGenerationError="EVENT_GENERATION_FAILED";console.error("Imported family event rebuild failed",e?.message||"Unknown")}}
   return json({ok:true,families:(families.results||[]).length,mappings:(mappings.results||[]).length,permissions:(permissions.results||[]).length,changes:changed,eventGeneration,eventGenerationError});
  }catch(e){console.error("Imported family normalization failed",e?.code||e?.message||"Unknown");return json({error:"לא ניתן לעדכן את נתוני הייבוא",code:e?.code||"NORMALIZATION_FAILED"},e?.status||503)}
 }
