@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-06, 23:11
+עודכן לאחרונה: 2026-12-07, 09:40
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -1534,3 +1534,15 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - בדיקות CI עברו עבור API וממשק האישור, כולל תחביר עמודים וסכמת D1.
 - `index.html` ו-`sw.js`: חותמת 06.12.26 23:11 ו-cache v108.
 - אין עדיין נתוני משפחות או אירועים ב-D1. הייבוא נשאר כבוי עד מיפוי ואימות. לא שונו Production או `main`.
+
+
+### 07.12.2026 09:40 – אימות מצב OAuth, הרשאות ו-D1 ב-Preview (v109)
+- נבדקה הגדרת Cloudflare Pages: ענף Production נשאר `main`; `GOOGLE_CLIENT_ID` מוגדר ב-Preview; binding `FAMILY_DB` מצביע למסד `hershkop-family-preview`. לא שונו הגדרות Production.
+- שאילתת D1 אימתה שקיימת רשומת מנהל פעילה אחת התואמת לחשבון המנהל שהוגדר. לא נחשפה כתובת המייל בפלט.
+- נבדקה הסכמה בפועל: הטבלאות, האינדקסים וה-triggers קיימים. מספר הרשומות: admin_users=1; families/persons/user_permissions/deceased_parents/event_occurrences/audit_log=0.
+- נבדקו הגדרות Preview. ברשימת המשתנים שנשלפה הופיעו GOOGLE_CLIENT_ID, PREVIEW_MODE, SHEETS_SYNC_ACTOR_EMAIL ופרטי Airtable Preview. ADMIN_PASSWORD, ADMIN_SESSION_SECRET ו-SHEETS_SYNC_HMAC_SECRET לא הופיעו ברשימה שנבדקה; נדרשת הגדרה ב-Cloudflare Preview לפני שימוש בכניסת הסיסמה הישנה או בייבוא Sheets.
+- תוקן PREVIEW_SETUP.md כדי לשקף את ההגדרות והנתונים בפועל, במקום הטענה הישנה ש-GOOGLE_CLIENT_ID עדיין חסר.
+- לא נקרא גיליון Google ולא בוצע ייבוא. אין עדיין מיפוי מאומת ל-A1:AY71. אין להפעיל ייבוא עד אימות כותרות ומפתח כפילויות ובדיקת preview של 70 השורות.
+- פריסת Preview האחרונה שנבדקה הסתיימה בהצלחה; בדיקת GitHub Actions האחרונה לענף Preview הסתיימה בהצלחה. בדיקת התחברות בדפדפן ואימות origin ב-Google Cloud עדיין לא בוצעו.
+- `index.html`: חותמת עדכון 07.12.26 09:40 ותווית cache v109. `sw.js`: CACHE הועלה מ-v108 ל-v109.
+- לא שונו `main`, Production, נתוני Production או משאבי Production.
