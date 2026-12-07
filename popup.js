@@ -5,7 +5,7 @@
  *  - page "מודעות ועדכונים": all banners, newest (by date) on top.
  *  - popup: banners with popup:true, oldest first, slides right-to-left, dots at the bottom.
  *  - "אל תציג שוב": saved per banner (localStorage key hs-hide-<id>), per browser/device.
- * The nav link, the #updates section and the home button are injected here (index.html only loads this file).
+ * The #updates section and the home-page button are injected here; the side navigation intentionally omits this page.
  * To take everything down: remove the <script src="./popup.js"> tag from index.html.
  * Also loads push.js (the "🔔 התראות" button and settings dialog) at the end of this file.
  */
@@ -100,15 +100,8 @@
 
   /* ---------- Page: "מודעות ועדכונים" (#updates) ---------- */
   function injectPage(){
-    var nav=document.querySelector('nav'),main=document.querySelector('main');
-    if(!nav||!main||document.getElementById('updates'))return;
-    var a=document.createElement('a');
-    a.href='#updates';
-    a.setAttribute('data-p','updates');
-    a.textContent='מודעות ועדכונים';
-    var ref=nav.querySelector('a[data-p="links"]');
-    if(ref&&ref.nextSibling)nav.insertBefore(a,ref.nextSibling);else nav.appendChild(a);
-
+    var main=document.querySelector('main');
+    if(!main||document.getElementById('updates'))return;
     var sec=document.createElement('section');
     sec.className='sec';
     sec.id='updates';
