@@ -353,7 +353,7 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#links" data-p="links">הרש-קישורים</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">07.12.26 16:44</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v124</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">07.12.26 16:47</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v125</span></div>
 </nav></div></header>
 <div id="menu-backdrop" aria-hidden="true"></div>
 
@@ -460,7 +460,7 @@ function route(){
 if(sec==="shop"){document.getElementById("schips").innerHTML=["all","100","250","over"].map(function(k){return '<a class="chip'+(page==="shop-"+k?' on':'')+'" href="#shop-'+k+'">'+TIERS[k].replace("מוצרים ","")+'</a>'}).join("");renderTagFilters();}
 document.getElementById("shopedit").innerHTML=cloud&&sec==="shop"?'<p><button class="btn alt" data-edit="shop">✏ ניהול מוצרים</button></p>':'';document.documentElement.classList.toggle("nosc",sec==="bulletin");document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+"px");document.querySelector("header").classList.remove("open");document.body.classList.remove("menu-open");document.documentElement.classList.remove("menu-open");document.getElementById("menu-backdrop").classList.remove("show");document.getElementById("burger").setAttribute("aria-expanded","false");window.scrollTo(0,0);if(sec==="admin")renderAdmin();if(PAGES[sec])pageRender(sec);if(sec==="home")homeRender();render();if(!(sec==="shop"&&previousPage.indexOf("shop-")===0))pgAnim(sec);
 }
-document.getElementById("menu-backdrop").addEventListener("click",function(){document.querySelector("header").classList.remove("open");document.body.classList.remove("menu-open");this.classList.remove("show");document.getElementById("burger").setAttribute("aria-expanded","false")});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.querySelector("header").classList.contains("open")){document.querySelector("header").classList.remove("open");document.body.classList.remove("menu-open");document.getElementById("menu-backdrop").classList.remove("show");document.getElementById("burger").setAttribute("aria-expanded","false")}});
+document.getElementById("menu-backdrop").addEventListener("click",function(){document.querySelector("header").classList.remove("open");document.body.classList.remove("menu-open");document.documentElement.classList.remove("menu-open");this.classList.remove("show");document.getElementById("burger").setAttribute("aria-expanded","false")});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.querySelector("header").classList.contains("open")){document.querySelector("header").classList.remove("open");document.body.classList.remove("menu-open");document.documentElement.classList.remove("menu-open");document.getElementById("menu-backdrop").classList.remove("show");document.getElementById("burger").setAttribute("aria-expanded","false")}});
 document.addEventListener("click",function(e){
   var t=e.target;
   if(t.id==="ddb"){document.getElementById("dd").classList.toggle("open");return}
