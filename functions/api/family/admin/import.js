@@ -1,6 +1,7 @@
 import{json,sameOrigin}from "../../../_lib/admin-auth.js";
 import{principal,sessionIdFor}from "../../../_family/google_auth.js";
 import{writeFamilyBatch}from "../../../_family/d1_writer.js";
+import{rebuildEventOccurrences}from "../../../_family/event_generation.js";
 const SOURCE="תגובות לטופס 1";
 const clean=v=>typeof v==="string"?v.trim():"";
 const emailOK=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -43,7 +44,7 @@ export async function onRequest({request,env}){
   const exists=await env.FAMILY_DB.prepare("SELECT mapping_id FROM source_mappings WHERE source_sheet=? AND source_anchor_key=? LIMIT 1").bind(SOURCE,anchor).first();
   if(exists){result.skippedExisting++;continue;}
   const familyId=crypto.randomUUID(),headId=crypto.randomUUID(),ops=[];
-  ops.push({table:"families",action:"INSERT",payload:{family_id:familyId,family_name:r.lastName,match_status:"NEEDS_REVIEW",source_timestamp:r.sourceTimestamp,is_active:1}});
+  ops.push({table:"families",action:"INSERT",payload:{family_id:familyId,family_name:r.lastName,match_status:"CONFIRMED",source_timestamp:r.sourceTimestamp,is_active:1}});
   ops.push(person(headId,familyId,"HEAD",r.firstName,r.lastName,"M",r.tribalStatus,r.nickname||null));
   if(r.birthDate)ops.push(birth(headId,familyId,r.birthDate));
   if(r.spouseName){const id=crypto.randomUUID();ops.push(person(id,familyId,"SPOUSE",r.spouseName,r.lastName,"F","NOT_APPLICABLE"));}
@@ -53,8 +54,8 @@ export async function onRequest({request,env}){
    ops.push({table:"deceased_parents",action:"INSERT",payload:{deceased_parent_id:parentId,family_id:familyId,parent_role:role,full_name:name,death_gregorian_date:date,date_origin:date?"FROM_GREGORIAN":"UNKNOWN",death_after_sunset:"UNKNOWN",date_status:"NEEDS_REVIEW"}});
    ops.push({table:"parent_child_links",action:"INSERT",payload:{link_id:crypto.randomUUID(),family_id:familyId,deceased_parent_id:parentId,person_id:headId,relation_type:"BIOLOGICAL",is_active:1}});
   }
-  ops.push({table:"source_mappings",action:"INSERT",payload:{mapping_id:crypto.randomUUID(),source_sheet:SOURCE,source_anchor_key:anchor,entity_scope:"FAMILY",source_row_number:r.sourceRow,source_column_range:"A:AY",source_timestamp:r.sourceTimestamp,family_id:familyId,mapping_approval_status:"PENDING_REVIEW",match_status:"NEEDS_REVIEW"}});
-  if(r.email){ops.push({table:"user_permissions",action:"INSERT",payload:{permission_id:crypto.randomUUID(),family_id:familyId,person_id:headId,contact_email:r.email,google_account_email:r.email,approval_status:"PENDING_ADMIN",can_manage_family:0,is_active:0}});}
+  ops.push({table:"source_mappings",action:"INSERT",payload:{mapping_id:crypto.randomUUID(),source_sheet:SOURCE,source_anchor_key:anchor,entity_scope:"FAMILY",source_row_number:r.sourceRow,source_column_range:"A:AY",source_timestamp:r.sourceTimestamp,family_id:familyId,mapping_approval_status:"APPROVED",match_status:"CONFIRMED"}});
+  if(r.email){ops.push({table:"user_permissions",action:"INSERT",payload:{permission_id:crypto.randomUUID(),family_id:familyId,person_id:headId,contact_email:r.email,google_account_email:r.email,approval_status:"APPROVED",can_manage_family:0,is_active:1}});}
   try{
    await writeFamilyBatch({db:env.FAMILY_DB,sessionId:sid,input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:SOURCE,change_source:"SHEETS_SYNC",operations:ops}});
    result.imported++;
@@ -63,5 +64,6 @@ export async function onRequest({request,env}){
  for(const r of allow){
   await env.FAMILY_DB.prepare("INSERT INTO community_login_allowlist(email,source_sheet,source_row,imported_at,is_active) VALUES(?,?,?,?,1) ON CONFLICT(email) DO UPDATE SET source_sheet=excluded.source_sheet,source_row=excluded.source_row,imported_at=excluded.imported_at,is_active=1").bind(r.email,SOURCE,r.sourceRow,new Date().toISOString()).run();
  }
+ if(result.imported>0){try{result.eventGeneration=await rebuildEventOccurrences(env.FAMILY_DB)}catch(e){console.error("Initial event generation after import failed",e?.message||"Unknown");result.eventGenerationError="הנתונים נשמרו, אך חישוב האירועים יידרש שוב מממשק הניהול."}}
  return json({ok:true,...result});
 }
