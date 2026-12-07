@@ -2,7 +2,7 @@ import{json}from "../../_lib/admin-auth.js";
 import{principal}from "../../_family/google_auth.js";
 export async function onRequest({request,env}){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
- const p=await principal(request,env);if(!p)return json({error:"נדרשת התחברות"},401);if(p.type!=="FAMILY_USER"||!p.familyId)return json({error:"אין הרשאה"},403);
+ const p=await principal(request,env);if(!p)return json({error:"נדרשת התחברות"},401);if(!["FAMILY_USER","ADMIN"].includes(p.type)||!p.familyId)return json({error:"אין הרשאה"},403);
  try{
   const family=await env.FAMILY_DB.prepare("SELECT family_id AS id,family_name AS name FROM families WHERE family_id=? AND is_active=1 AND match_status='CONFIRMED'").bind(p.familyId).first();
   if(!family)return json({error:"המשפחה אינה מאושרת"},403);
