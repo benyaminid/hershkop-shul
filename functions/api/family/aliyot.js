@@ -1,5 +1,5 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
-import { buildAliyahRoster, previousShabbatDate } from "../../_family/aliyah_rules.js";
+import { buildAliyahRoster } from "../../_family/aliyah_rules.js";
 
 function eventWindowEnd(shabbat) {
   const date = new Date(shabbat + "T00:00:00.000Z");
@@ -13,15 +13,13 @@ export async function onRequest({ request, env }) {
   if (!env.FAMILY_DB) return json({ error: "Family database is not configured" }, 503);
 
   const url = new URL(request.url);
-  const shabbat = url.searchParams.get("shabbat") || "";
-  try {
-    if (previousShabbatDate(shabbat) !== shabbat) return json({ error: "SHABBAT_DATE_REQUIRED" }, 400);
-  } catch {
-    return json({ error: "INVALID_SHABBAT_DATE" }, 400);
-  }
+  const week = url.searchParams.get("week") || "";
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(week)) return json({ error: "INVALID_WEEK_START" }, 400);
+  const weekDate = new Date(week + "T00:00:00.000Z");
+  if (Number.isNaN(weekDate.getTime()) || weekDate.toISOString().slice(0,10) !== week || weekDate.getUTCDay() !== 0) return json({ error: "WEEK_MUST_START_SUNDAY" }, 400);
 
   try {
-    const end = eventWindowEnd(shabbat);
+    const end = eventWindowEnd(week);
     const result = await env.FAMILY_DB.prepare(`
       SELECT occurrence_id,event_key,family_id,family_name,event_type,event_date,hebrew_date,
         subject_role,subject_person_id,subject_name,subject_gender,subject_age,
@@ -30,7 +28,7 @@ export async function onRequest({ request, env }) {
       FROM event_occurrences
       WHERE event_date>=? AND event_date<=?
       ORDER BY event_date,family_name,subject_name
-    `).bind(shabbat, end).all();
+    `).bind(week, end).all();
     const rows = result.results || [];
     const ready = rows.filter(row => row.calculation_status === "READY").map(row => ({
       familyId: row.family_id,
@@ -76,8 +74,8 @@ export async function onRequest({ request, env }) {
     ]);
     const generatedAt = rows.reduce((latest, row) => row.generated_at > latest ? row.generated_at : latest, "") || latestRun?.completedAt || null;
     return json({
-      shabbatDate: shabbat,
-      eventWindowStart: shabbat,
+      weekStart: week,
+      eventWindowStart: week,
       eventWindowEnd: end,
       roster,
       review,
