@@ -45,6 +45,10 @@ export async function onRequest({request,env}){
    if(nextContact!==current.contact_email)payload.contact_email=nextContact;
    if(item.decision==="APPROVE"){payload.approval_status="APPROVED";payload.is_active=1;payload.can_manage_family=item.canManageFamily===true?1:0}
    if(item.decision==="REVOKE"){payload.approval_status="REVOKED";payload.is_active=0;payload.can_manage_family=0}
+   if(!item.decision&&typeof item.canManageFamily==="boolean"&&Number(current.can_manage_family)!==(item.canManageFamily?1:0)){
+    if(item.canManageFamily&&(current.approval_status!=="APPROVED"||Number(current.is_active)!==1||family.match_status!=="CONFIRMED"))return json({error:"אפשר להעניק ניהול רק להרשאת משפחה פעילה ומאושרת"},409);
+    payload.can_manage_family=item.canManageFamily?1:0;
+   }
    if(Object.keys(payload).length>3)operations.push({table:"user_permissions",action:"UPDATE",payload});
   }
   if(!operations.length)return json({ok:true,unchanged:true});
