@@ -26,7 +26,7 @@ function render(){
  $("family-status").textContent=data.family.active?"משפחה פעילה":"משפחה לא פעילה";
  $("people").innerHTML=data.people.map(personHtml).join("");
  $("deceased").innerHTML=data.deceasedParents.map(deceasedHtml).join("")||'<p class="muted">לא הוזנו עדיין פרטי אזכרות.</p>';
- $("people").querySelectorAll("form").forEach(f=>f.onsubmit=savePerson);
+ $("people").querySelectorAll("form").forEach(f=>{f.onsubmit=savePerson;f.querySelector('[name="gender"]').onchange=e=>{f.querySelector('[name="tribalStatus"]').disabled=e.target.value==="F"}});
  $("deceased").querySelectorAll("form").forEach(f=>{f.onsubmit=saveDeceased;f.querySelector(".add-link").onclick=()=>{if(!data.people.length)return;const row={id:crypto.randomUUID(),personId:data.people[0].id,relationType:"BIOLOGICAL",active:true,isNew:true};f.querySelector(".links").insertAdjacentHTML("beforeend",linkHtml(row));wireRemove(f.querySelector(".links").lastElementChild)};f.querySelectorAll(".remove-link").forEach(wireRemove)});
 }
 function wireRemove(btn){btn.onclick=()=>{const row=btn.closest(".relationship");if(row.dataset.new==="1")row.remove();else{row.querySelector('[name="active"]').value="0";row.style.opacity=".5"}}}
