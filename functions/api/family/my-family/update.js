@@ -19,10 +19,9 @@ export async function onRequest(context){
  if(!["FAMILY_USER","ADMIN"].includes(actor.type)||!actor.familyId)return json({error:"אין הרשאה"},403);
  let b;try{b=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  try{
-  const family=await env.FAMILY_DB.prepare("SELECT family_id,version FROM families WHERE family_id=? AND is_active=1 AND match_status='CONFIRMED'").bind(actor.familyId).first();
+  const family=await env.FAMILY_DB.prepare("SELECT family_id FROM families WHERE family_id=? AND is_active=1 AND match_status='CONFIRMED'").bind(actor.familyId).first();
   if(!family)return json({error:"המשפחה אינה מאושרת"},403);
   const ops=[];
-  if(b.family){const name=String(b.family.name||"").trim();if(!name||name.length>120||!Number.isInteger(b.family.version))return json({error:"שם משפחה או גרסה אינם תקינים"},400);if(Number(family.version)!==b.family.version)return json({error:"פרטי המשפחה השתנו. רענן ונסה שוב."},409);ops.push({table:"families",action:"UPDATE",payload:{family_id:actor.familyId,expected_version:b.family.version,family_name:name}})}
   const people=Array.isArray(b.people)?b.people:[],deceased=Array.isArray(b.deceasedParents)?b.deceasedParents:[],links=Array.isArray(b.links)?b.links:[];
   if(people.length>20||deceased.length>20||links.length>50)return json({error:"חריגה ממספר הרשומות המותר"},400);
   for(const x of people){
