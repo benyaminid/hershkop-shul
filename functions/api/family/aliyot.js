@@ -56,6 +56,7 @@ export async function onRequest({ request, env }) {
       eventDate: row.event_date,
       hebrewDate: row.hebrew_date,
       subjectName: row.subject_name,
+      tribalStatus: row.head_tribal_status,
       reason: row.review_reason || "CALCULATION_NEEDS_REVIEW"
     }));
     for (const entry of roster) {
@@ -69,7 +70,7 @@ export async function onRequest({ request, env }) {
       });
     }
     const [unassignedRows,latestRun] = await Promise.all([
-      env.FAMILY_DB.prepare("SELECT review_id AS id,event_key AS eventKey,family_name AS familyName,event_type AS eventType,subject_role AS subjectRole,subject_name AS subjectName,source_date AS sourceDate,reason,generated_at AS generatedAt FROM event_calculation_reviews ORDER BY family_name,subject_name LIMIT 500").all(),
+      env.FAMILY_DB.prepare("SELECT r.review_id AS id,r.event_key AS eventKey,r.family_name AS familyName,r.event_type AS eventType,r.subject_role AS subjectRole,r.subject_name AS subjectName,r.source_date AS sourceDate,r.reason,r.generated_at AS generatedAt,h.tribal_status AS tribalStatus FROM event_calculation_reviews r LEFT JOIN persons h ON h.family_id=r.family_id AND h.role='HEAD' AND h.is_active=1 ORDER BY r.family_name,r.subject_name LIMIT 500").all(),
       env.FAMILY_DB.prepare("SELECT generation_id AS generationId,started_at AS startedAt,completed_at AS completedAt,status,occurrence_count AS occurrenceCount,review_count AS reviewCount FROM event_generation_runs ORDER BY started_at DESC LIMIT 1").first()
     ]);
     const generatedAt = rows.reduce((latest, row) => row.generated_at > latest ? row.generated_at : latest, "") || latestRun?.completedAt || null;
