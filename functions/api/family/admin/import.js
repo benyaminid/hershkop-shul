@@ -38,6 +38,7 @@ export async function onRequest({request,env}){
  const sid=await sessionIdFor(request),result={imported:0,skippedExisting:0,duplicatesDropped:body.rows.length-rows.length,invalidEmails:rows.filter(r=>!r.email).length,sourceRows:rows.length,failedSourceRow:null};
  const allow=[];
  for(const r of rows){
+  if(r.email)allow.push(r);
   const anchor="ROW:"+r.sourceRow;
   const exists=await env.FAMILY_DB.prepare("SELECT mapping_id FROM source_mappings WHERE source_sheet=? AND source_anchor_key=? LIMIT 1").bind(SOURCE,anchor).first();
   if(exists){result.skippedExisting++;continue;}
@@ -53,7 +54,7 @@ export async function onRequest({request,env}){
    ops.push({table:"parent_child_links",action:"INSERT",payload:{link_id:crypto.randomUUID(),family_id:familyId,deceased_parent_id:parentId,person_id:headId,relation_type:"BIOLOGICAL",is_active:1}});
   }
   ops.push({table:"source_mappings",action:"INSERT",payload:{mapping_id:crypto.randomUUID(),source_sheet:SOURCE,source_anchor_key:anchor,entity_scope:"FAMILY",source_row_number:r.sourceRow,source_column_range:"A:AY",source_timestamp:r.sourceTimestamp,family_id:familyId,mapping_approval_status:"PENDING_REVIEW",match_status:"NEEDS_REVIEW"}});
-  if(r.email){ops.push({table:"user_permissions",action:"INSERT",payload:{permission_id:crypto.randomUUID(),family_id:familyId,person_id:headId,contact_email:r.email,google_account_email:r.email,approval_status:"PENDING_ADMIN",can_manage_family:0,is_active:0}});allow.push(r);}
+  if(r.email){ops.push({table:"user_permissions",action:"INSERT",payload:{permission_id:crypto.randomUUID(),family_id:familyId,person_id:headId,contact_email:r.email,google_account_email:r.email,approval_status:"PENDING_ADMIN",can_manage_family:0,is_active:0}});}
   try{
    await writeFamilyBatch({db:env.FAMILY_DB,sessionId:sid,input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:SOURCE,change_source:"SHEETS_SYNC",operations:ops}});
    result.imported++;
