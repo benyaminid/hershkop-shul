@@ -9,7 +9,6 @@ const TABLES = Object.freeze({
     pk: "family_id",
     insert: ["family_id","family_name","match_status","source_timestamp","is_active"],
     update: ["family_name","match_status","is_active"],
-    adminOnly: true
   },
   persons: {
     pk: "person_id",
@@ -25,13 +24,11 @@ const TABLES = Object.freeze({
     pk: "deceased_parent_id",
     insert: ["deceased_parent_id","family_id","parent_role","full_name","death_gregorian_date","death_hebrew_day","death_hebrew_month","death_hebrew_year","date_origin","death_after_sunset","date_status"],
     update: ["full_name","death_gregorian_date","death_hebrew_day","death_hebrew_month","death_hebrew_year","date_origin","death_after_sunset","date_status"],
-    adminOnly: true
   },
   parent_child_links: {
     pk: "link_id",
     insert: ["link_id","family_id","deceased_parent_id","person_id","relation_type","is_active"],
     update: ["relation_type","is_active"],
-    adminOnly: true
   },
   source_mappings: {
     pk: "mapping_id",
