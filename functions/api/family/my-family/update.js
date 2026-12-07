@@ -1,6 +1,7 @@
 import{json,sameOrigin}from "../../../_lib/admin-auth.js";
 import{principal,sessionIdFor}from "../../../_family/google_auth.js";
 import{writeFamilyBatch}from "../../../_family/d1_writer.js";
+import{rebuildEventOccurrences}from "../../../_family/event_generation.js";
 const MONTHS=new Set(["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CHESHVAN","KISLEV","TEVET","SHEVAT","ADAR","ADAR_I","ADAR_II","AMBIGUOUS_ADAR"]);
 const SUNSET=new Set(["YES","NO","UNKNOWN"]);
 const validDate=s=>!s||(/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s);
@@ -10,7 +11,8 @@ function dates(x,birth){
  const explicit=day!==null&&month!==null,origin=greg?"FROM_GREGORIAN":explicit?"EXPLICIT_HEBREW":"UNKNOWN",complete=Boolean(greg||explicit),status=!complete?"PARTIAL":greg&&sunset==="UNKNOWN"?"NEEDS_REVIEW":"COMPLETE";
  return birth?{birth_gregorian_date:greg,birth_hebrew_day:day,birth_hebrew_month:month,birth_hebrew_year:year,date_origin:origin,born_after_sunset:sunset,date_status:status}:{death_gregorian_date:greg,death_hebrew_day:day,death_hebrew_month:month,death_hebrew_year:year,date_origin:origin,death_after_sunset:sunset,date_status:status};
 }
-export async function onRequest({request,env}){
+export async function onRequest(context){
+ const {request,env}=context;
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(!sameOrigin(request))return json({error:"בקשה לא מורשית"},403);
  const actor=await principal(request,env);if(!actor)return json({error:"נדרשת התחברות"},401);
@@ -51,6 +53,7 @@ export async function onRequest({request,env}){
   }
   if(!ops.length)return json({ok:true,unchanged:true});
   const result=await writeFamilyBatch({db:env.FAMILY_DB,sessionId:await sessionIdFor(request),input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:"PERSONAL_AREA",change_source:"PERSONAL_AREA",operations:ops}});
+  context.waitUntil?.(rebuildEventOccurrences(env.FAMILY_DB).catch(e=>console.error("Background family event refresh failed",e?.status||e?.message||"Unknown")));
   return json({ok:true,batchId:result.batch_id,changedFields:result.changed_fields});
  }catch(e){console.error("Family self-service update failed",e?.code||e?.message||"Unknown");return json({error:e?.message==="תאריך אינו תקין"?e.message:"לא ניתן לשמור את פרטי המשפחה"},e?.status||503)}
 }
