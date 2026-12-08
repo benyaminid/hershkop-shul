@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS persons (
   nickname TEXT,
   gender TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK (gender IN ('M','F','UNKNOWN')),
   tribal_status TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK (tribal_status IN ('COHEN','LEVI','ISRAEL','UNKNOWN','NOT_APPLICABLE')),
-  publish_birthday INTEGER NOT NULL DEFAULT 1 CHECK (publish_birthday IN (0,1)),
+  publish_birthday INTEGER NOT NULL DEFAULT 0 CHECK (publish_birthday IN (0,1)),
   version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),
   updated_at TEXT NOT NULL,
