@@ -6,7 +6,7 @@ const MONTHS=new Set(["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CH
 const SUNSET=new Set(["YES","NO","UNKNOWN"]);
 const validDate=s=>!s||(/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s);
 function dates(x,birth){
- const greg=String(x.gregorianDate||"").trim()||null,day=x.hebrewDay===""||x.hebrewDay==null?null:Number(x.hebrewDay),month=String(x.hebrewMonth||"").trim().toUpperCase()||null,year=x.hebrewYear===""||x.hebrewYear==null?null:Number(x.hebrewYear),sunset=birth?"NO":(SUNSET.has(x.afterSunset)?x.afterSunset:"UNKNOWN");
+ const greg=String(x.gregorianDate||"").trim()||null,day=x.hebrewDay===""||x.hebrewDay==null?null:Number(x.hebrewDay),month=String(x.hebrewMonth||"").trim().toUpperCase()||null,year=x.hebrewYear===""||x.hebrewYear==null?null:Number(x.hebrewYear),sunset=birth?(x.afterSunset==="YES"?"YES":"NO"):(SUNSET.has(x.afterSunset)?x.afterSunset:"UNKNOWN");
  if(!validDate(greg)||(day!==null&&(!Number.isInteger(day)||day<1||day>30))||(year!==null&&(!Number.isInteger(year)||year<5000||year>6500))||(month!==null&&!MONTHS.has(month)))throw Object.assign(new Error("תאריך אינו תקין"),{status:400});
  const explicit=day!==null&&month!==null,origin=greg?"FROM_GREGORIAN":explicit?"EXPLICIT_HEBREW":"UNKNOWN",complete=Boolean(greg||explicit),status=!complete?"PARTIAL":greg&&sunset==="UNKNOWN"?"NEEDS_REVIEW":"COMPLETE";
  return birth?{birth_gregorian_date:greg,birth_hebrew_day:day,birth_hebrew_month:month,birth_hebrew_year:year,date_origin:origin,born_after_sunset:sunset,date_status:status}:{death_gregorian_date:greg,death_hebrew_day:day,death_hebrew_month:month,death_hebrew_year:year,date_origin:origin,death_after_sunset:sunset,date_status:status};
