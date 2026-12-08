@@ -2262,3 +2262,4 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `functions/api/family/admin/import.js`: חשבון ראש המשפחה החדש נוצר כמנהל משפחה.
 - `functions/api/family/admin/normalize-imported.js`: נרמול עתידי שומר על הרשאת ניהול קבועה ל-HEAD ול-SPOUSE ואינו מאפס אותה.
 - נוסף migration חוזר-בטוח `family-system/migrations/2026-12-08-family-head-spouse-managers.sql`.
+- `functions/api/family/admin/review.js` ו-`family-system/sheets_to_d1_sync.gs`: ראשי משפחה ובני זוג מקבלים הרשאת ניהול קבועה בעת אישור; ממשק המנהלים והשרת אינם מאפשרים לבטל אותה. כדי לאפשר לבן/בת הזוג התחברות נפרדת יש להזין כתובת Google אישית עבורם, משום שטופס המקור מספק כתובת אחת למשפחה.
