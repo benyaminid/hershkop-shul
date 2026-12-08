@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-08, 16:27
+עודכן לאחרונה: 2026-12-08, 17:11
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -2058,3 +2058,15 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `index.html`: חותמת העדכון עודכנה ל-08.12.26 16:27; גרסת המטמון המוצגת הועלתה ל-v177. `sw.js`: גרסת המטמון הועלתה מ-v176 ל-v177.
 - אימות שבוצע בקוד: הוספת ה-API מוגבלת ל-ADMIN; נוספו שתי לשוניות XLSX; הקישור מופיע באזור כלי המנהלים; סינון טופס העדכון מוחל על תוכן נטען; כל תשעת הדפים כוללים כלל full-bleed; מספר המטמון תואם. טרם בוצעה בדיקת דפדפן או בדיקת הורדה מול נתוני D1 בפועל.
 - Preview בלבד. לא שונו `main`, Production, מסד D1, נתוני חברי קהילה או הרשאות.
+
+
+### 08.12.2026 17:11 – העברת מערכת המשפחות ל-Production והפעלת שיתוף ימי הולדת ב-opt-in בלבד (v177 → v178)
+- נוצר D1 Production בשם `hershkop-family` באזור WEUR ונקשר ל-Cloudflare Pages Production תחת binding `FAMILY_DB`. מסד Preview `hershkop-family-preview` נשאר נפרד.
+- הועתקו מ-Preview ל-Production סכמת 21 טבלאות, 12 אינדקסים ו-4 triggers, וכן נתוני המשפחות, ההרשאות, allowlist וההיסטוריה. אימות ספירות לאחר ההעתקה: 69 משפחות, 290 אנשים, 214 תאריכי לידה, 16 נפטרים, 16 קשרי הורה-ילד, 69 מיפויי מקור, 69 הרשאות משפחה, 68 כתובות allowlist, 2 מנהלי מערכת, 138 מופעי אירועים, 119 אירועים לבדיקה ו-8,471 רשומות Audit. טבלאות session, nonce ו-write guard נשארו ריקות; לא הועתקו התחברויות פעילות מסביבת הבדיקות.
+- מדיניות פרטיות: כל 290 האנשים הוגדרו `publish_birthday=0` ב-Preview וב-Production. השינוי ב-Preview נרשם ב-290 רשומות Audit בבאץ' `birthday-privacy-opt-in-20261208`. נוסף migration חוזר-בטוח `family-system/migrations/2026-12-08-birthday-sharing-opt-in.sql`.
+- `functions/_family/d1_writer.js`, `functions/api/family/admin/import.js`, `functions/api/family/admin/create.js` ו-`family-system/family_events_schema.sql`: ברירת המחדל ליום הולדת חדש היא פרטית (`publish_birthday=0`).
+- `birthdays.html` ו-`functions/api/family/my-people.js`: הגדרות שיתוף מוצגות רק למנהל משפחה. `functions/api/family/share.js` בודק בשרת הרשאת `can_manage_family=1` לפני שינוי שיתוף.
+- Cloudflare Pages Production: הוגדר binding `FAMILY_DB`, וכן `GOOGLE_CLIENT_ID` ו-`SHEETS_SYNC_ACTOR_EMAIL`. לא שונו ערכי Secrets קיימים.
+- עדיין נדרשת הגדרת `SHEETS_SYNC_HMAC_SECRET` תואמת ב-Production וב-Apps Script כדי להפעיל סנכרון עתידי מהגיליון; לא הועתקו ערכי סוד ולא נחשפו. יש לוודא ב-Google Cloud שה-origin `https://hershkop-shul.pages.dev` מאושר ל-Google Identity Client לפני בדיקת התחברות Production.
+- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v177 ל-v178; חותמת העדכון עודכנה ל-08.12.26 17:11.
+- אימות: Cloudflare D1 החזיר ספירות זהות בכל הטבלאות שהועתקו; 290/290 אנשים ב-Production עם `publish_birthday=0`; שני מנהלי מערכת פעילים הועתקו. טרם הושלמו פריסת Production, בדיקת Google login ובדיקת סנכרון Apps Script.
