@@ -15,12 +15,12 @@ export async function onRequest({request,env}){
   for(const item of b.members){
    if(!item||typeof item.personId!=="string"||typeof item.enabled!=="boolean"||typeof item.email!=="string"||item.email.length>254)return json({error:"פרטי בן משפחה אינם תקינים"},400);
    if(seen.has(item.personId))return json({error:"בן משפחה מופיע יותר מפעם אחת"},400);seen.add(item.personId);
-   const person=await env.FAMILY_DB.prepare("SELECT person_id FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(item.personId,b.familyId).first();
+   const person=await env.FAMILY_DB.prepare("SELECT person_id,role FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(item.personId,b.familyId).first();
    if(!person)return json({error:"בן המשפחה לא נמצא במשפחה זו"},404);
    const email=item.email.trim().toLowerCase();
    if(email&&!EMAIL.test(email))return json({error:"כתובת האימייל אינה תקינה"},400);
-   if(item.enabled&&(!email||family.match_status!=="CONFIRMED"))return json({error:!email?"יש להזין אימייל לפני הפעלת ההרשאה":"יש לאשר את המשפחה לפני מתן הרשאת התחברות"},400);
-   if(item.enabled){if(emailSeen.has(email))return json({error:"אותה כתובת אימייל הוזנה ליותר מבן משפחה אחד"},409);emailSeen.add(email)}
+   const enabled=item.enabled||person.role==="HEAD"||person.role==="SPOUSE";\n   if(enabled&&(!email||family.match_status!=="CONFIRMED"))return json({error:!email?"יש להזין אימייל לראש בית האב ולבת זוגו לפני שמירת ההרשאות":"יש לאשר את המשפחה לפני מתן הרשאת התחברות"},400);
+   if(enabled){if(emailSeen.has(email))return json({error:"אותה כתובת אימייל הוזנה ליותר מבן משפחה אחד"},409);emailSeen.add(email)}
    const rows=await env.FAMILY_DB.prepare("SELECT permission_id,contact_email,google_account_email,approval_status,can_manage_family,is_active,version FROM user_permissions WHERE family_id=? AND person_id=? ORDER BY created_at DESC").bind(b.familyId,item.personId).all();
    if((rows.results||[]).length>1)return json({error:"קיימות כמה רשומות הרשאה לאותו אדם. יש לטפל בכפילויות לפני שמירה."},409);
    const current=rows.results?.[0]||null;
@@ -32,7 +32,7 @@ export async function onRequest({request,env}){
     const admin=await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first();
     if(admin)return json({error:"כתובת זו משויכת לחשבון מנהל ואינה יכולה לשמש כחשבון משפחה"},409);
    }
-   const desired={contact_email:email||null,google_account_email:item.enabled?email:null,approval_status:item.enabled?"APPROVED":email?"PENDING_ADMIN":"REVOKED",can_manage_family:item.enabled?1:0,is_active:item.enabled?1:0};
+   const desired={contact_email:email||null,google_account_email:enabled?email:null,approval_status:enabled?"APPROVED":email?"PENDING_ADMIN":"REVOKED",can_manage_family:enabled?1:0,is_active:enabled?1:0};
    if(current){
     const changed=Object.keys(desired).some(k=>(current[k]??null)!==(desired[k]??null));
     if(changed)operations.push({table:"user_permissions",action:"UPDATE",payload:{permission_id:current.permission_id,family_id:b.familyId,expected_version:Number(current.version),...desired}});
