@@ -2255,3 +2255,10 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - עדיין נדרשת הגדרת `SHEETS_SYNC_HMAC_SECRET` תואמת ב-Production וב-Apps Script כדי להפעיל סנכרון עתידי מהגיליון; לא הועתקו ערכי סוד ולא נחשפו. יש לוודא ב-Google Cloud שה-origin `https://hershkop-shul.pages.dev` מאושר ל-Google Identity Client לפני בדיקת התחברות Production.
 - `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v177 ל-v178; חותמת העדכון עודכנה ל-08.12.26 17:11.
 - אימות: Cloudflare D1 החזיר ספירות זהות בכל הטבלאות שהועתקו; 290/290 אנשים ב-Production עם `publish_birthday=0`; שני מנהלי מערכת פעילים הועתקו. טרם הושלמו פריסת Production, בדיקת Google login ובדיקת סנכרון Apps Script.
+
+
+### 08.12.2026 – תיקון הרשאות מנהלי משפחה
+- אומת שמסד הנתונים מכיל 69 הרשאות פעילות ומאושרות: 68 משויכות לראשי משפחה ואחת לבת זוג. כולן סומנו `can_manage_family=1` ב-Preview וב-Production; נוספו 69 רשומות Audit בכל סביבה.
+- `functions/api/family/admin/import.js`: חשבון ראש המשפחה החדש נוצר כמנהל משפחה.
+- `functions/api/family/admin/normalize-imported.js`: נרמול עתידי שומר על הרשאת ניהול קבועה ל-HEAD ול-SPOUSE ואינו מאפס אותה.
+- נוסף migration חוזר-בטוח `family-system/migrations/2026-12-08-family-head-spouse-managers.sql`.
