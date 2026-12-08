@@ -33,12 +33,13 @@
 - `ADMIN_PASSWORD` ו-`ADMIN_SESSION_SECRET` – נדרשים לכניסת הסיסמה הישנה לממשק הניהול; יש להגדיר ערכים נפרדים וחזקים ל-Preview בלבד ב-Cloudflare Pages > Settings > Variables and Secrets > Preview.
 - `SHEETS_SYNC_HMAC_SECRET` – נדרש לייבוא המאובטח; יש להגדיר אותו גם ב-Apps Script Script Properties תחת `D1_SYNC_HMAC_SECRET`, באותו ערך. יש להשתמש בסוד אקראי של 32 תווים לפחות. אין להעביר סודות בצ'אט או לשמור אותם ב-GitHub.
 
-אין צורך ב-Google OAuth Client Secret עבור Google Identity Services. יש לוודא ב-Google Cloud שה-origin המורשה הוא בדיוק:
-`https://preview.hershkop-shul.pages.dev`
+אין צורך ב-Google OAuth Client Secret עבור Google Identity Services. יש לוודא ב-Google Cloud ששני ה-origins הבאים מורשים ב-Google Identity Client:
+- Preview: `https://preview.hershkop-shul.pages.dev`
+- Production: `https://hershkop-shul.pages.dev`
 
 ## מצב Google Sign-In והרשאות
 - `GOOGLE_CLIENT_ID` קיים בהגדרות Preview.
-- D1 מכיל רשומת מנהל פעילה אחת, והשאילתה אימתה התאמה לכתובת המנהל שהוגדרה על ידי בעל האתר; כתובת המייל אינה מתועדת כאן.
+- D1 מכיל שני חשבונות מנהל פעילים; שני החשבונות הועתקו גם ל-Production.
 - אימות Google ID Token, בדיקת חתימה/JWKS, issuer, audience, תפוגה, email_verified ו-nonce חד-פעמי ממומשים בקוד.
 - session נשמר כ-hash ב-D1 וה-cookie מוגדר HttpOnly, Secure ו-SameSite=Lax.
 - חשבון מנהל פעיל מקבל הרשאת ADMIN. כל חשבון אחר חייב להופיע ברשימת המיילים המאושרת ב-D1 Preview כדי לקבל session מסוג COMMUNITY_USER או FAMILY_USER.
