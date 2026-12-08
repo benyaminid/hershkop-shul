@@ -291,7 +291,7 @@
     "links": {
       "t": "הרש-קישורים",
       "l": "",
-      "b": "תשלום התחייבויות ותרומות | https://sites.google.com/view/harshkop-shul\n\nקישור לקבוצת הוואצאפ | https://chat.whatsapp.com/H6yzvYshqYYJS3uicREq2G\n\nימי הולדת בקהילה | https://preview.hershkop-shul.pages.dev/birthdays.html"
+      "b": "תשלום התחייבויות ותרומות | https://sites.google.com/view/harshkop-shul\n\nקישור לקבוצת הוואצאפ | https://chat.whatsapp.com/H6yzvYshqYYJS3uicREq2G"
     },
     "news": {
       "t": "נהלי חלוקה ומכירה",
@@ -307,22 +307,22 @@
       {
         "t": "הרש-שופ",
         "h": "#shop-all",
-        "img": "c3bcfa582c74dd293be993a88e1a16b4"
+        "img": "/img/hersh-shop-wide.png"
       },
       {
         "t": "אבות ובנים",
         "h": "#fathers",
-        "img": "fa5a6ed53289eac37086f53cbdc4406d"
+        "img": "/img/avot-uvanim-wide.png"
       },
       {
         "t": "עלון שבועי",
         "h": "#bulletin",
-        "img": "55bee9a3b584d3d62859d68c6830237e"
+        "img": "/img/alon-shvuei-wide.png"
       },
       {
         "t": "הרש-קישורים",
         "h": "#links",
-        "img": "37e9afa59d40a1fad4735f21fc899741"
+        "img": "/img/hersh-kishurim-wide.png"
       }
     ],
     "ban": {
