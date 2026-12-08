@@ -1,1 +1,49 @@
-<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>אזכרות | הרשקופ-שול</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:18px 12px 48px}main{max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;margin-bottom:20px}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1{color:var(--gold);margin:0 0 6px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.entry{padding:12px 4px;border-bottom:1px solid var(--line)}.name{font-weight:800}.meta{color:var(--muted);font-size:.92rem}.tag{display:inline-block;padding:2px 8px;border-radius:8px;background:#263c5e;color:#f4d88e;margin-inline-start:6px}[hidden]{display:none!important}</style></head><body><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a><a href="./">הרשקופ-שול</a></div><h1>ניהול אזכרות</h1><p class="muted">עמוד פרטי למנהלים בלבד. פרטי אזכרות אינם מוצגים בעמוד ימי ההולדת הציבורי ואינם ניתנים לשיתוף.</p><section class="panel" id="denied" hidden><p>העמוד מיועד למנהלים בלבד. התחבר באמצעות חשבון מנהל.</p><a href="./birthdays.html" style="color:var(--gold)">מעבר להתחברות</a></section><section id="app" hidden><section class="panel"><div id="status" class="muted">טוען...</div><div id="list"></div></section></section></main><script>const $=id=>document.getElementById(id);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));async function api(url){const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||s.role!=="ADMIN"){$("denied").hidden=false;return}$("app").hidden=false;const d=await api("/api/family/admin/yahrzeits");$("status").textContent=d.yahrzeits.length?"נמצאו "+d.yahrzeits.length+" רשומות":"עדיין אין רשומות אזכרה במערכת.";$("list").innerHTML=d.yahrzeits.map(x=>'<div class="entry"><div class="name">'+esc(x.name)+' <span class="tag">'+esc(x.role==="FATHER"?"אב":"אם")+'</span></div><div>'+esc(x.familyName)+'</div><div class="meta">תאריך לועזי: '+esc(x.gregorianDate||"לא הוזן")+' · תאריך עברי: '+esc(x.hebrewDay&&x.hebrewMonth?[x.hebrewDay,x.hebrewMonth,x.hebrewYear||""].filter(Boolean).join(" "):"לא הוזן")+'</div><div class="meta">סטטוס: '+esc(x.status)+' · קישורים ביולוגיים: '+esc(x.linkedPeople)+' · התאמת משפחה: '+esc(x.familyStatus)+'</div></div>').join("")}catch(e){$("denied").hidden=false}}init();</script></body></html>
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>אזכרות | הרשקופ-שול</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:18px 12px 48px}main{max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;margin-bottom:20px}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1{color:var(--gold);margin:0 0 6px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.entry{padding:12px 4px;border-bottom:1px solid var(--line)}.name{font-weight:800}.meta{color:var(--muted);font-size:.92rem}.tag{display:inline-block;padding:2px 8px;border-radius:8px;background:#263c5e;color:#f4d88e;margin-inline-start:6px}[hidden]{display:none!important}
+/* Shared Hershkop-Shul dark/gold shell */
+.site-header{position:sticky;top:0;z-index:100;background:#05070c;color:#fff;border-bottom:1px solid #263652;box-shadow:0 5px 18px #0004;margin:0;padding:0}
+.site-bar{max-width:1100px;margin:auto;min-height:60px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-brand{color:#fff!important;text-decoration:none;font-size:1.35rem;font-weight:800;letter-spacing:.2px}
+.site-burger{width:42px;height:42px;border:1px solid #34445f;border-radius:11px;background:#111a2a;color:#fff;font:inherit;font-size:1.45rem;cursor:pointer}
+.site-nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:101;max-height:calc(100dvh - 64px);overflow:auto;padding:8px 16px 16px;background:#05070c;border-top:1px solid #1e2b41;box-shadow:0 16px 30px #0008;flex-direction:column;gap:3px}
+.site-header.open .site-nav{display:flex}
+.site-nav a{display:block;padding:10px 12px;border-radius:9px;color:#edf2ff;text-decoration:none;font-weight:600}
+.site-nav a:hover,.site-nav a:focus{background:#1b2940;color:#f2c75c}
+.site-menu-backdrop{position:fixed;inset:60px 0 0;z-index:90;background:#0009;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden}
+body{padding-top:0!important}
+h1,h2,h3{color:#f2c75c}
+button{font-family:inherit}
+@media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:max(16px,calc((100vw - 1100px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
+main{padding:18px 12px 48px} </style></head><body>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="./#home">הרשקופ שול</a>
+    <button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button>
+  </div>
+  <nav class="site-nav" aria-label="תפריט ראשי">
+    <a href="./#home">דף הבית</a>
+    <a href="./#fathers">אבות ובנים</a>
+    <a href="./#shop-all">הרש-שופ</a>
+    <a href="./#bulletin">עלון שבועי</a>
+    <a href="./#links">הרש-קישורים</a>
+    <a href="./birthdays.html">ימי הולדת</a>
+    <a href="./family.html">ניהול פרטי המשפחה שלי</a>
+    <a href="./#links">כלים למנהלים</a>
+    <a href="./admin.html">ניהול האתר</a>
+  </nav>
+</header>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a><a href="./">הרשקופ-שול</a></div><h1>ניהול אזכרות</h1><p class="muted">עמוד פרטי למנהלים בלבד. פרטי אזכרות אינם מוצגים בעמוד ימי ההולדת הציבורי ואינם ניתנים לשיתוף.</p><section class="panel" id="denied" hidden><p>העמוד מיועד למנהלים בלבד. התחבר באמצעות חשבון מנהל.</p><a href="./birthdays.html" style="color:var(--gold)">מעבר להתחברות</a></section><section id="app" hidden><section class="panel"><div id="status" class="muted">טוען...</div><div id="list"></div></section></section></main><script>const $=id=>document.getElementById(id);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));async function api(url){const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||s.role!=="ADMIN"){$("denied").hidden=false;return}$("app").hidden=false;const d=await api("/api/family/admin/yahrzeits");$("status").textContent=d.yahrzeits.length?"נמצאו "+d.yahrzeits.length+" רשומות":"עדיין אין רשומות אזכרה במערכת.";$("list").innerHTML=d.yahrzeits.map(x=>'<div class="entry"><div class="name">'+esc(x.name)+' <span class="tag">'+esc(x.role==="FATHER"?"אב":"אם")+'</span></div><div>'+esc(x.familyName)+'</div><div class="meta">תאריך לועזי: '+esc(x.gregorianDate||"לא הוזן")+' · תאריך עברי: '+esc(x.hebrewDay&&x.hebrewMonth?[x.hebrewDay,x.hebrewMonth,x.hebrewYear||""].filter(Boolean).join(" "):"לא הוזן")+'</div><div class="meta">סטטוס: '+esc(x.status)+' · קישורים ביולוגיים: '+esc(x.linkedPeople)+' · התאמת משפחה: '+esc(x.familyStatus)+'</div></div>').join("")}catch(e){$("denied").hidden=false}}init();</script><script>
+(function(){
+  var header=document.querySelector(".site-header");
+  if(!header)return;
+  var burger=header.querySelector(".site-burger");
+  var backdrop=document.querySelector(".site-menu-backdrop");
+  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
+  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
+  backdrop.addEventListener("click",close);
+  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
+</script>
+</body></html>
