@@ -15,7 +15,7 @@ export async function onRequest({request,env}){
   const familyId=crypto.randomUUID(),personId=crypto.randomUUID(),permissionId=crypto.randomUUID();
   const operations=[
    {table:"families",action:"INSERT",payload:{family_id:familyId,family_name:lastName,match_status:"CONFIRMED",source_timestamp:null,is_active:1}},
-   {table:"persons",action:"INSERT",payload:{person_id:personId,family_id:familyId,role:"HEAD",child_index:null,first_name:firstName,last_name:lastName,nickname:null,gender:"UNKNOWN",tribal_status:"UNKNOWN",publish_birthday:1,is_active:1}},
+   {table:"persons",action:"INSERT",payload:{person_id:personId,family_id:familyId,role:"HEAD",child_index:null,first_name:firstName,last_name:lastName,nickname:null,gender:"UNKNOWN",tribal_status:"UNKNOWN",publish_birthday:0,is_active:1}},
    {table:"user_permissions",action:"INSERT",payload:{permission_id:permissionId,family_id:familyId,person_id:personId,contact_email:email,google_account_email:email,approval_status:"APPROVED",can_manage_family:1,is_active:1}}
   ];
   const result=await writeFamilyBatch({db:env.FAMILY_DB,sessionId:await sessionIdFor(request),input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:"ADMIN_FAMILY_CREATE",change_source:"ADMIN",operations}});
