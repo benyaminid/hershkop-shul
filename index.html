@@ -340,6 +340,19 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 
 .birthday-toast{position:fixed;z-index:10050;inset-inline:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;padding:11px 16px;border-radius:12px;background:#202633;color:#fff;text-align:center;font-size:.92rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}.birthday-toast.show{opacity:1;transform:translateY(0)}
 .birthday-cta{display:flex;align-items:center;justify-content:center;text-align:center;gap:12px;direction:rtl;width:100%;margin:22px 0 18px;padding:17px 18px;border-radius:16px;border:1px solid #516d96;background:linear-gradient(135deg,#1f3a68,#3f66a8);color:#fff;text-decoration:none;font-weight:800;box-shadow:0 5px 14px rgba(20,35,65,.25)}.birthday-cta .cake{font-size:1.65rem;line-height:1;flex:none}.birthday-cta .cta-copy{display:flex;align-items:center;justify-content:center;gap:5px;flex:0 1 auto;text-align:center;white-space:nowrap}.google-g{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;flex:none;font-family:Arial,sans-serif;font-size:20px;font-weight:900;line-height:1;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75% 100%);background-clip:text;-webkit-background-clip:text;color:transparent;vertical-align:-2px}.links-login{margin-top:28px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center}.links-login h2{font-size:1.08rem;margin:0 0 8px}.links-login p{margin:0 0 12px;color:var(--muted);white-space:nowrap;font-size:clamp(.72rem,3.2vw,.95rem)}#links-google-signin{display:flex;justify-content:center;min-height:44px}#links-google-status{font-size:.9rem;color:var(--muted);margin-top:8px}.links-logout{margin-top:10px;min-width:130px}.family-profile-cta{margin-top:12px}.family-profile-cta[hidden]{display:none}.links-admin-tools{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.links-admin-tools h2{margin:0 0 12px;font-size:1.08rem}.links-admin-tools .admin-action{display:block;margin:8px 0;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);text-decoration:none;font-weight:700}.links-account-email{direction:ltr;unicode-bidi:isolate;text-align:center;margin:8px 0;color:var(--accent);font-weight:700;overflow-wrap:anywhere}
+
+/* Preview theme experiment: match birthdays page palette across the main site */
+:root{--bg:#0b1120;--surface:#18243a;--text:#edf2ff;--muted:#9ba9c3;--accent:#f2c75c;--accent2:#f2c75c;--line:#2a3853;--onaccent:#10151f;--bg2:#0b1120}
+body{background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%) fixed;color:#edf2ff}
+h1,h2,h3{color:#f2c75c}
+.panel,.list li,.sheet,.cart-panel,.product-card,.modal .sheet{background:linear-gradient(145deg,#18243a,#121b2d);border-color:#2a3853;color:#edf2ff;box-shadow:0 8px 22px #0003}
+.lead,.muted,.meta{color:#9ba9c3}
+.hero{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid #2a3853;color:#edf2ff}
+.hero h1,.hero h2,.hero h3{color:#f2c75c}
+.chip{background:#121b2d;color:#edf2ff;border-color:#496895}
+.chip.on{background:#294b7b;color:#fff;border-color:#6a8fca}
+input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
+.product,.product-item,.prod,.item-card{background:linear-gradient(145deg,#18243a,#121b2d);border-color:#2a3853;color:#edf2ff}
 </style>
 </head>
 <body>
@@ -351,9 +364,12 @@ body:has(#fathers.on) .wn .winner-item .winner-status{
 <a href="#shop-all" data-p="shop-all">הרש-שופ</a>
 <a href="#bulletin" data-p="bulletin">עלון שבועי</a>
 <a href="#links" data-p="links">הרש-קישורים</a>
+<a href="./birthdays.html">ימי הולדת</a>
+<a href="./family.html">ניהול פרטי המשפחה שלי</a>
+<a href="#links">כלים למנהלים</a>
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">08.12.26 15:18</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v170</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">08/12/26 15:46</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v171</span></div>
 </nav></div></header>
 <div id="menu-backdrop" aria-hidden="true"></div>
 
