@@ -25,9 +25,10 @@ export async function onRequest({ request, env }) {
         subject_role,subject_person_id,subject_name,subject_gender,subject_age,
         subject_tribal_status,head_person_id,head_name,head_tribal_status,
         calculation_status,review_reason,generated_at
-      FROM event_occurrences
-      WHERE event_date>=? AND event_date<=?
-      ORDER BY event_date,family_name,subject_name
+      FROM event_occurrences e
+      JOIN families f ON f.family_id=e.family_id AND f.is_active=1
+      WHERE e.event_date>=? AND e.event_date<=?
+      ORDER BY e.event_date,e.family_name,e.subject_name
     `).bind(week, end).all();
     const rows = result.results || [];
     const ready = rows.filter(row => row.calculation_status === "READY").map(row => ({
