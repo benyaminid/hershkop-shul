@@ -1,25 +1,12 @@
 import{json}from "../../_lib/admin-auth.js";
 import{principal}from "../../_family/google_auth.js";
-function currentWeekIsrael(requested){
- const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
- const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));
- const today=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)));
- let start=today;
- if(requested){if(!/^\d{4}-\d{2}-\d{2}$/.test(requested))return null;const picked=new Date(requested+"T00:00:00Z");if(Number.isNaN(picked.getTime())||picked.toISOString().slice(0,10)!==requested)return null;start=picked;}
- start.setUTCDate(start.getUTCDate()-start.getUTCDay());
- const end=new Date(start);end.setUTCDate(end.getUTCDate()+6);
- const fmt=d=>d.toISOString().slice(0,10);
- return{weekStart:fmt(start),weekEnd:fmt(end)};
-}
-export async function onRequest({request,env}){
- if(request.method!=="GET")return json({error:"Method not allowed"},405);
- if(!await principal(request,env))return json({error:"נדרשת התחברות Google"},401);
- try{
-  const selected=new URL(request.url).searchParams.get("weekOf");
-  const week=currentWeekIsrael(selected);
-  if(!week)return json({error:"תאריך השבוע אינו תקין"},400);
-  const {weekStart,weekEnd}=week;
-  const r=await env.FAMILY_DB.prepare("SELECT DISTINCT p.first_name AS firstName,p.last_name AS lastName,e.event_date AS date,e.hebrew_date AS hebrewDate FROM event_occurrences e JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id JOIN families f ON f.family_id=p.family_id WHERE e.event_type='BIRTHDAY' AND e.calculation_status='READY' AND p.publish_birthday=1 AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND e.event_date>=? AND e.event_date<=? ORDER BY e.event_date,p.first_name").bind(weekStart,weekEnd).all();
-  return json({weekStart,weekEnd,birthdays:(r.results||[]).map(x=>({name:[x.firstName,x.lastName].filter(Boolean).join(" "),date:x.date,hebrewDate:x.hebrewDate}))});
- }catch(e){console.error("Shared birthdays query failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון ימי הולדת"},503)}
-}
+import{rebuildEventOccurrences}from "../../_family/event_generation.js";
+const MONTHS=Object.freeze({NISSAN:"Nisan",IYYAR:"Iyyar",SIVAN:"Sivan",TAMUZ:"Tamuz",AV:"Av",ELUL:"Elul",TISHREI:"Tishri",CHESHVAN:"Heshvan",KISLEV:"Kislev",TEVET:"Tevet",SHEVAT:"Shevat",ADAR:"Adar",ADAR_I:"Adar I",ADAR_II:"Adar II"});
+function todayIsrael(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day}
+function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||""))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s}
+function weekFromShabbat(shabbat){if(!validDate(shabbat)||new Date(shabbat+"T00:00:00Z").getUTCDay()!==6)return null;const end=new Date(shabbat+"T00:00:00Z"),start=new Date(end);start.setUTCDate(start.getUTCDate()-6);return{weekStart:start.toISOString().slice(0,10),weekEnd:shabbat}}
+function currentWeek(){const t=new Date(todayIsrael()+"T00:00:00Z");t.setUTCDate(t.getUTCDate()-t.getUTCDay()+6);return weekFromShabbat(t.toISOString().slice(0,10))}
+async function ensureFreshEvents(db){const state=await db.prepare("SELECT (SELECT MAX(updated_at) FROM person_birth_dates) AS sourceUpdatedAt,(SELECT MAX(completed_at) FROM event_generation_runs WHERE status='COMPLETED') AS generatedAt,(SELECT COUNT(*) FROM event_occurrences WHERE event_type='BIRTHDAY') AS count").first();if(!state?.sourceUpdatedAt||state.generatedAt&&Date.parse(state.generatedAt)>=Date.parse(state.sourceUpdatedAt))return;const running=await db.prepare("SELECT generation_id FROM event_generation_runs WHERE status='RUNNING' LIMIT 1").first();if(!running)await rebuildEventOccurrences(db)}
+async function rowsForWeek(db,week){const r=await db.prepare(`SELECT DISTINCT p.first_name AS firstName,p.last_name AS lastName,e.event_date AS date,e.hebrew_date AS hebrewDate FROM event_occurrences e JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id JOIN families f ON f.family_id=p.family_id WHERE e.event_type='BIRTHDAY' AND e.calculation_status='READY' AND p.publish_birthday=1 AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND e.event_date>=? AND e.event_date<=? ORDER BY e.event_date,p.first_name`).bind(week.weekStart,week.weekEnd).all();return(r.results||[]).map(x=>({name:[x.firstName,x.lastName].filter(Boolean).join(" "),date:x.date,hebrewDate:x.hebrewDate}))}
+async function rowsForMonth(db,month,today){const label=MONTHS[month];if(!label)return null;const r=await db.prepare(`WITH ranked AS (SELECT p.first_name AS firstName,p.last_name AS lastName,e.event_date AS date,e.hebrew_date AS hebrewDate,ROW_NUMBER() OVER(PARTITION BY e.event_key ORDER BY e.event_date) AS rn FROM event_occurrences e JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id JOIN families f ON f.family_id=p.family_id WHERE e.event_type='BIRTHDAY' AND e.calculation_status='READY' AND p.publish_birthday=1 AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND e.event_date>=? AND e.hebrew_date LIKE ?) SELECT firstName,lastName,date,hebrewDate FROM ranked WHERE rn=1 ORDER BY date,firstName`).bind(today,"% "+label+" %").all();return(r.results||[]).map(x=>({name:[x.firstName,x.lastName].filter(Boolean).join(" "),date:x.date,hebrewDate:x.hebrewDate}))}
+export async function onRequest({request,env}){if(request.method!=="GET")return json({error:"Method not allowed"},405);if(!await principal(request,env))return json({error:"נדרשת התחברות Google"},401);try{await ensureFreshEvents(env.FAMILY_DB);const url=new URL(request.url),period=url.searchParams.get("period")||"week",today=todayIsrael();if(period==="month"){const month=url.searchParams.get("hebrewMonth")||"";if(!MONTHS[month])return json({error:"החודש העברי אינו תקין"},400);return json({period,hebrewMonth:month,monthLabel:MONTHS[month],birthdays:await rowsForMonth(env.FAMILY_DB,month,today)})}if(period!=="week")return json({error:"טווח התצוגה אינו תקין"},400);let week;const shabbat=url.searchParams.get("shabbat");if(shabbat)week=weekFromShabbat(shabbat);else if(url.searchParams.get("weekOf")){const picked=url.searchParams.get("weekOf");if(!validDate(picked))return json({error:"תאריך השבוע אינו תקין"},400);const d=new Date(picked+"T00:00:00Z");d.setUTCDate(d.getUTCDate()-d.getUTCDay()+6);week=weekFromShabbat(d.toISOString().slice(0,10))}else week=currentWeek();if(!week)return json({error:"תאריך השבת אינו תקין"},400);return json({period,weekStart:week.weekStart,weekEnd:week.weekEnd,birthdays:await rowsForWeek(env.FAMILY_DB,week)})}catch(e){console.error("Shared birthdays query failed",e?.status||e?.message||"Unknown");return json({error:"לא ניתן לטעון ימי הולדת"},503)}}
