@@ -84,7 +84,14 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 .site-menu-backdrop.show{opacity:1;visibility:visible}
 html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
 
-</style></head>
+</style><style id="full-bleed-site-header">
+.site-header{
+ width:100vw!important;
+ max-width:none!important;
+ margin-inline:calc(50% - 50vw)!important;
+}
+</style>
+</head>
 <body>
 <header class="site-header">
   <div class="site-bar">
