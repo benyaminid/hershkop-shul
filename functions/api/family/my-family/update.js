@@ -1,5 +1,5 @@
 import{json,sameOrigin}from "../../../_lib/admin-auth.js";
-import{principal,sessionIdFor}from "../../../_family/google_auth.js";
+import{principal,sessionIdFor,emailFor}from "../../../_family/google_auth.js";
 import{writeFamilyBatch}from "../../../_family/d1_writer.js";
 import{rebuildEventOccurrences}from "../../../_family/event_generation.js";
 const MONTHS=new Set(["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CHESHVAN","KISLEV","TEVET","SHEVAT","ADAR","ADAR_I","ADAR_II","AMBIGUOUS_ADAR"]);
@@ -27,12 +27,25 @@ export async function onRequest(context){
   for(const x of people){
    if(!x||typeof x.id!=="string")return json({error:"נתוני בן משפחה לא תקינים"},400);
    const isNew=x.isNew===true;let childIndex=null,old=null;
-   if(isNew){if(x.personVersion!==0)return json({error:"נתוני ילד חדש לא תקינים"},400);const c=await env.FAMILY_DB.prepare("SELECT COUNT(*) AS n,COALESCE(MAX(child_index),0) AS m FROM persons WHERE family_id=? AND role='CHILD' AND is_active=1").bind(actor.familyId).first();if(Number(c?.n||0)>=9)return json({error:"ניתן להוסיף עד 9 ילדים למשפחה"},400);childIndex=Number(c?.m||0)+1}
+   if(isNew){
+    if(x.personVersion!==0)return json({error:"נתוני בן משפחה חדש לא תקינים"},400);
+    if(x.role==="SPOUSE"){
+     const actorEmail=await emailFor(request,env);
+     const head=await env.FAMILY_DB.prepare("SELECT p.person_id FROM persons p JOIN user_permissions u ON u.person_id=p.person_id AND u.family_id=p.family_id WHERE p.family_id=? AND p.role='HEAD' AND lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND p.is_active=1 LIMIT 1").bind(actor.familyId,actorEmail||"").first();
+     if(actor.type!=="ADMIN"&&!head)return json({error:"רק ראש בית האב יכול להוסיף בת זוג"},403);
+     const spouse=await env.FAMILY_DB.prepare("SELECT person_id FROM persons WHERE family_id=? AND role='SPOUSE' AND is_active=1 LIMIT 1").bind(actor.familyId).first();
+     if(spouse)return json({error:"כבר קיימת בת זוג במשפחה"},409);
+    }else{
+     const c=await env.FAMILY_DB.prepare("SELECT COUNT(*) AS n,COALESCE(MAX(child_index),0) AS m FROM persons WHERE family_id=? AND role='CHILD' AND is_active=1").bind(actor.familyId).first();
+     if(Number(c?.n||0)>=9)return json({error:"ניתן להוסיף עד 9 ילדים למשפחה"},400);
+     childIndex=Number(c?.m||0)+1;
+    }
+   }
    else{if(!Number.isInteger(x.personVersion))return json({error:"נתוני בן משפחה לא תקינים"},400);old=await env.FAMILY_DB.prepare("SELECT version FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(x.id,actor.familyId).first();if(!old)return json({error:"בן המשפחה לא נמצא"},404);if(Number(old.version)!==x.personVersion)return json({error:"פרטי בן המשפחה השתנו. רענן ונסה שוב."},409)}
    const first=String(x.firstName||"").trim(),last=String(x.lastName||"").trim(),nickname=String(x.nickname||"").trim(),gender=["M","F","UNKNOWN"].includes(x.gender)?x.gender:"UNKNOWN";
    if(!first||!last||first.length>100||last.length>100||nickname.length>100)return json({error:"יש להזין שם פרטי ושם משפחה תקינים"},400);
    const tribal=gender==="M"&&["COHEN","LEVI","ISRAEL","UNKNOWN"].includes(x.tribalStatus)?x.tribalStatus:gender==="F"?"NOT_APPLICABLE":"UNKNOWN";
-   if(isNew)ops.push({table:"persons",action:"INSERT",payload:{person_id:x.id,family_id:actor.familyId,role:"CHILD",child_index:childIndex,first_name:first,last_name:last,nickname:nickname||null,gender,tribal_status:tribal,publish_birthday:x.publishBirthday===false?0:1}});
+   if(isNew)ops.push({table:"persons",action:"INSERT",payload:{person_id:x.id,family_id:actor.familyId,role:x.role==="SPOUSE"?"SPOUSE":"CHILD",child_index:childIndex,first_name:first,last_name:last,nickname:nickname||null,gender:x.role==="SPOUSE"?"F":gender,tribal_status:x.role==="SPOUSE"?"NOT_APPLICABLE":tribal,publish_birthday:x.publishBirthday===false?0:1}});
    else ops.push({table:"persons",action:"UPDATE",payload:{person_id:x.id,family_id:actor.familyId,expected_version:x.personVersion,first_name:first,last_name:last,nickname:nickname||null,gender,tribal_status:tribal,publish_birthday:x.publishBirthday===false?0:1}});
    const bd=dates(x.birth||{},true),oldBirth=isNew?null:await env.FAMILY_DB.prepare("SELECT version FROM person_birth_dates WHERE person_id=? AND family_id=?").bind(x.id,actor.familyId).first();
    if(oldBirth){if(x.birthVersion!==Number(oldBirth.version))return json({error:"תאריך הלידה השתנה. רענן ונסה שוב."},409);ops.push({table:"person_birth_dates",action:"UPDATE",payload:{person_id:x.id,family_id:actor.familyId,expected_version:Number(oldBirth.version),...bd}})}
