@@ -37,7 +37,7 @@ function syncFromCalendar(f,p,c){
   if(dt.getUTCFullYear()!==+v.year||dt.getUTCMonth()+1!==+v.month||dt.getUTCDate()!==+v.day)return;
   const hd=new Date(dt.getTime()+(sunsetEnabled(f,p)?86400000:0)),o=hparts(hd),m=hm[o.month]&&hm[o.month][0];if(!m)return;
   h("Gregorian").value=dt.toISOString().slice(0,10);h("Day").value=o.day;h("Month").value=m;h("Year").value=o.year;
-  refresh(f,p,"h");put(f,p,"h",{day:o.day,month:m,year:o.year});
+  put(f,p,"h",{month:m,year:o.year});refresh(f,p,"h");put(f,p,"h",{day:o.day,month:m,year:o.year});
  }else{
   const iso=findHebrew(v.year,v.month,v.day);if(!iso)return;let dt=new Date(iso+"T12:00:00Z");if(sunsetEnabled(f,p))dt=new Date(dt.getTime()-86400000);
   h("Gregorian").value=dt.toISOString().slice(0,10);h("Day").value=v.day;h("Month").value=v.month;h("Year").value=v.year;

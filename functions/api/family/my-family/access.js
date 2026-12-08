@@ -47,7 +47,7 @@ export async function onRequest({request,env}){
     const duplicate=await env.FAMILY_DB.prepare("SELECT permission_id FROM user_permissions WHERE lower(google_account_email)=lower(?) AND approval_status='APPROVED' AND is_active=1 AND permission_id<>? LIMIT 1").bind(email,current?.permission_id||"").first();
     if(duplicate)return json({error:"כתובת האימייל כבר משויכת לבן משפחה אחר"},409);
     const admin=await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first();
-    if(admin&&role!=="HEAD")return json({error:"כתובת מנהל יכולה לשמש גם כראש בית אב, אך לא כחשבון של בן משפחה אחר"},409);
+    if(admin)return json({error:"כתובת זו משויכת לחשבון מנהל ואינה יכולה לשמש כחשבון משפחה"},409);
    }
    const desired={contact_email:email||null,google_account_email:enabled?email:null,approval_status:enabled?"APPROVED":email?"PENDING_ADMIN":"REVOKED",can_manage_family:enabled?1:0,is_active:enabled?1:0};
    if(current){
