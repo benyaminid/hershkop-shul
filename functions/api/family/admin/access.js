@@ -26,7 +26,7 @@ export async function onRequest({request,env}){
    const current=rows.results?.[0]||null;
    if(current){if(item.permissionId!==current.permission_id||Number(item.permissionVersion)!==Number(current.version))return json({error:"נתוני ההרשאה השתנו. רענן ונסה שוב."},409)}
    else if(item.permissionId||item.permissionVersion!==null)return json({error:"נתוני ההרשאה השתנו. רענן ונסה שוב."},409);
-   if(item.enabled){
+   if(enabled){
     const duplicate=await env.FAMILY_DB.prepare("SELECT permission_id FROM user_permissions WHERE lower(google_account_email)=lower(?) AND approval_status='APPROVED' AND is_active=1 AND permission_id<>? LIMIT 1").bind(email,current?.permission_id||"").first();
     if(duplicate)return json({error:"כתובת האימייל כבר משויכת לבן משפחה אחר"},409);
     const admin=await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first();
