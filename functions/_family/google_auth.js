@@ -5,7 +5,7 @@ async function hash(s){return hex(await crypto.subtle.digest("SHA-256",enc.encod
 function getToken(r){const c=(r.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="));return c?decodeURIComponent(c.slice(COOKIE.length+1)):""}
 export const setCookie=(v,n)=>COOKIE+"="+encodeURIComponent(v)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+n;
 export const clearCookie=()=>COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
-async function allowlisted(email,env){return await env.FAMILY_DB.prepare("SELECT email FROM community_login_allowlist WHERE lower(email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first()}
+async function allowlisted(email,env){const listed=await env.FAMILY_DB.prepare("SELECT email FROM community_login_allowlist WHERE lower(email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first();if(listed)return listed;return await env.FAMILY_DB.prepare("SELECT u.permission_id FROM user_permissions u JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' LIMIT 1").bind(email).first()}
 async function approvedCommunityMember(email,env){return await env.FAMILY_DB.prepare("SELECT u.permission_id,u.family_id FROM user_permissions u JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' LIMIT 1").bind(email).first()}
 export async function principal(request,env){
  if(!env.FAMILY_DB)return null;
