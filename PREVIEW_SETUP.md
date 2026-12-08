@@ -13,7 +13,13 @@
 - Pages Preview binding: `FAMILY_DB` אל D1 זה.
 - R2 Preview: `hershkop-shul-preview`; תמונות ותוכן בדיקה מבודדים מ-Production.
 - Airtable Preview: `appVHt4cPej13ek5a`; אינו מקור האמת של מערכת המשפחות.
-- אין binding של D1 המשפחות ב-Production, ולא הועתקו אליו נתוני משפחות.
+- Production: נוצר D1 בשם `hershkop-family` באזור WEUR ונקשר כ-`FAMILY_DB`; הועתקו אליו נתוני Preview לאחר כיבוי שיתוף ימי ההולדת כברירת מחדל. פירוט מלא ב-README.md.
+
+## מצב Production לאחר העברה (08.12.2026)
+- D1 Production: `hershkop-family`, binding `FAMILY_DB`.
+- הועתקו 69 משפחות, 290 אנשים, 214 תאריכי לידה, 16 נפטרים, 16 קשרי הורה-ילד ו-8,471 רשומות Audit.
+- כל 290 האנשים הוגדרו פרטיים כברירת מחדל (`publish_birthday=0`). שיתוף דורש פעולה מפורשת של מנהל המשפחה.
+- `GOOGLE_CLIENT_ID` ו-`SHEETS_SYNC_ACTOR_EMAIL` הוגדרו ב-Production. `SHEETS_SYNC_HMAC_SECRET` טרם הוגדר; סנכרון עתידי מהגיליון לא יפעל עד להגדרת אותו סוד גם ב-Apps Script.
 
 ## משתני Cloudflare Preview שנבדקו
 ברשימת משתני Preview של Pages מופיעים:
