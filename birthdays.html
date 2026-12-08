@@ -27,7 +27,42 @@ button{border:1px solid #496895;border-radius:10px;background:#294b7b;color:whit
 @keyframes greetFade{from{opacity:0}to{opacity:1}}@keyframes greetPop{0%{opacity:0;transform:translateY(25px) scale(.86)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes confettiFall{to{transform:translate3d(var(--drift),110vh,0) rotate(780deg);opacity:.9}}
 [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){.greet-overlay.show,.greet-card,.confetti-piece{animation:none!important}}
 @media(max-width:560px){body{padding:14px 10px 40px}.hero{padding:18px 14px}h1{font-size:1.45rem}.birthday{grid-template-columns:1fr;gap:2px;padding:12px 2px}.date{white-space:normal}.panel{padding:13px}.wheel-pair{gap:8px}.wheel-select{height:148px;font-size:.86rem}.top{margin-bottom:16px}}
-</style></head><body><main>
+
+/* Shared Hershkop-Shul dark/gold shell */
+.site-header{position:sticky;top:0;z-index:100;background:#05070c;color:#fff;border-bottom:1px solid #263652;box-shadow:0 5px 18px #0004;margin:0;padding:0}
+.site-bar{max-width:1100px;margin:auto;min-height:60px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-brand{color:#fff!important;text-decoration:none;font-size:1.35rem;font-weight:800;letter-spacing:.2px}
+.site-burger{width:42px;height:42px;border:1px solid #34445f;border-radius:11px;background:#111a2a;color:#fff;font:inherit;font-size:1.45rem;cursor:pointer}
+.site-nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:101;max-height:calc(100dvh - 64px);overflow:auto;padding:8px 16px 16px;background:#05070c;border-top:1px solid #1e2b41;box-shadow:0 16px 30px #0008;flex-direction:column;gap:3px}
+.site-header.open .site-nav{display:flex}
+.site-nav a{display:block;padding:10px 12px;border-radius:9px;color:#edf2ff;text-decoration:none;font-weight:600}
+.site-nav a:hover,.site-nav a:focus{background:#1b2940;color:#f2c75c}
+.site-menu-backdrop{position:fixed;inset:60px 0 0;z-index:90;background:#0009;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden}
+body{padding-top:0!important}
+h1,h2,h3{color:#f2c75c}
+button{font-family:inherit}
+@media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:max(16px,calc((100vw - 1100px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
+main{padding:18px 12px 48px} </style></head><body>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="./#home">הרשקופ שול</a>
+    <button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button>
+  </div>
+  <nav class="site-nav" aria-label="תפריט ראשי">
+    <a href="./#home">דף הבית</a>
+    <a href="./#fathers">אבות ובנים</a>
+    <a href="./#shop-all">הרש-שופ</a>
+    <a href="./#bulletin">עלון שבועי</a>
+    <a href="./#links">הרש-קישורים</a>
+    <a href="./birthdays.html">ימי הולדת</a>
+    <a href="./family.html">ניהול פרטי המשפחה שלי</a>
+    <a href="./#links">כלים למנהלים</a>
+    <a href="./admin.html">ניהול האתר</a>
+  </nav>
+</header>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main>
 <div class="top"><a href="./#links">← חזרה להרש-קישורים</a><span>הרשקופ-שול</span></div>
 <header class="hero"><h1>ימי ההולדת הקרובים</h1><p>בחר פרשת שבוע או חודש עברי כדי לראות את ימי ההולדת של בני הקהילה.</p>
 <div class="wheel-pair">
@@ -67,4 +102,17 @@ async function init(){try{const s=await api("/api/family/auth/session");if(s.aut
 $("rangeWheel").onchange=()=>renderDetails();
 $("detailWheel").onchange=()=>loadBirthdays();
 init();
-</script></body></html>
+</script><script>
+(function(){
+  var header=document.querySelector(".site-header");
+  if(!header)return;
+  var burger=header.querySelector(".site-burger");
+  var backdrop=document.querySelector(".site-menu-backdrop");
+  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
+  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
+  backdrop.addEventListener("click",close);
+  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
+</script>
+</body></html>
