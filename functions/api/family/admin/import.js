@@ -55,7 +55,7 @@ export async function onRequest({request,env}){
    ops.push({table:"parent_child_links",action:"INSERT",payload:{link_id:crypto.randomUUID(),family_id:familyId,deceased_parent_id:parentId,person_id:headId,relation_type:"BIOLOGICAL",is_active:1}});
   }
   ops.push({table:"source_mappings",action:"INSERT",payload:{mapping_id:crypto.randomUUID(),source_sheet:SOURCE,source_anchor_key:anchor,entity_scope:"FAMILY",source_row_number:r.sourceRow,source_column_range:"A:AY",source_timestamp:r.sourceTimestamp,family_id:familyId,mapping_approval_status:"APPROVED",match_status:"CONFIRMED"}});
-  if(r.email){ops.push({table:"user_permissions",action:"INSERT",payload:{permission_id:crypto.randomUUID(),family_id:familyId,person_id:headId,contact_email:r.email,google_account_email:r.email,approval_status:"APPROVED",can_manage_family:0,is_active:1}});}
+  if(r.email){ops.push({table:"user_permissions",action:"INSERT",payload:{permission_id:crypto.randomUUID(),family_id:familyId,person_id:headId,contact_email:r.email,google_account_email:r.email,approval_status:"APPROVED",can_manage_family:1,is_active:1}});}
   try{
    await writeFamilyBatch({db:env.FAMILY_DB,sessionId:sid,input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:SOURCE,change_source:"SHEETS_SYNC",operations:ops}});
    result.imported++;
