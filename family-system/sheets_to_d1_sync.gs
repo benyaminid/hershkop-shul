@@ -148,7 +148,7 @@ function buildFamilyRowPlan_(row,sourceRow,cfg) {
       permission_id:idFor_("permission",sourceRow,role+":"+childIndex+":"+i),
       family_id:familyId,person_id:personId,
       contact_email:contactEmail||null,google_account_email:googleEmail||null,
-      approval_status:"PENDING_ADMIN",can_manage_family:0,is_active:0
+      approval_status:"PENDING_ADMIN",can_manage_family:(role==="HEAD"||role==="SPOUSE")?1:0,is_active:0
     }});
   });
   // Deceased-parent fields are intentionally configurable; no father/mother column assumptions.
