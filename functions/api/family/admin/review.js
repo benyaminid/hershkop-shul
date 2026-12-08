@@ -31,8 +31,9 @@ export async function onRequest({request,env}){
   }
   for(const item of b.permissions){
    if(!item||typeof item.id!=="string"||!Number.isInteger(item.version)||(item.decision&&!["APPROVE","REVOKE"].includes(item.decision)))return json({error:"נתוני הרשאה לא תקינים"},400);
-   const current=await env.FAMILY_DB.prepare("SELECT permission_id,family_id,version,google_account_email,contact_email,approval_status,is_active,can_manage_family FROM user_permissions WHERE permission_id=? AND family_id=?").bind(item.id,b.familyId).first();
+   const current=await env.FAMILY_DB.prepare("SELECT u.permission_id,u.family_id,u.person_id,p.role,u.version,u.google_account_email,u.contact_email,u.approval_status,u.is_active,u.can_manage_family FROM user_permissions u LEFT JOIN persons p ON p.person_id=u.person_id WHERE u.permission_id=? AND u.family_id=?").bind(item.id,b.familyId).first();
    if(!current)return json({error:"הרשאה לא נמצאה"},404);
+   const fixedManager=current.role==="HEAD"||current.role==="SPOUSE";
    if(Number(current.version)!==item.version)return json({error:"הרשאה השתנתה. רענן ונסה שוב."},409);
    const nextGoogle=item.googleAccountEmail===undefined?current.google_account_email:(String(item.googleAccountEmail||"").trim().toLowerCase()||null);
    const nextContact=item.contactEmail===undefined?current.contact_email:(String(item.contactEmail||"").trim().toLowerCase()||null);
@@ -43,9 +44,10 @@ export async function onRequest({request,env}){
    const payload={permission_id:item.id,family_id:b.familyId,expected_version:item.version};
    if(nextGoogle!==current.google_account_email)payload.google_account_email=nextGoogle;
    if(nextContact!==current.contact_email)payload.contact_email=nextContact;
-   if(item.decision==="APPROVE"){payload.approval_status="APPROVED";payload.is_active=1;payload.can_manage_family=item.canManageFamily===true?1:0}
-   if(item.decision==="REVOKE"){payload.approval_status="REVOKED";payload.is_active=0;payload.can_manage_family=0}
+   if(item.decision==="APPROVE"){payload.approval_status="APPROVED";payload.is_active=1;payload.can_manage_family=fixedManager||item.canManageFamily===true?1:0}
+   if(item.decision==="REVOKE"){if(fixedManager)return json({error:"לא ניתן לבטל הרשאת התחברות וניהול לראש בית אב או לבן/בת זוג"},403);payload.approval_status="REVOKED";payload.is_active=0;payload.can_manage_family=0}
    if(!item.decision&&typeof item.canManageFamily==="boolean"&&Number(current.can_manage_family)!==(item.canManageFamily?1:0)){
+    if(fixedManager&&!item.canManageFamily)return json({error:"ראש בית אב ובן/בת זוג נשארים מורשי ניהול"},403);
     if(item.canManageFamily&&(current.approval_status!=="APPROVED"||Number(current.is_active)!==1||family.match_status!=="CONFIRMED"))return json({error:"אפשר להעניק ניהול רק להרשאת משפחה פעילה ומאושרת"},409);
     payload.can_manage_family=item.canManageFamily?1:0;
    }
