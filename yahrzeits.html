@@ -15,7 +15,57 @@ body{padding-top:0!important}
 h1,h2,h3{color:#f2c75c}
 button{font-family:inherit}
 @media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:max(16px,calc((100vw - 1100px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
-main{padding:18px 12px 48px} </style></head><body>
+main{padding:18px 12px 48px} 
+/* Header aligned with the original Hershkop-Shul navigation */
+.site-header{
+ position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;
+ display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+ z-index:30!important;background:rgba(8,10,16,.82)!important;
+ -webkit-backdrop-filter:saturate(1.4) blur(12px)!important;backdrop-filter:saturate(1.4) blur(12px)!important;
+ border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important;
+}
+.site-bar{
+ width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;
+ padding:12px 18px!important;display:flex!important;align-items:center!important;
+ justify-content:space-between!important;gap:12px!important;direction:rtl;
+}
+.site-brand{
+ font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;
+ background:linear-gradient(90deg,#f3d58a,#c9971c)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+ text-decoration:none!important;
+}
+.site-burger{
+ width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;
+ color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;
+ cursor:pointer;transition:background .2s;
+}
+.site-burger:hover{background:rgba(255,255,255,.16)!important}
+.site-nav{
+ display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;
+ inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;
+ overflow-y:auto!important;padding:8px 16px 16px!important;
+ background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;
+ box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;
+ align-items:stretch!important;gap:3px!important;
+}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{
+ display:block;padding:10px 12px!important;border-radius:12px!important;
+ color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important;
+}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{
+ position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;
+ opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;
+}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+@media(max-width:759px){.site-bar{padding:12px 18px!important}}
+
+</style></head><body>
 <header class="site-header">
   <div class="site-bar">
     <a class="site-brand" href="./#home">הרשקופ שול</a>
@@ -27,13 +77,13 @@ main{padding:18px 12px 48px} </style></head><body>
     <a href="./#shop-all">הרש-שופ</a>
     <a href="./#bulletin">עלון שבועי</a>
     <a href="./#links">הרש-קישורים</a>
-    <a href="./birthdays.html">ימי הולדת</a>
-    <a href="./family.html">ניהול פרטי המשפחה שלי</a>
-    <a href="./#links">כלים למנהלים</a>
+    
+    
+    
     <a href="./admin.html">ניהול האתר</a>
   </nav>
 </header>
-<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div><h1>ניהול אזכרות</h1><p class="muted">עמוד פרטי למנהלים בלבד. פרטי אזכרות אינם מוצגים בעמוד ימי ההולדת הציבורי ואינם ניתנים לשיתוף.</p><section class="panel" id="denied" hidden><p>העמוד מיועד למנהלים בלבד. התחבר באמצעות חשבון מנהל.</p><a href="./birthdays.html" style="color:var(--gold)">מעבר להתחברות</a></section><section id="app" hidden><section class="panel"><div id="status" class="muted">טוען...</div><div id="list"></div></section></section></main><script>const $=id=>document.getElementById(id);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));async function api(url){const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||s.role!=="ADMIN"){$("denied").hidden=false;return}$("app").hidden=false;const d=await api("/api/family/admin/yahrzeits");$("status").textContent=d.yahrzeits.length?"נמצאו "+d.yahrzeits.length+" רשומות":"עדיין אין רשומות אזכרה במערכת.";$("list").innerHTML=d.yahrzeits.map(x=>'<div class="entry"><div class="name">'+esc(x.name)+' <span class="tag">'+esc(x.role==="FATHER"?"אב":"אם")+'</span></div><div>'+esc(x.familyName)+'</div><div class="meta">תאריך לועזי: '+esc(x.gregorianDate||"לא הוזן")+' · תאריך עברי: '+esc(x.hebrewDay&&x.hebrewMonth?[x.hebrewDay,x.hebrewMonth,x.hebrewYear||""].filter(Boolean).join(" "):"לא הוזן")+'</div><div class="meta">סטטוס: '+esc(x.status)+' · קישורים ביולוגיים: '+esc(x.linkedPeople)+' · התאמת משפחה: '+esc(x.familyStatus)+'</div></div>').join("")}catch(e){$("denied").hidden=false}}init();</script><script>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div><h1>ניהול אזכרות</h1><p class="muted">עמוד פרטי למנהלים בלבד. פרטי אזכרות אינם מוצגים בעמוד ימי ההולדת הציבורי ואינם ניתנים לשיתוף.</p><section class="panel" id="denied" hidden><p>העמוד מיועד למנהלים בלבד. התחבר באמצעות חשבון מנהל.</p></section><section id="app" hidden><section class="panel"><div id="status" class="muted">טוען...</div><div id="list"></div></section></section></main><script>const $=id=>document.getElementById(id);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));async function api(url){const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||s.role!=="ADMIN"){$("denied").hidden=false;return}$("app").hidden=false;const d=await api("/api/family/admin/yahrzeits");$("status").textContent=d.yahrzeits.length?"נמצאו "+d.yahrzeits.length+" רשומות":"עדיין אין רשומות אזכרה במערכת.";$("list").innerHTML=d.yahrzeits.map(x=>'<div class="entry"><div class="name">'+esc(x.name)+' <span class="tag">'+esc(x.role==="FATHER"?"אב":"אם")+'</span></div><div>'+esc(x.familyName)+'</div><div class="meta">תאריך לועזי: '+esc(x.gregorianDate||"לא הוזן")+' · תאריך עברי: '+esc(x.hebrewDay&&x.hebrewMonth?[x.hebrewDay,x.hebrewMonth,x.hebrewYear||""].filter(Boolean).join(" "):"לא הוזן")+'</div><div class="meta">סטטוס: '+esc(x.status)+' · קישורים ביולוגיים: '+esc(x.linkedPeople)+' · התאמת משפחה: '+esc(x.familyStatus)+'</div></div>').join("")}catch(e){$("denied").hidden=false}}init();</script><script>
 (function(){
   var header=document.querySelector(".site-header");
   if(!header)return;
