@@ -21,10 +21,10 @@ export async function onRequest({ request, env }) {
   try {
     const end = eventWindowEnd(week);
     const result = await env.FAMILY_DB.prepare(`
-      SELECT occurrence_id,event_key,family_id,family_name,event_type,event_date,hebrew_date,
-        subject_role,subject_person_id,subject_name,subject_gender,subject_age,
-        subject_tribal_status,head_person_id,head_name,head_tribal_status,
-        calculation_status,review_reason,generated_at
+      SELECT e.occurrence_id,e.event_key,e.family_id,e.family_name,e.event_type,e.event_date,e.hebrew_date,
+        e.subject_role,e.subject_person_id,e.subject_name,e.subject_gender,e.subject_age,
+        e.subject_tribal_status,e.head_person_id,e.head_name,e.head_tribal_status,
+        e.calculation_status,e.review_reason,e.generated_at
       FROM event_occurrences e
       JOIN families f ON f.family_id=e.family_id AND f.is_active=1
       WHERE e.event_date>=? AND e.event_date<=?
@@ -72,7 +72,7 @@ export async function onRequest({ request, env }) {
       });
     }
     const [unassignedRows,latestRun] = await Promise.all([
-      env.FAMILY_DB.prepare("SELECT r.review_id AS id,r.event_key AS eventKey,r.family_name AS familyName,r.event_type AS eventType,r.subject_role AS subjectRole,r.subject_name AS subjectName,r.source_date AS sourceDate,r.reason,r.generated_at AS generatedAt,h.tribal_status AS tribalStatus FROM event_calculation_reviews r LEFT JOIN persons h ON h.family_id=r.family_id AND h.role='HEAD' AND h.is_active=1 ORDER BY r.family_name,r.subject_name LIMIT 500").all(),
+      env.FAMILY_DB.prepare("SELECT r.review_id AS id,r.event_key AS eventKey,r.family_name AS familyName,r.event_type AS eventType,r.subject_role AS subjectRole,r.subject_name AS subjectName,r.source_date AS sourceDate,r.reason,r.generated_at AS generatedAt,h.tribal_status AS tribalStatus FROM event_calculation_reviews r JOIN families f ON f.family_id=r.family_id AND f.is_active=1 LEFT JOIN persons h ON h.family_id=r.family_id AND h.role='HEAD' AND h.is_active=1 ORDER BY r.family_name,r.subject_name LIMIT 500").all(),
       env.FAMILY_DB.prepare("SELECT generation_id AS generationId,started_at AS startedAt,completed_at AS completedAt,status,occurrence_count AS occurrenceCount,review_count AS reviewCount FROM event_generation_runs ORDER BY started_at DESC LIMIT 1").first()
     ]);
     const generatedAt = rows.reduce((latest, row) => row.generated_at > latest ? row.generated_at : latest, "") || latestRun?.completedAt || null;
