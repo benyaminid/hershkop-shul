@@ -58,6 +58,7 @@ function addCandidate(roster, event, person, reasonCode) {
     code: reasonCode,
     eventType: event.eventType,
     eventDate: event.eventDate,
+    hebrewDate: event.hebrewDate || null,
     subjectPersonId: event.subjectPersonId,
     subjectName: event.subjectName
   });
