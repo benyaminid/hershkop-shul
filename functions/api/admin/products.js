@@ -1,7 +1,7 @@
 import { json, sameOrigin, isAdmin } from "../../_lib/admin-auth.js";
 import { queueProduct, delayedProductNotify } from "../../_lib/push.js";
 
-const TABLE_ID = "tblqCaAc3G8p2XjXO";
+const TABLE_ID = "tblECRtFJ1fWAHCuI";
 async function airtable(env, path = "", options = {}) {
   if (!env.AIRTABLE_WRITE_TOKEN || !env.AIRTABLE_BASE_ID) throw new Error("ConfigurationMissing");
   const url = "https://api.airtable.com/v0/" + env.AIRTABLE_BASE_ID + "/" + TABLE_ID + (path ? "/" + encodeURIComponent(path) : "");
@@ -29,6 +29,20 @@ async function allRecords(env) {
     offset = data.offset || "";
   } while (offset);
   return records;
+}
+
+async function previewRecords(env) {
+  const object = await env.PRODUCT_IMAGES.get("products.json");
+  if (!object) return [];
+  const records = JSON.parse(await object.text());
+  if (!Array.isArray(records)) throw new Error("PreviewProductsInvalid");
+  return records;
+}
+
+async function savePreviewRecords(env, records) {
+  await env.PRODUCT_IMAGES.put("products.json", JSON.stringify(records), {
+    httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" }
+  });
 }
 
 function cleanInput(input) {
@@ -83,6 +97,10 @@ export async function onRequest({ request, env, waitUntil }) {
   if (!(await isAdmin(request, env))) return json({ error: "נדרשת התחברות" }, 401);
   if (request.method === "GET") {
     try {
+      if (env.PREVIEW_MODE === "true" && env.PRODUCT_IMAGES) {
+        const records = await previewRecords(env);
+        return json({ products: records.map(present) });
+      }
       const records = await allRecords(env);
       return json({ products: records.map(present) });
     } catch (error) {
@@ -95,6 +113,40 @@ export async function onRequest({ request, env, waitUntil }) {
 
   try {
     const body = await request.json();
+
+    if (env.PREVIEW_MODE === "true" && env.PRODUCT_IMAGES) {
+      const records = await previewRecords(env);
+      if (request.method === "DELETE") {
+        const recordId = typeof body?.recordId === "string" ? body.recordId : "";
+        if (!/^rec[A-Za-z0-9]+$/.test(recordId)) return json({ error: "מוצר לא תקין" }, 400);
+        const index = records.findIndex(record => record.id === recordId);
+        if (index < 0) return json({ error: "המוצר לא נמצא" }, 404);
+        if (body?.permanent === true) records.splice(index, 1);
+        else records[index].fields = { ...(records[index].fields || {}), Hidden: true };
+        await savePreviewRecords(env, records);
+        return json({ success: true, deleted: body?.permanent === true });
+      }
+
+      const fields = cleanInput(body);
+      if (!fields) return json({ error: "יש לבדוק את פרטי המוצר והשדות המספריים" }, 400);
+      if (request.method === "POST") {
+        const bytes = crypto.getRandomValues(new Uint8Array(7));
+        const id = "rec" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+        const record = { id, fields };
+        records.push(record);
+        await savePreviewRecords(env, records);
+        return json({ success: true, product: present(record) }, 201);
+      }
+
+      const recordId = typeof body.recordId === "string" ? body.recordId : "";
+      if (!/^rec[A-Za-z0-9]+$/.test(recordId)) return json({ error: "מוצר לא תקין" }, 400);
+      const index = records.findIndex(record => record.id === recordId);
+      if (index < 0) return json({ error: "המוצר לא נמצא" }, 404);
+      records[index] = { ...records[index], fields };
+      await savePreviewRecords(env, records);
+      return json({ success: true, product: present(records[index]) });
+    }
+
     if (request.method === "DELETE") {
       const recordId = typeof body?.recordId === "string" ? body.recordId : "";
       if (!/^rec[A-Za-z0-9]+$/.test(recordId)) return json({ error: "מוצר לא תקין" }, 400);

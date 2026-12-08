@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>ייבוא מתפללים | הרשקופ-שול</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><style>:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:18px 12px 48px}main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;margin-bottom:20px}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1{color:var(--gold);margin:0 0 8px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}button,input{font:inherit;border-radius:10px;padding:10px 12px;border:1px solid #496895;background:#0c1526;color:white}button{background:#294b7b;cursor:pointer;font-weight:700}button:disabled{opacity:.5;cursor:wait}input[type=file]{width:100%}.status{white-space:pre-wrap;color:var(--gold);margin-top:12px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#0d1728;border-radius:10px;padding:12px}.stat b{display:block;font-size:1.35rem;color:var(--gold)}[hidden]{display:none!important}
+/* Shared Hershkop-Shul dark/gold shell */
+.site-header{position:sticky;top:0;z-index:100;background:#05070c;color:#fff;border-bottom:1px solid #263652;box-shadow:0 5px 18px #0004;margin:0;padding:0}
+.site-bar{max-width:1100px;margin:auto;min-height:60px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-brand{color:#fff!important;text-decoration:none;font-size:1.35rem;font-weight:800;letter-spacing:.2px}
+.site-burger{width:42px;height:42px;border:1px solid #34445f;border-radius:11px;background:#111a2a;color:#fff;font:inherit;font-size:1.45rem;cursor:pointer}
+.site-nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:101;max-height:calc(100dvh - 64px);overflow:auto;padding:8px 16px 16px;background:#05070c;border-top:1px solid #1e2b41;box-shadow:0 16px 30px #0008;flex-direction:column;gap:3px}
+.site-header.open .site-nav{display:flex}
+.site-nav a{display:block;padding:10px 12px;border-radius:9px;color:#edf2ff;text-decoration:none;font-weight:600}
+.site-nav a:hover,.site-nav a:focus{background:#1b2940;color:#f2c75c}
+.site-menu-backdrop{position:fixed;inset:60px 0 0;z-index:90;background:#0009;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden}
+body{padding-top:0!important}
+h1,h2,h3{color:#f2c75c}
+button{font-family:inherit}
+@media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:max(16px,calc((100vw - 1100px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
+main{padding:18px 12px 48px} 
+/* Header aligned with the original Hershkop-Shul navigation */
+.site-header{
+ position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;
+ display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+ z-index:30!important;background:rgba(8,10,16,.82)!important;
+ -webkit-backdrop-filter:saturate(1.4) blur(12px)!important;backdrop-filter:saturate(1.4) blur(12px)!important;
+ border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important;
+}
+.site-bar{
+ width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;
+ padding:12px 18px!important;display:flex!important;align-items:center!important;
+ justify-content:space-between!important;gap:12px!important;direction:rtl;
+}
+.site-brand{
+ font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;
+ background:linear-gradient(90deg,#f3d58a,#c9971c)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+ text-decoration:none!important;
+}
+.site-burger{
+ width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;
+ color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;
+ cursor:pointer;transition:background .2s;
+}
+.site-burger:hover{background:rgba(255,255,255,.16)!important}
+.site-nav{
+ display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;
+ inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;
+ overflow-y:auto!important;padding:8px 16px 16px!important;
+ background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;
+ box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;
+ align-items:stretch!important;gap:3px!important;
+}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{
+ display:block;padding:10px 12px!important;border-radius:12px!important;
+ color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important;
+}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{
+ position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;
+ opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;
+}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+@media(max-width:759px){.site-bar{padding:12px 18px!important}}
+
+
+/* Header aligned with the original Hershkop-Shul navigation */
+.site-header{position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;z-index:30!important;background:rgba(8,10,16,.82)!important;-webkit-backdrop-filter:saturate(1.4) blur(12px)!important;backdrop-filter:saturate(1.4) blur(12px)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
+.site-bar{width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;padding:12px 18px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;direction:rtl}
+.site-brand{font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;background:linear-gradient(90deg,#f3d58a,#c9971c)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;text-decoration:none!important}
+.site-burger{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;cursor:pointer;transition:background .2s}
+.site-burger:hover{background:rgba(255,255,255,.16)!important}
+.site-nav{display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;padding:8px 16px 16px!important;background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{display:block;padding:10px 12px!important;border-radius:12px!important;color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+
+</style><style id="full-bleed-site-header">
+.site-header{
+ width:100vw!important;
+ max-width:none!important;
+ margin-inline:calc(50% - 50vw)!important;
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="./#home">הרשקופ שול</a>
+    <button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button>
+  </div>
+  <nav class="site-nav" aria-label="תפריט ראשי">
+    <a href="./#home">דף הבית</a>
+    <a href="./#fathers">אבות ובנים</a>
+    <a href="./#shop-all">הרש-שופ</a>
+    <a href="./#bulletin">עלון שבועי</a>
+    <a href="./#links">הרש-קישורים</a>
+    
+    
+    
+    <a href="./admin.html">ניהול האתר</a>
+  </nav>
+</header>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div><h1>ייבוא נתוני המתפללים</h1><p class="muted">הייבוא מיועד למנהל בלבד. הקובץ מעובד בדפדפן ונשלחים לשרת רק שדות המשפחה הדרושים למערכת. משפחות ומיפויי מקור מיובאים כמאושרים אוטומטית; הרשאות ניהול משפחה נשארות כבויות עד להענקה פרטנית.</p>
+<section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p></section>
+<section class="panel" id="app" hidden><p>בחר את קובץ Excel המקורי: <b>פרטי המתפללים - הרשקופ שול - (תגובות).xlsx</b></p><input id="file" type="file" accept=".xlsx,.xls"><div id="preview" hidden><h2>תצוגה מקדימה</h2><div class="stats"><div class="stat"><b id="rows">0</b>רשומות מקור</div><div class="stat"><b id="families">0</b>משפחות לאחר איחוד כפילויות</div><div class="stat"><b id="emails">0</b>כתובות מייל תקינות</div><div class="stat"><b id="children">0</b>ילדים</div></div><p class="muted">מספרי זהות, טלפונים, כתובות מגורים והערות חופשיות אינם מיובאים. תאריכים ללא מידע על שקיעה יסומנו לבדיקה. ימי הולדת לא יפורסמו אוטומטית.</p><button id="import" disabled>ייבא נתונים ל-Preview</button></div><div id="status" class="status" role="status"></div></section></main>
+<script>
+const $=id=>document.getElementById(id);
+async function api(url,opt={}){const r=await fetch(url,{...opt,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(opt.headers||{})}}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}
+let rows=null,rawRows=null;
+function dateCell(v){if(v==null||v==="")return null;if(typeof v==="number"){const p=XLSX.SSF.parse_date_code(v);if(!p)return null;return String(p.y).padStart(4,"0")+"-"+String(p.m).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")}if(v instanceof Date)return v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0");const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);return null}
+function timestampCell(v){if(v==null||v==="")return null;if(typeof v==="number"){const p=XLSX.SSF.parse_date_code(v);if(!p)return null;return new Date(Date.UTC(p.y,p.m-1,p.d,p.H||0,p.M||0,Math.floor(p.S||0))).toISOString()}if(v instanceof Date)return v.toISOString();const d=new Date(v);return Number.isNaN(d.getTime())?null:d.toISOString()}
+function clean(v){return v==null?"":String(v).trim()}
+function parseSheet(sheet){const a=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:""});if(a.length<2||a[0][1]!=="שם פרטי מלא"||a[0][7]!=="דואר אלקטרוני"||a[0][46]!=="שם מלא (אבא)"||a[0][48]!=="שם מלא (אמא)")throw Error("מבנה הקובץ אינו תואם לגיליון תגובות לטופס 1");const out=[];for(let i=1;i<a.length;i++){const r=a[i];if(!r.some(x=>clean(x)))continue;const children=[];for(let j=0;j<9;j++){const name=clean(r[19+j*3]);if(name)children.push({name,birthDate:dateCell(r[20+j*3]),gender:clean(r[21+j*3])})}out.push({sourceRow:i+1,sourceTimestamp:timestampCell(r[0]),firstName:clean(r[1]),lastName:clean(r[2]),nickname:clean(r[3]),birthDate:dateCell(r[4]),tribalStatus:clean(r[6]),email:clean(r[7]),spouseName:clean(r[15]),children,fatherName:clean(r[46]),fatherDate:dateCell(r[47]),motherName:clean(r[48]),motherDate:dateCell(r[49])})}return out}
+function latestRows(input){const m=new Map(),invalid=[];for(const r of input){const e=r.email.toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){invalid.push(r);continue}const p=m.get(e);if(!p||Date.parse(r.sourceTimestamp||"")>Date.parse(p.sourceTimestamp||"")||(r.sourceTimestamp===p.sourceTimestamp&&r.sourceRow>p.sourceRow))m.set(e,r)}return [...m.values(),...invalid]}
+async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||s.role!=="ADMIN"){$("denied").hidden=false;return}$("app").hidden=false}catch{$("denied").hidden=false}}
+$("file").onchange=async()=>{rows=null;$("preview").hidden=true;$("import").disabled=true;$("status").textContent="";const f=$("file").files[0];if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:false}),sheet=wb.Sheets["תגובות לטופס 1"];if(!sheet)throw Error("לא נמצא גיליון תגובות לטופס 1");const raw=parseSheet(sheet);rawRows=raw;rows=latestRows(raw);$("rows").textContent=raw.length;$("families").textContent=rows.length;$("emails").textContent=rows.filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)).length;$("children").textContent=rows.reduce((n,x)=>n+x.children.length,0);$("preview").hidden=false;$("import").disabled=false;$("status").textContent="הקובץ נקרא בהצלחה. בדוק את הסיכום ולחץ לייבוא."}catch(e){$("status").textContent=e.message}};
+$("import").onclick=async()=>{if(!rows)return;$("import").disabled=true;$("status").textContent="מייבא ל-Cloudflare D1...";try{const r=await api("/api/family/admin/import",{method:"POST",body:JSON.stringify({rows:rawRows})});$("status").textContent="הייבוא הושלם.\nמשפחות שיובאו: "+r.imported+"\nרשומות שכבר יובאו ודולגו: "+r.skippedExisting+"\nכפילויות שאוחדו: "+r.duplicatesDropped+"\nרשומות ללא כתובת מייל תקינה: "+r.invalidEmails+"\nכתובות המייל התקינות עודכנו ברשימת ההרשאות."; }catch(e){$("status").textContent=e.message;$("import").disabled=false}};
+init();
+</script><script>
+(function(){
+  var header=document.querySelector(".site-header");
+  if(!header)return;
+  var burger=header.querySelector(".site-burger");
+  var backdrop=document.querySelector(".site-menu-backdrop");
+  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
+  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
+  backdrop.addEventListener("click",close);
+  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
+</script>
+</body></html>

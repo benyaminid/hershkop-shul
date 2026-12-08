@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>ניהול פרטי המשפחה | הרשקופ-שול</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:18px 12px 48px}main{max-width:920px;margin:auto}.top{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1,h2,h3{color:var(--gold)}h1{margin:0 0 6px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.person,.deceased{border-top:1px solid var(--line);padding:16px 0}.family-panel>h2{white-space:nowrap;font-size:clamp(1.05rem,4.2vw,1.22rem);letter-spacing:-.55px;margin-bottom:12px}.person h3{font-size:1.05rem}.family-panel .person.role-head h3{font-size:1.22rem;font-weight:800}.family-panel .person.role-spouse h3{font-size:1.19rem;font-weight:800}.family-panel .person.role-child h3{font-size:1.16rem;font-weight:800}.family-panel .person{border-top:2px solid #59769f;padding:17px 0}.family-panel .person+.person{border-top:3px solid transparent;border-image:linear-gradient(90deg,transparent,#5878a6 12%,#f2c75c 50%,#5878a6 88%,transparent) 1;margin-top:10px;padding-top:22px}.family-panel .person h4{margin:15px 0 9px;padding:7px 10px;border-bottom:2px solid #526d98;border-radius:7px;background:linear-gradient(90deg,transparent,#263b5d 50%,transparent);color:var(--gold)}.person h3,.deceased h3{margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.date-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.date-wheel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;perspective:700px}.date-wheel label{min-width:0;text-align:center}.date-wheel select{appearance:none;text-align:center;text-align-last:center;padding:8px 2px;height:154px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:thin;border:1px solid #526d98;border-radius:14px;background:linear-gradient(90deg,#0a1324,#1b2b46 48%,#0a1324);box-shadow:inset 0 8px 14px #0008,inset 0 -8px 14px #0008,0 7px 16px #0006;transform:rotateX(3deg);font-weight:700;color:#dce8ff}.date-wheel select:focus{outline:2px solid var(--gold);outline-offset:1px}.date-wheel select option{padding:9px 2px;background:#14233b;color:#dce8ff;font-weight:600}.date-wheel select option:checked{background:linear-gradient(#f4d98b,#b98b35);color:#172033;font-size:1.05rem;font-weight:800}.date-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 0}.date-heading h5{margin:0;color:var(--gold);font-size:.98rem}.sunset-check{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:.78rem;color:#f4d88e}.sunset-check input{width:18px;height:18px;margin:0;accent-color:var(--gold)}.date-grid{display:flex;flex-direction:column;gap:14px}.readonly-family{opacity:.85;background:#17243a}.add-child{background:#315d45}.access-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(150px,.8fr);gap:10px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}.access-row:first-child{border-top:0}.access-row .access-toggle{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;margin:0;padding:7px 9px;border:1px solid #496895;border-radius:10px;background:#0c1526;color:var(--ink);font-weight:700;text-align:center}.access-row .access-toggle input{width:19px;height:19px;margin:0;flex:0 0 19px;accent-color:var(--gold)}.access-row input[type=email]{margin-top:4px}.access-fixed{color:#f4d88e}@media(max-width:480px){.access-row{grid-template-columns:minmax(0,1fr) minmax(115px,.8fr);gap:7px}.access-row label{font-size:.82rem}.access-row .access-toggle{font-size:.8rem;padding:6px}}@media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.date-grid{grid-template-columns:1fr}}label{display:block;color:var(--muted);font-size:.9rem}input,select,button{width:100%;font:inherit;border-radius:10px;padding:9px 10px;border:1px solid #496895;background:#0c1526;color:white;margin-top:4px}button{background:#294b7b;cursor:pointer;font-weight:700;margin-top:12px}.secondary{background:#182b48}.check{display:flex;align-items:center;gap:10px;margin-top:10px}.check input{width:20px;height:20px;accent-color:var(--gold)}.status{color:var(--gold);margin-top:8px;min-height:1.4em}.tag{display:inline-block;padding:2px 8px;border-radius:8px;background:#263c5e;color:#f4d88e;font-size:.85rem}.relationship{display:grid;grid-template-columns:1.2fr 1fr .7fr auto;gap:8px;align-items:end;padding:8px 0;border-top:1px dashed #354866}.relationship button{margin:0}.small{font-size:.86rem}.add{width:auto}[hidden]{display:none!important}@media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.relationship{grid-template-columns:1fr 1fr}.relationship button{grid-column:1/-1}}
+
+/* Shared Hershkop-Shul dark/gold shell */
+.site-header{position:sticky;top:0;z-index:100;background:#05070c;color:#fff;border-bottom:1px solid #263652;box-shadow:0 5px 18px #0004;margin:0;padding:0}
+.site-bar{max-width:1100px;margin:auto;min-height:60px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-brand{color:#fff!important;text-decoration:none;font-size:1.35rem;font-weight:800;letter-spacing:.2px}
+.site-burger{width:42px;height:42px;border:1px solid #34445f;border-radius:11px;background:#111a2a;color:#fff;font:inherit;font-size:1.45rem;cursor:pointer}
+.site-nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:101;max-height:calc(100dvh - 64px);overflow:auto;padding:8px 16px 16px;background:#05070c;border-top:1px solid #1e2b41;box-shadow:0 16px 30px #0008;flex-direction:column;gap:3px}
+.site-header.open .site-nav{display:flex}
+.site-nav a{display:block;padding:10px 12px;border-radius:9px;color:#edf2ff;text-decoration:none;font-weight:600}
+.site-nav a:hover,.site-nav a:focus{background:#1b2940;color:#f2c75c}
+.site-menu-backdrop{position:fixed;inset:60px 0 0;z-index:90;background:#0009;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden}
+body{padding-top:0!important}
+h1,h2,h3{color:#f2c75c}
+button{font-family:inherit}
+@media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:max(16px,calc((100vw - 1100px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
+main{padding:18px 12px 48px} 
+/* Header aligned with the original Hershkop-Shul navigation */
+.site-header{
+ position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;
+ display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+ z-index:30!important;background:rgba(8,10,16,.82)!important;
+ -webkit-backdrop-filter:saturate(1.4) blur(12px)!important;backdrop-filter:saturate(1.4) blur(12px)!important;
+ border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important;
+}
+.site-bar{
+ width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;
+ padding:12px 18px!important;display:flex!important;align-items:center!important;
+ justify-content:space-between!important;gap:12px!important;direction:rtl;
+}
+.site-brand{
+ font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;
+ background:linear-gradient(90deg,#f3d58a,#c9971c)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+ text-decoration:none!important;
+}
+.site-burger{
+ width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;
+ color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;
+ cursor:pointer;transition:background .2s;
+}
+.site-burger:hover{background:rgba(255,255,255,.16)!important}
+.site-nav{
+ display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;
+ inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;
+ overflow-y:auto!important;padding:8px 16px 16px!important;
+ background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;
+ box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;
+ align-items:stretch!important;gap:3px!important;
+}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{
+ display:block;padding:10px 12px!important;border-radius:12px!important;
+ color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important;
+}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{
+ position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;
+ opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;
+}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+@media(max-width:759px){.site-bar{padding:12px 18px!important}}
+
+
+/* Header aligned with the original Hershkop-Shul navigation */
+.site-header{position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;z-index:30!important;background:rgba(8,10,16,.82)!important;-webkit-backdrop-filter:saturate(1.4) blur(12px)!important;backdrop-filter:saturate(1.4) blur(12px)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
+.site-bar{width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;padding:12px 18px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;direction:rtl}
+.site-brand{font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;background:linear-gradient(90deg,#f3d58a,#c9971c)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;text-decoration:none!important}
+.site-burger{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;cursor:pointer;transition:background .2s}
+.site-burger:hover{background:rgba(255,255,255,.16)!important}
+.site-nav{display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;padding:8px 16px 16px!important;background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{display:block;padding:10px 12px!important;border-radius:12px!important;color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+
+</style><style id="full-bleed-site-header">
+.site-header{
+ width:100vw!important;
+ max-width:none!important;
+ margin-inline:calc(50% - 50vw)!important;
+}
+</style>
+</head><body>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="./#home">הרשקופ שול</a>
+    <button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button>
+  </div>
+  <nav class="site-nav" aria-label="תפריט ראשי">
+    <a href="./#home">דף הבית</a>
+    <a href="./#fathers">אבות ובנים</a>
+    <a href="./#shop-all">הרש-שופ</a>
+    <a href="./#bulletin">עלון שבועי</a>
+    <a href="./#links">הרש-קישורים</a>
+    
+    
+    
+    <a href="./admin.html">ניהול האתר</a>
+  </nav>
+</header>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main>
+<div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div>
+<h1>ניהול פרטי המשפחה שלי</h1><p class="muted">כאן אפשר לעדכן את פרטי בני המשפחה, ימי ההולדת והאזכרות. כל שינוי נשמר ומתועד מיידית.</p>
+<section class="panel" id="denied" hidden><p>האזור האישי זמין רק לחבר קהילה שאושר ושויך למשפחה.</p><a href="./#links" style="color:var(--gold)">חזרה להרש-קישורים והתחברות</a></section>
+<section id="app" hidden>
+ <h2 id="family-name-top" style="margin:4px 2px 18px"></h2>
+ <section class="panel family-panel"><h2>בני המשפחה, המעמד וימי ההולדת</h2><p class="muted small">מעמד כהונה/לויה/ישראל מוגדר פעם אחת לראש בית האב בלבד. ניתן לבחור בנפרד אם יום ההולדת של כל אדם יופיע ברשימה הקהילתית.</p><div id="people"></div><button class="add-child" id="add-child" type="button">+ הוספת ילד</button><div class="status" id="child-status" role="status"></div></section><section class="panel" id="family-access-panel" hidden><h2>הרשאות התחברות וניהול המשפחה</h2><p class="muted small">ראש בית האב יכול לעדכן כתובת אימייל לכל בן משפחה ולאפשר לו להתחבר ולנהל את פרטי המשפחה. ראש בית האב ובת זוגו מוגדרים תמיד כמורשי התחברות.</p><div id="family-access-list"></div><button type="button" id="save-family-access">שמירת כתובות אימייל והרשאות</button><div class="status" id="family-access-status" role="status"></div><button type="button" class="secondary" id="add-spouse" hidden>+ הוספת בת זוג</button></section>
+ <section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>אזכרות וקשרי משפחה</h2><button class="add" id="add-deceased" type="button">+ הוספת נפטר/ת</button></div><p class="muted small">פרטי האזכרות פרטיים ואינם מתפרסמים ברשימת ימי ההולדת. ניתן לעדכן תאריך וקשרים לבני המשפחה.</p><div id="deceased"></div></section>
+</section></main>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const months=[["NISSAN","ניסן"],["IYYAR","אייר"],["SIVAN","סיוון"],["TAMUZ","תמוז"],["AV","אב"],["ELUL","אלול"],["TISHREI","תשרי"],["CHESHVAN","חשוון"],["KISLEV","כסלו"],["TEVET","טבת"],["SHEVAT","שבט"],["ADAR","אדר"],["ADAR_I","אדר א׳"],["ADAR_II","אדר ב׳"],["AMBIGUOUS_ADAR","אדר לא ידוע"]];
+let data,accessData={canManage:false,members:[]};
+async function api(url,opt={}){const r=await fetch(url,{...opt,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(opt.headers||{})}}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}
+function hebrewNumeral(value){let n=Number(value);if(!Number.isInteger(n)||n<=0)return String(value??"");let out="";while(n>=400){out+="ת";n-=400}if(n>=300){out+="ש";n-=300}else if(n>=200){out+="ר";n-=200}else if(n>=100){out+="ק";n-=100}if(n===15){out+="טו";n=0}else if(n===16){out+="טז";n=0}else{const tens=[[90,"צ"],[80,"פ"],[70,"ע"],[60,"ס"],[50,"נ"],[40,"מ"],[30,"ל"],[20,"כ"],[10,"י"]];for(const [v,l] of tens){if(n>=v){out+=l;n-=v}}const ones=[[9,"ט"],[8,"ח"],[7,"ז"],[6,"ו"],[5,"ה"],[4,"ד"],[3,"ג"],[2,"ב"],[1,"א"]];for(const [v,l] of ones){if(n>=v){out+=l;n-=v}}}return out}
+function hebrewYear(value){const n=Number(value);return hebrewNumeral(n%1000)}
+function dateInputs(x,p){const g=x.gregorianDate||"",d=x.hebrewDay||"",m=x.hebrewMonth||"",y=x.hebrewYear||"",dt=g?new Date(g+"T12:00:00Z"):null,days=Array.from({length:31},(_,i)=>i+1),gm=Array.from({length:12},(_,i)=>i+1),cy=new Date().getFullYear(),ch=(()=>{const z=new Intl.DateTimeFormat("en-US-u-ca-hebrew-nu-latn",{year:"numeric",timeZone:"UTC"}).formatToParts(new Date()).find(x=>x.type==="year");return Number.parseInt(z.value,10)||new Date().getUTCFullYear()+3761})(),gy=Array.from({length:80},(_,i)=>cy-i),hy=Array.from({length:80},(_,i)=>ch-i),opts=(a,v,fmt)=>a.map(n=>"<option value=\""+n+"\" "+(String(v)===String(n)?"selected":"")+">"+(fmt?fmt(n):n)+"</option>").join(""),mo=validHebrewMonths(y||ch).map(x=>"<option value=\""+x[0]+"\" "+(m===x[0]?"selected":"")+">"+x[1]+"</option>").join("");return "<input type=\"hidden\" name=\""+p+"Sunset\" value=\""+esc(x.afterSunset||"UNKNOWN")+"\"><input type=\"hidden\" name=\""+p+"Gregorian\" value=\""+esc(g)+"\"><input type=\"hidden\" name=\""+p+"Day\" value=\""+esc(d)+"\"><input type=\"hidden\" name=\""+p+"Month\" value=\""+esc(m)+"\"><input type=\"hidden\" name=\""+p+"Year\" value=\""+esc(y)+"\"><div class=\"date-grid\"><div><div class=\"date-heading\"><h5>תאריך עברי</h5>"+("<label class='sunset-check'><input type='checkbox' name='"+p+"AfterSunset' "+(x.afterSunset==="YES"?"checked":"")+"> לאחר השקיעה</label>")+"</div></div><div class=\"date-wheel\"><label>יום<select size=\"5\" data-date=\""+p+"\" data-cal=\"h\" data-part=\"day\"><option value=\"\">יום</option>"+opts(days,d,hebrewNumeral)+"</select></label><label>חודש<select size=\"5\" data-date=\""+p+"\" data-cal=\"h\" data-part=\"month\"><option value=\"\">חודש</option>"+mo+"</select></label><label>שנה<select size=\"5\" data-date=\""+p+"\" data-cal=\"h\" data-part=\"year\"><option value=\"\">שנה</option>"+opts(hy,y,hebrewYear)+"</select></label></div></div><div><div class=\"date-heading\"><h5>תאריך לועזי</h5></div><div class=\"date-wheel\"><label>יום<select size=\"5\" data-date=\""+p+"\" data-cal=\"g\" data-part=\"day\"><option value=\"\">יום</option>"+opts(days,dt?dt.getUTCDate():"")+"</select></label><label>חודש<select size=\"5\" data-date=\""+p+"\" data-cal=\"g\" data-part=\"month\"><option value=\"\">חודש</option>"+opts(gm,dt?dt.getUTCMonth()+1:"")+"</select></label><label>שנה<select size=\"5\" data-date=\""+p+"\" data-cal=\"g\" data-part=\"year\"><option value=\"\">שנה</option>"+opts(gy,dt?dt.getUTCFullYear():"")+"</select></label></div></div></div>"}
+function personHtml(p){return '<form class="person '+(p.role==="HEAD"?"role-head":p.role==="SPOUSE"?"role-spouse":"role-child")+'" data-id="'+esc(p.id)+'" data-pv="'+p.personVersion+'" data-bv="'+(p.birthVersion??"null")+'"><h3>'+esc(p.role==="HEAD"?"ראש המשפחה":p.role==="SPOUSE"?"בת זוג":"ילד/ה "+(p.childIndex||""))+'</h3><div class="grid"><label>שם פרטי<input name="firstName" required maxlength="100" value="'+esc(p.firstName)+'"></label><label>שם משפחה<input name="lastName" required maxlength="100" value="'+esc(p.lastName)+'"></label><label>כינוי<input name="nickname" maxlength="100" value="'+esc(p.nickname||"")+'"></label><label>מגדר<select name="gender"><option value="M" '+(p.gender==="M"?"selected":"")+'>זכר</option><option value="F" '+(p.gender==="F"?"selected":"")+'>נקבה</option><option value="UNKNOWN" '+(p.gender==="UNKNOWN"?"selected":"")+'>לא צוין</option></select></label>'+(p.role==="HEAD"?'<label>מעמד<select name="tribalStatus" '+(p.gender==="F"?'disabled':"")+'><option value="UNKNOWN">לא ידוע</option><option value="COHEN" '+(p.tribalStatus==="COHEN"?"selected":"")+'>כהן</option><option value="LEVI" '+(p.tribalStatus==="LEVI"?"selected":"")+'>לוי</option><option value="ISRAEL" '+(p.tribalStatus==="ISRAEL"?"selected":"")+'>ישראל</option></select></label>':'<input type="hidden" name="tribalStatus" value="'+esc(p.tribalStatus||"UNKNOWN")+'">')+'</div><h4>יום הולדת</h4>'+dateInputs(p,"birth")+'<label class="check"><input name="publishBirthday" type="checkbox" '+(Number(p.publishBirthday)===1?"checked":"")+'> לשתף את יום ההולדת ברשימה הקהילתית</label><button type="submit">שמירת פרטי בן/בת המשפחה</button><div class="status" role="status"></div></form>'}
+const hm={"Tishri":["TISHREI","תשרי"],"Heshvan":["CHESHVAN","חשוון"],"Kislev":["KISLEV","כסלו"],"Tevet":["TEVET","טבת"],"Shevat":["SHEVAT","שבט"],"Adar":["ADAR","אדר"],"Adar I":["ADAR_I","אדר א׳"],"Adar II":["ADAR_II","אדר ב׳"],"Nisan":["NISSAN","ניסן"],"Iyyar":["IYYAR","אייר"],"Sivan":["SIVAN","סיוון"],"Tamuz":["TAMUZ","תמוז"],"Av":["AV","אב"],"Elul":["ELUL","אלול"]};
+function hparts(dt){const o={};new Intl.DateTimeFormat("en-u-ca-hebrew",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).formatToParts(dt).forEach(x=>o[x.type]=x.value);return o}
+function validHebrewMonths(y){const m=new Map(),a=Date.UTC(+y-3762,6,1),b=Date.UTC(+y-3760,9,1);for(let t=a;t<b;t+=86400000){const o=hparts(new Date(t));if(+o.year===+y&&hm[o.month])m.set(hm[o.month][0],hm[o.month][1])}return [...m.entries()]}
+function validHebrewDays(y,m){const d=new Set(),a=Date.UTC(+y-3762,6,1),b=Date.UTC(+y-3760,9,1);for(let t=a;t<b;t+=86400000){const o=hparts(new Date(t));if(+o.year===+y&&hm[o.month]&&hm[o.month][0]===m)d.add(+o.day)}return [...d].sort((a,b)=>a-b)}
+function findHebrew(y,m,d){const a=Date.UTC(+y-3762,6,1),b=Date.UTC(+y-3760,9,1);for(let t=a;t<b;t+=86400000){const dt=new Date(t),o=hparts(dt);if(+o.year===+y&&hm[o.month]&&hm[o.month][0]===m&&+o.day===+d)return dt.toISOString().slice(0,10)}return ""}
+function put(f,p,c,v){Object.keys(v).forEach(k=>{const e=f.querySelector('[data-date="'+p+'"][data-cal="'+c+'"][data-part="'+k+'"]');if(e)e.value=String(v[k])})}
+function refresh(f,p,c){const get=k=>f.querySelector('[data-date="'+p+'"][data-cal="'+c+'"][data-part="'+k+'"]'),y=get("year"),m=get("month"),d=get("day");if(c==="h"&&y){const old=m.value,v=validHebrewMonths(y.value);m.innerHTML='<option value="">חודש</option>'+v.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");m.value=v.some(x=>x[0]===old)?old:""}if(y&&m&&d){const old=d.value,v=c==="h"?validHebrewDays(y.value,m.value):Array.from({length:new Date(Date.UTC(+y.value,+m.value,0)).getUTCDate()||31},(_,i)=>i+1);d.innerHTML='<option value="">יום</option>'+v.map(n=>'<option value="'+n+'">'+(c==="h"?hebrewNumeral(n):n)+'</option>').join("");d.value=v.includes(+old)?old:""}}
+function sunsetEnabled(f,p){return f.elements[p+"AfterSunset"]?.checked===true}
+function syncFromCalendar(f,p,c){
+ const get=k=>f.querySelector('[data-date="'+p+'"][data-cal="'+c+'"][data-part="'+k+'"]'),h=n=>f.elements[p+n];
+ const v={day:get("day").value,month:get("month").value,year:get("year").value};
+ if(!v.day||!v.month||!v.year)return;
+ if(c==="g"){
+  const dt=new Date(Date.UTC(+v.year,+v.month-1,+v.day));
+  if(dt.getUTCFullYear()!==+v.year||dt.getUTCMonth()+1!==+v.month||dt.getUTCDate()!==+v.day)return;
+  const hd=new Date(dt.getTime()+(sunsetEnabled(f,p)?86400000:0)),o=hparts(hd),m=hm[o.month]&&hm[o.month][0];if(!m)return;
+  h("Gregorian").value=dt.toISOString().slice(0,10);h("Day").value=o.day;h("Month").value=m;h("Year").value=o.year;
+  put(f,p,"h",{month:m,year:o.year});refresh(f,p,"h");put(f,p,"h",{day:o.day,month:m,year:o.year});
+ }else{
+  const iso=findHebrew(v.year,v.month,v.day);if(!iso)return;let dt=new Date(iso+"T12:00:00Z");if(sunsetEnabled(f,p))dt=new Date(dt.getTime()-86400000);
+  h("Gregorian").value=dt.toISOString().slice(0,10);h("Day").value=v.day;h("Month").value=v.month;h("Year").value=v.year;
+  put(f,p,"g",{day:dt.getUTCDate(),month:dt.getUTCMonth()+1,year:dt.getUTCFullYear()});refresh(f,p,"g");put(f,p,"g",{day:dt.getUTCDate(),month:dt.getUTCMonth()+1,year:dt.getUTCFullYear()});
+ }
+}
+function wireDate(el){if(el.dataset.wired)return;el.dataset.wired="1";el.onchange=()=>{const f=el.closest("form"),p=el.dataset.date,c=el.dataset.cal;refresh(f,p,c);syncFromCalendar(f,p,c)}}
+function syncDate(f,p,c,v){put(f,p,c,v);refresh(f,p,c);put(f,p,c,v)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-locate]");if(b){e.preventDefault();locate(b)}});
+function linkHtml(l){return '<div class="relationship" data-id="'+esc(l.id)+'" data-version="'+(l.version??"")+'" data-new="'+(l.isNew?"1":"0")+'" data-active="'+(l.active===false?"0":"1")+'"><label>בן/בת המשפחה<select name="personId">'+data.people.map(p=>'<option value="'+esc(p.id)+'" '+(l.personId===p.id?"selected":"")+'>'+esc(p.firstName+" "+p.lastName)+'</option>').join("")+'</select></label><label>סוג קשר<select name="relationType"><option value="BIOLOGICAL" '+(l.relationType==="BIOLOGICAL"?"selected":"")+' >ביולוגי</option><option value="GUARDIANSHIP" '+(l.relationType==="GUARDIANSHIP"?"selected":"")+' >אפוטרופסות</option><option value="OTHER" '+(l.relationType==="OTHER"?"selected":"")+' >אחר</option></select></label><button type="button" class="remove-link secondary">הסרת קשר</button></div>'}
+function deceasedHtml(d){const links=data.links.filter(x=>x.deceasedParentId===d.id);return '<form class="deceased" data-id="'+esc(d.id)+'" data-version="'+(d.version??"")+'" data-new="'+(d.isNew?"1":"0")+'"><h3>'+ "הורה שנפטר/ה"+'</h3><div class="grid"><label>תפקיד<select name="role"><option value="FATHER" '+(d.role==="FATHER"?"selected":"")+'>אב</option><option value="MOTHER" '+(d.role==="MOTHER"?"selected":"")+'>אם</option></select></label><label>שם מלא<input name="fullName" maxlength="160" required value="'+esc(d.fullName||"")+'"></label></div><h4>תאריך פטירה / אזכרה</h4>'+dateInputs(d,"death")+'<h4>קשר לבני המשפחה</h4><div class="links">'+links.map(linkHtml).join("")+'</div><button type="button" class="add-link secondary">+ הוספת קשר</button><button type="submit">שמירת פרטי האזכרה והקשרים</button><div class="status" role="status"></div></form>'}
+function renderAccess(){
+ const panel=$("family-access-panel"),list=$("family-access-list"),addSpouse=$("add-spouse");
+ panel.hidden=!accessData.canManage;
+ if(!accessData.canManage)return;
+ const byId=new Map((accessData.members||[]).map(x=>[x.personId,x]));
+ list.innerHTML=data.people.map(p=>{
+  const x=byId.get(p.id)||{},fixed=p.role==="HEAD"||p.role==="SPOUSE",email=x.googleEmail||x.contactEmail||(p.role==="HEAD"?accessData.currentEmail:"")||"",enabled=fixed||!!x.enabled;
+  const title=p.role==="HEAD"?"ראש בית האב":p.role==="SPOUSE"?"בת זוג":"ילד/ה "+(p.childIndex||"");
+  return '<div class="access-row" data-person-id="'+esc(p.id)+'" data-permission-id="'+esc(x.permissionId||"")+'" data-version="'+(x.version??"")+'"><label>'+title+' · '+esc(p.firstName+" "+p.lastName)+'<input type="email" class="access-email" maxlength="254" autocomplete="email" value="'+esc(email)+'" placeholder="name@example.com"></label><label class="access-toggle '+(fixed?"access-fixed":"")+'"><input type="checkbox" class="access-enabled" '+(enabled?"checked":"")+' '+(fixed?"disabled":"")+'> התחברות וניהול הדף</label></div>';
+ }).join("");
+ addSpouse.hidden=data.people.some(p=>p.role==="SPOUSE");
+}
+function render(){
+ $("family-name-top").textContent="משפחת "+data.family.name;
+ $("people").innerHTML=data.people.map(personHtml).join("");
+ $("deceased").innerHTML=data.deceasedParents.map(deceasedHtml).join("")||'<p class="muted">לא הוזנו עדיין פרטי אזכרות.</p>';renderAccess();
+ $("people").querySelectorAll("[data-date]").forEach(wireDate);$("deceased").querySelectorAll("[data-date]").forEach(wireDate);$("people").querySelectorAll("form").forEach(f=>{f.onsubmit=savePerson;const hasG=!!f.elements.birthGregorian.value,hasH=!!(f.elements.birthDay.value&&f.elements.birthMonth.value&&f.elements.birthYear.value);syncFromCalendar(f,"birth",hasG?"g":hasH?"h":"g");f.elements.birthAfterSunset.onchange=()=>syncFromCalendar(f,"birth","g");f.querySelector('[name="gender"]').onchange=e=>{const tribal=f.querySelector('[name="tribalStatus"]');if(tribal&&tribal.tagName==="SELECT")tribal.disabled=e.target.value==="F"}});
+ $("deceased").querySelectorAll("form").forEach(f=>{f.onsubmit=saveDeceased;const hasG=!!f.elements.deathGregorian.value,hasH=!!(f.elements.deathDay.value&&f.elements.deathMonth.value&&f.elements.deathYear.value);syncFromCalendar(f,"death",hasG?"g":hasH?"h":"g");f.elements.deathAfterSunset.onchange=()=>syncFromCalendar(f,"death","g");f.querySelector(".links").addEventListener("click",e=>e.stopPropagation());f.querySelector(".links").addEventListener("change",e=>e.stopPropagation());f.querySelector(".add-link").onclick=e=>{e.preventDefault();e.stopPropagation();if(!data.people.length)return;const row={id:crypto.randomUUID(),personId:data.people[0].id,relationType:"BIOLOGICAL",active:true,isNew:true};const links=f.querySelector(".links");links.insertAdjacentHTML("beforeend",linkHtml(row));wireRemove(links.lastElementChild.querySelector(".remove-link"));};f.querySelectorAll(".remove-link").forEach(wireRemove)});
+}
+function wireRemove(btn){btn.onclick=e=>{e.preventDefault();e.stopPropagation();const row=btn.closest(".relationship");if(row.dataset.new==="1")row.remove();else{row.dataset.active="0";row.style.opacity=".5"}}}
+async function load(){const r=await Promise.all([api("/api/family/my-family"),api("/api/family/my-family/access")]);data=r[0];accessData=r[1];$("app").hidden=false;render()}
+function datePayload(f,p){return{gregorianDate:f.get(p+"Gregorian"),hebrewDay:f.get(p+"Day"),hebrewMonth:f.get(p+"Month"),hebrewYear:f.get(p+"Year"),afterSunset:f.get(p+"AfterSunset")==="on"?"YES":"NO"}}
+async function save(payload,status,button){button.disabled=true;try{await api("/api/family/my-family/update",{method:"POST",body:JSON.stringify(payload)});status.textContent="נשמר בהצלחה";await load()}catch(e){status.textContent=e.message}finally{button.disabled=false}}
+async function savePerson(e){e.preventDefault();const f=e.currentTarget,fd=new FormData(f),gender=fd.get("gender"),s=f.querySelector(".status"),b=f.querySelector("button");s.textContent="שומר...";await save({people:[{id:f.dataset.id,role:data.people.find(p=>p.id===f.dataset.id)?.role,isNew:Number(f.dataset.pv)===0,personVersion:Number(f.dataset.pv),birthVersion:f.dataset.bv==="null"?null:Number(f.dataset.bv),firstName:fd.get("firstName"),lastName:fd.get("lastName"),nickname:fd.get("nickname"),gender,tribalStatus:gender==="F"?"NOT_APPLICABLE":fd.get("tribalStatus"),publishBirthday:fd.get("publishBirthday")==="on",birth:datePayload(fd,"birth")}]},s,b)}
+async function saveDeceased(e){e.preventDefault();const f=e.currentTarget,fd=new FormData(f),isNew=f.dataset.new==="1",id=f.dataset.id,s=f.querySelector(".status"),b=f.querySelector('button[type="submit"]');const deceasedParents=[{id,isNew,version:isNew?undefined:Number(f.dataset.version),role:fd.get("role"),fullName:fd.get("fullName"),...datePayload(fd,"death")}],links=[...f.querySelectorAll(".relationship")].map(row=>({id:row.dataset.id,isNew:row.dataset.new==="1",version:row.dataset.new==="1"?undefined:Number(row.dataset.version),deceasedParentId:id,personId:row.querySelector('[name="personId"]').value,relationType:row.querySelector('[name="relationType"]').value,active:row.dataset.active!=="0"}));s.textContent="שומר...";await save({deceasedParents,links},s,b)}
+
+$("add-spouse").onclick=()=>{if(data.people.some(x=>x.role==="SPOUSE"))return;data.people.push({id:crypto.randomUUID(),role:"SPOUSE",firstName:"",lastName:data.family.name,nickname:"",gender:"F",tribalStatus:"NOT_APPLICABLE",publishBirthday:1,personVersion:0,birthVersion:null});render();const form=[...$("people").querySelectorAll("form")].find(x=>data.people.find(p=>p.id===x.dataset.id)?.role==="SPOUSE");if(form){form.scrollIntoView({behavior:"smooth",block:"center"});form.querySelector('[name="firstName"]').focus()}};
+$("save-family-access").onclick=async()=>{const button=$("save-family-access"),status=$("family-access-status");button.disabled=true;status.textContent="שומר...";const members=[...$("family-access-list").querySelectorAll(".access-row")].map(row=>({personId:row.dataset.personId,permissionId:row.dataset.permissionId||null,permissionVersion:row.dataset.version===""?null:Number(row.dataset.version),email:row.querySelector(".access-email").value.trim(),enabled:row.querySelector(".access-enabled").checked}));try{await api("/api/family/my-family/access",{method:"POST",body:JSON.stringify({members})});status.textContent="נשמרו כתובות האימייל והרשאות ההתחברות";await load();$("family-access-status").textContent="נשמר בהצלחה"}catch(e){status.textContent=e.message}finally{button.disabled=false}};
+$("add-child").onclick=()=>{const n=data.people.filter(x=>x.role==="CHILD").length;if(n>=9){$("child-status").textContent="ניתן להוסיף עד 9 ילדים.";return}data.people.push({id:crypto.randomUUID(),role:"CHILD",childIndex:n+1,firstName:"",lastName:data.family.name,nickname:"",gender:"UNKNOWN",tribalStatus:"UNKNOWN",publishBirthday:1,personVersion:0,birthVersion:null});render();const last=$("people").lastElementChild;last.scrollIntoView({behavior:"smooth",block:"center"});last.querySelector('[name="firstName"]').focus()};$("add-deceased").onclick=()=>{const d={id:crypto.randomUUID(),isNew:true,role:"FATHER",fullName:"",afterSunset:"UNKNOWN"};data.deceasedParents.push(d);render();$("deceased").lastElementChild.scrollIntoView({behavior:"smooth",block:"center"})};
+async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||!["FAMILY_USER","ADMIN"].includes(s.role))throw Error("לא מורשה");await load()}catch{$("denied").hidden=false}}
+init();
+</script><script>
+(function(){
+  var header=document.querySelector(".site-header");
+  if(!header)return;
+  var burger=header.querySelector(".site-burger");
+  var backdrop=document.querySelector(".site-menu-backdrop");
+  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
+  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
+  backdrop.addEventListener("click",close);
+  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
+</script>
+</body></html>
