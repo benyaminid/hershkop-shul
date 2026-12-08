@@ -10,6 +10,8 @@ export async function onRequest(context){
  let body;try{body=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  if(typeof body.personId!=="string"||typeof body.publishBirthday!=="boolean")return json({error:"נתונים לא תקינים"},400);
  const email=await emailFor(request,env),sessionId=await sessionIdFor(request),now=new Date().toISOString();
+ const manager=await env.FAMILY_DB.prepare("SELECT permission_id FROM user_permissions WHERE family_id=? AND lower(google_account_email)=lower(?) AND approval_status='APPROVED' AND is_active=1 AND can_manage_family=1 LIMIT 1").bind(actor.familyId,email||"").first();
+ if(!manager)return json({error:"רק מנהלי המשפחה יכולים לשנות את הגדרות השיתוף"},403);
  try{
   const person=await env.FAMILY_DB.prepare("SELECT p.family_id,p.version,p.publish_birthday FROM persons p WHERE p.person_id=? AND p.family_id=? AND p.is_active=1 LIMIT 1").bind(body.personId,actor.familyId).first();
   if(!person)return json({error:"אין הרשאה לאדם זה"},404);
