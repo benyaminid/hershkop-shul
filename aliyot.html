@@ -1,0 +1,115 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>עליות לתורה | הרשקופ-שול</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}*{box-sizing:border-box}html,body{width:100%;max-width:100%;overflow-x:hidden}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:18px 12px 48px}main{width:100%;max-width:900px;min-width:0;margin:auto;overflow-x:clip}.top{display:flex;justify-content:space-between;margin-bottom:20px}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1{color:var(--gold);margin:0 0 6px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}button,input{font:inherit;border-radius:10px;padding:9px 12px;border:1px solid #496895;background:#1d3558;color:white}input{background:#0c1526}button{cursor:pointer}.entry{padding:12px 4px;border-bottom:1px solid var(--line)}.name{font-weight:800}.meta{color:var(--muted);font-size:.92rem}.tag{display:inline-block;padding:2px 8px;border-radius:8px;background:#263c5e;color:#f4d88e;margin-inline-start:6px}.reason{font-size:.9rem;color:#d6dfef;margin-top:5px}.calc-summary{line-height:1.65}.calc-summary p{margin:6px 0}.calc-summary small{display:block;color:var(--muted);margin-top:7px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}.parsha-wheel{display:block;width:100%;height:112px;min-width:0;appearance:none;text-align:center;text-align-last:center;padding:5px 3px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:thin;border:1px solid #526d98;border-radius:12px;background:linear-gradient(90deg,#0a1324,#1b2b46 48%,#0a1324);box-shadow:inset 0 5px 10px #0008,inset 0 -5px 10px #0008,0 4px 10px #0006;transform:perspective(700px) rotateX(2deg);font:700 .9rem Heebo,Arial,sans-serif;color:#dce8ff}.parsha-wheel:focus{outline:2px solid var(--gold);outline-offset:1px}.parsha-wheel option{padding:5px 2px;background:#14233b;color:#dce8ff;font-weight:600}.parsha-wheel option:checked{background:linear-gradient(#f4d98b,#b98b35);color:#172033;font-size:1.02rem;font-weight:800}.wheel-wrap{width:min(100%,300px);min-width:0;margin-inline:auto}.wheel-wrap label{display:block;text-align:center;color:#f3d27a;font-size:.9rem;font-weight:700;margin-bottom:6px}.row>*{min-width:0;max-width:100%}@media(max-width:560px){body{padding-inline:10px}.panel{padding:13px}.wheel-wrap{width:100%}}[hidden]{display:none!important}
+/* Shared Hershkop-Shul dark/gold shell */
+.site-header{position:sticky;top:0;z-index:100;background:#05070c;color:#fff;border-bottom:1px solid #263652;box-shadow:0 5px 18px #0004;margin:0;padding:0}
+.site-bar{max-width:1100px;margin:auto;min-height:60px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-brand{color:#fff!important;text-decoration:none;font-size:1.35rem;font-weight:800;letter-spacing:.2px}
+.site-burger{width:42px;height:42px;border:1px solid #34445f;border-radius:11px;background:#111a2a;color:#fff;font:inherit;font-size:1.45rem;cursor:pointer}
+.site-nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:101;max-height:calc(100dvh - 64px);overflow:auto;padding:8px 16px 16px;background:#05070c;border-top:1px solid #1e2b41;box-shadow:0 16px 30px #0008;flex-direction:column;gap:3px}
+.site-header.open .site-nav{display:flex}
+.site-nav a{display:block;padding:10px 12px;border-radius:9px;color:#edf2ff;text-decoration:none;font-weight:600}
+.site-nav a:hover,.site-nav a:focus{background:#1b2940;color:#f2c75c}
+.site-menu-backdrop{position:fixed;inset:60px 0 0;z-index:90;background:#0009;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden}
+body{padding-top:0!important}
+h1,h2,h3{color:#f2c75c}
+button{font-family:inherit}
+@media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:max(16px,calc((100vw - 1100px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
+main{padding:18px 12px 48px} 
+/* Header aligned with the original Hershkop-Shul navigation */
+.site-header{
+ position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;
+ display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+ z-index:30!important;background:rgba(8,10,16,.82)!important;
+ -webkit-backdrop-filter:saturate(1.4) blur(12px)!important;backdrop-filter:saturate(1.4) blur(12px)!important;
+ border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important;
+}
+.site-bar{
+ width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;
+ padding:12px 18px!important;display:flex!important;align-items:center!important;
+ justify-content:space-between!important;gap:12px!important;direction:rtl;
+}
+.site-brand{
+ font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;
+ background:linear-gradient(90deg,#f3d58a,#c9971c)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;
+ text-decoration:none!important;
+}
+.site-burger{
+ width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;
+ color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;
+ cursor:pointer;transition:background .2s;
+}
+.site-burger:hover{background:rgba(255,255,255,.16)!important}
+.site-nav{
+ display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;
+ inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;
+ overflow-y:auto!important;padding:8px 16px 16px!important;
+ background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;
+ box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;
+ align-items:stretch!important;gap:3px!important;
+}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{
+ display:block;padding:10px 12px!important;border-radius:12px!important;
+ color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important;
+}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{
+ position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;
+ opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;
+}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+@media(max-width:759px){.site-bar{padding:12px 18px!important}}
+
+
+/* Header aligned with the original Hershkop-Shul navigation */
+.site-header{position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;z-index:30!important;background:rgba(8,10,16,.82)!important;-webkit-backdrop-filter:saturate(1.4) blur(12px)!important;backdrop-filter:saturate(1.4) blur(12px)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
+.site-bar{width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;padding:12px 18px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;direction:rtl}
+.site-brand{font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;background:linear-gradient(90deg,#f3d58a,#c9971c)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;text-decoration:none!important}
+.site-burger{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;cursor:pointer;transition:background .2s}
+.site-burger:hover{background:rgba(255,255,255,.16)!important}
+.site-nav{display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;padding:8px 16px 16px!important;background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{display:block;padding:10px 12px!important;border-radius:12px!important;color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+
+</style><style id="full-bleed-site-header">.site-header{width:100vw!important;max-width:none!important;margin-inline:calc(50% - 50vw)!important}</style>
+</head><body>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="./#home">הרשקופ שול</a>
+    <button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button>
+  </div>
+  <nav class="site-nav" aria-label="תפריט ראשי">
+    <a href="./#home">דף הבית</a>
+    <a href="./#fathers">אבות ובנים</a>
+    <a href="./#shop-all">הרש-שופ</a>
+    <a href="./#bulletin">עלון שבועי</a>
+    <a href="./#links">הרש-קישורים</a>
+    
+    
+    
+    <a href="./admin.html">ניהול האתר</a>
+  </nav>
+</header>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div><h1>רשימת עליות לתורה</h1><p class="muted">למנהלים בלבד. הרשימה כוללת את הנדרשים לעלות בעקבות ימי הולדת ואזכרות שחלים השבוע, מראשון עד שבת.</p><section class="panel" id="denied" hidden><p>העמוד מיועד למנהלים בלבד. התחבר באמצעות חשבון מנהל.</p></section><section id="app" hidden><section class="panel"><div class="wheel-wrap"><label for="parsha">בחירת הפרשה</label><select id="parsha" class="parsha-wheel" size="5"><option value="">טוען פרשיות...</option></select></div><p class="muted" id="window"></p><div id="status" class="muted"></div></section><section class="panel"><h2>הנדרשים לעלות</h2><div id="roster"></div><div id="summary"></div></section><section class="panel"><h2>אירועים לבדיקה</h2><div id="review"></div></section></section></main><script>const $=id=>document.getElementById(id);async function api(url,opt){const r=await fetch(url,{...opt,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(opt?.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));function hebrewNumeral(value){let n=Number(value),out="";if(n===15)return "טו";if(n===16)return "טז";while(n>=400){out+="ת";n-=400}for(const [v,l] of [[300,"ש"],[200,"ר"],[100,"ק"],[90,"צ"],[80,"פ"],[70,"ע"],[60,"ס"],[50,"נ"],[40,"מ"],[30,"ל"],[20,"כ"],[10,"י"],[9,"ט"],[8,"ח"],[7,"ז"],[6,"ו"],[5,"ה"],[4,"ד"],[3,"ג"],[2,"ב"],[1,"א"]])if(n>=v){out+=l;n-=v}return out}function markedHebrewNumeral(n){return n.length===1?n+"’":n.slice(0,-1)+"״"+n.slice(-1)}function hebrewDateWords(s){const d=new Date(s+"T12:00:00Z"),parts=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-hebrew-nu-latn",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jerusalem"}).formatToParts(d).map(x=>[x.type,x.value])),month=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{month:"long",timeZone:"Asia/Jerusalem"}).format(d),day=hebrewNumeral(parts.day),year=hebrewNumeral(Number(parts.year)-5000);return markedHebrewNumeral(day)+" "+month+" "+markedHebrewNumeral(year)}function hebrewDate(s){return new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jerusalem"}).format(new Date(s+"T12:00:00Z"))}function currentSunday(){const d=new Date(),n=d.getDay();d.setDate(d.getDate()-n);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}function sundayForShabbat(s){const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-6);return d.toISOString().slice(0,10)}function reviewReasonLabel(code){const labels={ACTIVE_HEAD_MISSING:"לא נמצא ראש בית אב פעיל במשפחה",SUNSET_STATUS_UNKNOWN:"לא צוין אם התאריך חל לאחר השקיעה",BIRTH_DATE_INCOMPLETE:"תאריך הלידה חסר או חלקי",HEBREW_BIRTH_DATE_INCOMPLETE:"תאריך הלידה העברי חסר או חלקי",AMBIGUOUS_ADAR:"חודש אדר לא הוגדר באופן חד-משמעי",BIRTH_DATE_ORIGIN_UNKNOWN:"לא ידוע אם תאריך הלידה הוזן כתאריך עברי או הומר מתאריך לועזי",YAHRZEIT_DATE_INCOMPLETE:"תאריך הפטירה חסר או חלקי",HEBREW_YAHRZEIT_DATE_INCOMPLETE:"תאריך הפטירה העברי חסר או חלקי",YAHRZEIT_DATE_ORIGIN_UNKNOWN:"לא ידוע אם תאריך הפטירה הוזן כתאריך עברי או הומר מתאריך לועזי",GREGORIAN_ADAR_YAHRZEIT_NEEDS_HEBREW_REVIEW:"תאריך האזכרה חל באדר לפי התאריך הלועזי ודורש אימות של התאריך העברי",GREGORIAN_ADAR_BIRTHDAY_NEEDS_HEBREW_REVIEW:"יום ההולדת חל באדר לפי התאריך הלועזי ודורש אימות של התאריך העברי",BIRTH_HEBREW_YEAR_OUT_OF_RANGE:"שנת הלידה העברית מחוץ לטווח השנים שניתן לחשב",DEATH_HEBREW_YEAR_OUT_OF_RANGE:"שנת הפטירה העברית מחוץ לטווח השנים שניתן לחשב",BIOLOGICAL_LINK_NOT_CONFIRMED:"הקשר הביולוגי בין ההורה לילד עדיין לא אושר",AGE_OUT_OF_RANGE:"הגיל שחושב אינו בטווח תקין",AGE_UNAVAILABLE:"לא ניתן לחשב את הגיל לפי הנתונים הקיימים",SOURCE_DATE_NOT_COMPLETE:"תאריך המקור חסר או לא הושלם",YAHRZEIT_ADAR_RULE_PENDING:"כלל חישוב האזכרה בחודש אדר דורש בדיקה",ADAR_I_30_COMMUNITY_OVERRIDE_REQUIRED:"נדרש אימות של כלל הקהילה לתאריך ל׳ באדר א׳",TRIBAL_STATUS_UNKNOWN:"מעמד כהן, לוי או ישראל של ראש המשפחה אינו ידוע",CALCULATION_NEEDS_REVIEW:"נדרשת בדיקה ידנית של חישוב התאריך"};return labels[code]||"נדרשת בדיקה ידנית של פרטי האירוע";}function statusName(x){return({COHEN:"כהן",LEVI:"לוי",ISRAEL:"ישראל",UNKNOWN:"לא ידוע",NOT_APPLICABLE:"לא רלוונטי"})[x]||x||"לא ידוע"}async function load(){const shabbat=$("parsha").value;if(!shabbat)return;const week=sundayForShabbat(shabbat);$("status").textContent="טוען...";$("summary").innerHTML="";try{const d=await api("/api/family/aliyot?week="+encodeURIComponent(week));$("window").textContent="טווח השבוע: "+hebrewDateWords(d.eventWindowStart)+" עד "+hebrewDateWords(d.eventWindowEnd);$("roster").innerHTML=d.roster.length?d.roster.map(x=>'<div class="entry"><div class="name">'+esc(x.personName)+' <span class="tag">מעמד: '+esc(statusName(x.tribalStatus))+'</span></div><div class="reason">'+x.reasons.map(r=>esc(r.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+esc(r.subjectName||"")+" · "+hebrewDateWords(r.eventDate)).join("<br>")+'</div></div>').join(""):'<p class="muted">אין כרגע מועמדים לעלייה בשבוע זה.</p>';const pending=[...(d.review||[]),...(d.unassignedReview||[])];$("review").innerHTML=pending.length?pending.map(x=>'<div class="entry"><b>'+esc(x.familyName||"")+'</b> '+esc(x.personName||x.subjectName||"")+'<div class="meta">'+esc(x.eventType==="YAHRZEIT"?"אזכרה":x.eventType==="BIRTHDAY"?"יום הולדת":"")+(x.eventDate||x.sourceDate?" · "+hebrewDateWords((x.eventDate||x.sourceDate).slice(0,10)):" · ללא תאריך מחושב")+' · '+esc(reviewReasonLabel(x.reason))+(x.tribalStatus?' <span class="tag">מעמד: '+esc(statusName(x.tribalStatus))+'</span>':"")+'</div></div>').join(""):'<p class="muted">אין אירועים שממתינים לבדיקה.</p>';if(d.latestRun){const run=d.latestRun,done=run.status==="COMPLETED",count=Number(run.occurrenceCount)||0,reviews=Number(run.reviewCount)||0;$("status").textContent=done?"החישוב האחרון הושלם בהצלחה":"מצב החישוב האחרון: "+esc(run.status);$("summary").innerHTML='<div class="calc-summary"><p>חושבו '+count.toLocaleString("he-IL")+' מועדים עתידיים של ימי הולדת ואזכרות לשנתיים הקרובות.</p><p>'+reviews.toLocaleString("he-IL")+' פרטי אירוע סומנו לבדיקה ידנית בגלל מידע חסר או לא חד-משמעי, או קשר משפחתי שדורש אימות. זה לא מספר העולים השבוע.</p><small>המספרים מסכמים את כלל המאגר; הרשימה למעלה מציגה רק את השבוע שנבחר.</small></div>'}else $("status").textContent=d.generatedAt?"עודכן: "+d.generatedAt:"טרם בוצע חישוב אירועים."}catch(e){$("status").textContent=e.message}}async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||s.role!=="ADMIN"){$("denied").hidden=false;return}$("app").hidden=false;const options=await api("/api/family/birthday-options");const items=options.parshiot||[];$("parsha").innerHTML=items.map(x=>'<option value="'+esc(x.date)+'">'+esc(x.label)+'</option>').join("");if(!items.length)throw Error("לא נמצאו פרשיות לבחירה");const today=currentSunday();const current=items.find(x=>sundayForShabbat(x.date)===today)||items.find(x=>x.date>=new Date().toISOString().slice(0,10))||items[0];$("parsha").value=current.date;await load()}catch(e){$("status").textContent=e.message;$("denied").hidden=false}}$("parsha").onchange=load;init();</script><script>
+(function(){
+  var header=document.querySelector(".site-header");
+  if(!header)return;
+  var burger=header.querySelector(".site-burger");
+  var backdrop=document.querySelector(".site-menu-backdrop");
+  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
+  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
+  backdrop.addEventListener("click",close);
+  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
+</script>
+</body></html>
