@@ -1,6 +1,41 @@
 <!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>ייבוא מתפללים | הרשקופ-שול</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><style>:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:18px 12px 48px}main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;margin-bottom:20px}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1{color:var(--gold);margin:0 0 8px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}button,input{font:inherit;border-radius:10px;padding:10px 12px;border:1px solid #496895;background:#0c1526;color:white}button{background:#294b7b;cursor:pointer;font-weight:700}button:disabled{opacity:.5;cursor:wait}input[type=file]{width:100%}.status{white-space:pre-wrap;color:var(--gold);margin-top:12px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#0d1728;border-radius:10px;padding:12px}.stat b{display:block;font-size:1.35rem;color:var(--gold)}[hidden]{display:none!important}</style></head>
-<body><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a><a href="./">הרשקופ-שול</a></div><h1>ייבוא נתוני המתפללים</h1><p class="muted">הייבוא מיועד למנהל בלבד. הקובץ מעובד בדפדפן ונשלחים לשרת רק שדות המשפחה הדרושים למערכת. משפחות ומיפויי מקור מיובאים כמאושרים אוטומטית; הרשאות ניהול משפחה נשארות כבויות עד להענקה פרטנית.</p>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><title>ייבוא מתפללים | הרשקופ-שול</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><style>:root{color-scheme:dark;--line:#2a3853;--ink:#edf2ff;--muted:#9ba9c3;--gold:#f2c75c}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:var(--ink);font-family:Heebo,Arial,sans-serif;padding:18px 12px 48px}main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;margin-bottom:20px}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1{color:var(--gold);margin:0 0 8px}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#18243a,#121b2d);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}button,input{font:inherit;border-radius:10px;padding:10px 12px;border:1px solid #496895;background:#0c1526;color:white}button{background:#294b7b;cursor:pointer;font-weight:700}button:disabled{opacity:.5;cursor:wait}input[type=file]{width:100%}.status{white-space:pre-wrap;color:var(--gold);margin-top:12px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#0d1728;border-radius:10px;padding:12px}.stat b{display:block;font-size:1.35rem;color:var(--gold)}[hidden]{display:none!important}
+/* Shared Hershkop-Shul dark/gold shell */
+.site-header{position:sticky;top:0;z-index:100;background:#05070c;color:#fff;border-bottom:1px solid #263652;box-shadow:0 5px 18px #0004;margin:0;padding:0}
+.site-bar{max-width:1100px;margin:auto;min-height:60px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-brand{color:#fff!important;text-decoration:none;font-size:1.35rem;font-weight:800;letter-spacing:.2px}
+.site-burger{width:42px;height:42px;border:1px solid #34445f;border-radius:11px;background:#111a2a;color:#fff;font:inherit;font-size:1.45rem;cursor:pointer}
+.site-nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:101;max-height:calc(100dvh - 64px);overflow:auto;padding:8px 16px 16px;background:#05070c;border-top:1px solid #1e2b41;box-shadow:0 16px 30px #0008;flex-direction:column;gap:3px}
+.site-header.open .site-nav{display:flex}
+.site-nav a{display:block;padding:10px 12px;border-radius:9px;color:#edf2ff;text-decoration:none;font-weight:600}
+.site-nav a:hover,.site-nav a:focus{background:#1b2940;color:#f2c75c}
+.site-menu-backdrop{position:fixed;inset:60px 0 0;z-index:90;background:#0009;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden}
+body{padding-top:0!important}
+h1,h2,h3{color:#f2c75c}
+button{font-family:inherit}
+@media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:max(16px,calc((100vw - 1100px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
+main{padding:18px 12px 48px} </style></head>
+<body>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="./#home">הרשקופ שול</a>
+    <button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button>
+  </div>
+  <nav class="site-nav" aria-label="תפריט ראשי">
+    <a href="./#home">דף הבית</a>
+    <a href="./#fathers">אבות ובנים</a>
+    <a href="./#shop-all">הרש-שופ</a>
+    <a href="./#bulletin">עלון שבועי</a>
+    <a href="./#links">הרש-קישורים</a>
+    <a href="./birthdays.html">ימי הולדת</a>
+    <a href="./family.html">ניהול פרטי המשפחה שלי</a>
+    <a href="./#links">כלים למנהלים</a>
+    <a href="./admin.html">ניהול האתר</a>
+  </nav>
+</header>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a><a href="./">הרשקופ-שול</a></div><h1>ייבוא נתוני המתפללים</h1><p class="muted">הייבוא מיועד למנהל בלבד. הקובץ מעובד בדפדפן ונשלחים לשרת רק שדות המשפחה הדרושים למערכת. משפחות ומיפויי מקור מיובאים כמאושרים אוטומטית; הרשאות ניהול משפחה נשארות כבויות עד להענקה פרטנית.</p>
 <section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p><a href="./birthdays.html" style="color:var(--gold)">מעבר להתחברות</a></section>
 <section class="panel" id="app" hidden><p>בחר את קובץ Excel המקורי: <b>פרטי המתפללים - הרשקופ שול - (תגובות).xlsx</b></p><input id="file" type="file" accept=".xlsx,.xls"><div id="preview" hidden><h2>תצוגה מקדימה</h2><div class="stats"><div class="stat"><b id="rows">0</b>רשומות מקור</div><div class="stat"><b id="families">0</b>משפחות לאחר איחוד כפילויות</div><div class="stat"><b id="emails">0</b>כתובות מייל תקינות</div><div class="stat"><b id="children">0</b>ילדים</div></div><p class="muted">מספרי זהות, טלפונים, כתובות מגורים והערות חופשיות אינם מיובאים. תאריכים ללא מידע על שקיעה יסומנו לבדיקה. ימי הולדת לא יפורסמו אוטומטית.</p><button id="import" disabled>ייבא נתונים ל-Preview</button></div><div id="status" class="status" role="status"></div></section></main>
 <script>
@@ -16,4 +51,17 @@ async function init(){try{const s=await api("/api/family/auth/session");if(!s.au
 $("file").onchange=async()=>{rows=null;$("preview").hidden=true;$("import").disabled=true;$("status").textContent="";const f=$("file").files[0];if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:false}),sheet=wb.Sheets["תגובות לטופס 1"];if(!sheet)throw Error("לא נמצא גיליון תגובות לטופס 1");const raw=parseSheet(sheet);rawRows=raw;rows=latestRows(raw);$("rows").textContent=raw.length;$("families").textContent=rows.length;$("emails").textContent=rows.filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)).length;$("children").textContent=rows.reduce((n,x)=>n+x.children.length,0);$("preview").hidden=false;$("import").disabled=false;$("status").textContent="הקובץ נקרא בהצלחה. בדוק את הסיכום ולחץ לייבוא."}catch(e){$("status").textContent=e.message}};
 $("import").onclick=async()=>{if(!rows)return;$("import").disabled=true;$("status").textContent="מייבא ל-Cloudflare D1...";try{const r=await api("/api/family/admin/import",{method:"POST",body:JSON.stringify({rows:rawRows})});$("status").textContent="הייבוא הושלם.\nמשפחות שיובאו: "+r.imported+"\nרשומות שכבר יובאו ודולגו: "+r.skippedExisting+"\nכפילויות שאוחדו: "+r.duplicatesDropped+"\nרשומות ללא כתובת מייל תקינה: "+r.invalidEmails+"\nכתובות המייל התקינות עודכנו ברשימת ההרשאות."; }catch(e){$("status").textContent=e.message;$("import").disabled=false}};
 init();
-</script></body></html>
+</script><script>
+(function(){
+  var header=document.querySelector(".site-header");
+  if(!header)return;
+  var burger=header.querySelector(".site-burger");
+  var backdrop=document.querySelector(".site-menu-backdrop");
+  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
+  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
+  backdrop.addEventListener("click",close);
+  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
+</script>
+</body></html>
