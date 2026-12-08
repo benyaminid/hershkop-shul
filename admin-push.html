@@ -16,9 +16,22 @@ ul{padding:0;margin:10px 0;list-style:none}
 li{padding:6px 0;border-top:1px solid #eee;font-size:.95rem}
 .ok{color:#136f2c}.bad{color:#b00020}
 #out{margin-top:10px;font-weight:700}
+
+.site-header{position:sticky;top:0;z-index:100;background:#05070c;color:#fff;border-bottom:1px solid #263652;margin:0;padding:0}
+.site-bar{max-width:1100px;margin:auto;min-height:60px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-brand{color:#fff!important;text-decoration:none;font-size:1.35rem;font-weight:800}
+.site-burger{width:42px;height:42px;border:1px solid #34445f;border-radius:11px;background:#111a2a;color:#fff;font:inherit;font-size:1.45rem;cursor:pointer}
+.site-nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:101;max-height:calc(100dvh - 64px);overflow:auto;padding:8px 16px 16px;background:#05070c;border-top:1px solid #1e2b41;box-shadow:0 16px 30px #0008;flex-direction:column;gap:3px}
+.site-header.open .site-nav{display:flex}.site-nav a{display:block;padding:10px 12px;border-radius:9px;color:#edf2ff;text-decoration:none;font-weight:600}
+.site-nav a:hover{background:#1b2940;color:#f2c75c}.site-menu-backdrop{position:fixed;inset:60px 0 0;z-index:90;background:#0009;opacity:0;visibility:hidden}.site-menu-backdrop.show{opacity:1;visibility:visible}
+body{padding:0!important;background:radial-gradient(ellipse at 50% -20%,#1e3152 0,#0b1120 58%);color:#edf2ff}
+.c{margin:18px auto!important;background:linear-gradient(145deg,#18243a,#121b2d)!important;border:1px solid #2a3853!important;color:#edf2ff}
+h1{color:#f2c75c}
+@media(min-width:760px){.site-nav{inset-inline:auto;inset-inline-end:16px;width:min(320px,calc(100vw - 32px));border:1px solid #263652;border-radius:0 0 14px 14px}}
 </style>
 </head>
 <body>
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="./#home">הרשקופ שול</a><button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button></div><nav class="site-nav" aria-label="תפריט ראשי"><a href="./#home">דף הבית</a><a href="./#fathers">אבות ובנים</a><a href="./#shop-all">הרש-שופ</a><a href="./#bulletin">עלון שבועי</a><a href="./#links">הרש-קישורים</a><a href="./birthdays.html">ימי הולדת</a><a href="./family.html">ניהול פרטי המשפחה שלי</a><a href="./#links">כלים למנהלים</a><a href="./admin.html">ניהול האתר</a></nav></header><div class="site-menu-backdrop" aria-hidden="true"></div>
 <div class="c">
 <h1>🔔 בדיקת התראות</h1>
 <p>דף עזר למנהל. הבדיקה שולחת התראה אחת בלבד למכשיר הזה, ולא לאף מנוי אחר. יש להיות מחובר לניהול (<a href="/admin.html">admin.html</a>) באותו דפדפן.</p>
@@ -71,5 +84,5 @@ li{padding:6px 0;border-top:1px solid #eee;font-size:.95rem}
   });
 })();
 </script>
-</body>
+<script>(function(){var h=document.querySelector(".site-header"),b=h&&h.querySelector(".site-burger"),d=document.querySelector(".site-menu-backdrop");if(!h||!b||!d)return;function close(){h.classList.remove("open");d.classList.remove("show");b.setAttribute("aria-expanded","false")}b.addEventListener("click",function(){var o=!h.classList.contains("open");h.classList.toggle("open",o);d.classList.toggle("show",o);b.setAttribute("aria-expanded",o?"true":"false")});d.addEventListener("click",close);h.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close)});document.addEventListener("keydown",function(e){if(e.key==="Escape")close()})})();</script></body>
 </html>
