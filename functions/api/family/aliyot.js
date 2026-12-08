@@ -35,6 +35,7 @@ export async function onRequest({ request, env }) {
       familyName: row.family_name,
       eventType: row.event_type,
       eventDate: row.event_date,
+      hebrewDate: row.hebrew_date,
       subjectRole: row.subject_role,
       subjectPersonId: row.subject_person_id,
       subjectName: row.subject_name,
