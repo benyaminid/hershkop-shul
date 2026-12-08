@@ -13,7 +13,7 @@ export async function onRequest({request,env}){
   if(!family||Number(family.is_active)!==1)return json({error:"המשפחה אינה קיימת או שכבר הוסרה"},404);
   const actorEmail=await emailFor(request,env);
   const statements=[
-   db.prepare("INSERT INTO batches(batch_id,idempotency_key,request_hash,source_sheet,change_source,actor_type,actor_user_id,actor_email,status,has_changes,created_at_utc,completed_at_utc) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(batchId,idempotencyKey,"FAMILY_DELETE:"+familyId,"FAMILY_ADMIN_DELETE","ADMIN","ADMIN",actor.userId,null,"COMMITTED",1,now,now),
+   db.prepare("INSERT INTO batches(batch_id,idempotency_key,request_hash,source_sheet,change_source,actor_type,actor_user_id,actor_email,status,has_changes,created_at_utc,completed_at_utc) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(batchId,idempotencyKey,"FAMILY_DELETE:"+familyId,"FAMILY_ADMIN_DELETE","ADMIN","ADMIN",actor.userId,actorEmail,"COMMITTED",1,now,now),
    db.prepare("UPDATE families SET is_active=0,version=version+1,updated_at=? WHERE family_id=? AND is_active=1 AND version=?").bind(now,familyId,Number(family.version)),
    db.prepare("UPDATE persons SET is_active=0,version=version+1,updated_at=? WHERE family_id=? AND is_active=1").bind(now,familyId),
    db.prepare("UPDATE user_permissions SET is_active=0,can_manage_family=0,approval_status='REVOKED',version=version+1,updated_at=? WHERE family_id=? AND is_active=1").bind(now,familyId),
