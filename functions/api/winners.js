@@ -1,4 +1,4 @@
-const TABLE_ID = "tbl6n85XwiAZ1gXTk";
+const TABLE_ID = "tblzt0lSCWzvdKa1o";
 async function getAllowedNumbers(request, env) {
   let values = null;
   if (env.PRODUCT_IMAGES) {
