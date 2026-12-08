@@ -131,7 +131,7 @@ async function resolveActor(db, sessionId, nowUtc) {
 function applyInsertDefaults(table,payload,familyId,now) {
   const defaults = {
     families:{match_status:"NEEDS_REVIEW",is_active:1},
-    persons:{child_index:null,nickname:null,gender:"UNKNOWN",tribal_status:"UNKNOWN",publish_birthday:1,is_active:1},
+    persons:{child_index:null,nickname:null,gender:"UNKNOWN",tribal_status:"UNKNOWN",publish_birthday:0,is_active:1},
     person_birth_dates:{birth_gregorian_date:null,birth_hebrew_day:null,birth_hebrew_month:null,birth_hebrew_year:null,date_origin:"UNKNOWN",born_after_sunset:"UNKNOWN",date_status:"PARTIAL"},
     deceased_parents:{death_gregorian_date:null,death_hebrew_day:null,death_hebrew_month:null,death_hebrew_year:null,date_origin:"UNKNOWN",death_after_sunset:"UNKNOWN",date_status:"NEEDS_REVIEW"},
     parent_child_links:{is_active:1},
