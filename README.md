@@ -2258,7 +2258,7 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 
 
 ### 08.12.2026 – תיקון הרשאות מנהלי משפחה
-- אומת שמסד הנתונים מכיל 69 הרשאות פעילות ומאושרות: 68 משויכות לראשי משפחה ואחת לבת זוג. כולן סומנו `can_manage_family=1` ב-Preview וב-Production; נוספו 69 רשומות Audit בכל סביבה.
+- אומת שמסד הנתונים מכיל 69 הרשאות פעילות ומאושרות: 68 משויכות לראשי משפחה ואחת לבת זוג. כולן סומנו `can_manage_family=1` ב-Preview וב-Production; נוספו 69 רשומות Audit בכל סביבה; סך ה-Audit בכל מסד לאחר העדכון: 8,540.
 - `functions/api/family/admin/import.js`: חשבון ראש המשפחה החדש נוצר כמנהל משפחה.
 - `functions/api/family/admin/normalize-imported.js`: נרמול עתידי שומר על הרשאת ניהול קבועה ל-HEAD ול-SPOUSE ואינו מאפס אותה.
 - נוסף migration חוזר-בטוח `family-system/migrations/2026-12-08-family-head-spouse-managers.sql`.
