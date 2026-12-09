@@ -81,6 +81,11 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 .site-menu-backdrop.show{opacity:1;visibility:visible}
 html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
 
+
+.page-heading{margin:0 0 18px;padding:20px 18px;border:1px solid rgba(242,199,92,.28);border-radius:16px;background:linear-gradient(135deg,#1d3558 0%,#14243d 58%,#101a2c 100%);box-shadow:0 8px 22px #0003;position:relative;overflow:hidden}
+.page-heading:after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(#f3d58a,#c9971c)}
+.page-heading h1{margin:0 0 5px;font-size:clamp(1.35rem,4.5vw,1.8rem);line-height:1.3;color:#f2c75c}
+.page-heading p{margin:0;color:#c5d0e4;line-height:1.55}
 </style><style id="full-bleed-site-header">
 .site-header{
  width:100vw!important;
@@ -107,7 +112,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
     <a href="./admin.html">ניהול האתר</a>
   </nav>
 </header>
-<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div><h1>ייבוא נתוני המתפללים</h1><p class="muted">הייבוא מיועד למנהל בלבד. הקובץ מעובד בדפדפן ונשלחים לשרת רק שדות המשפחה הדרושים למערכת. משפחות ומיפויי מקור מיובאים כמאושרים אוטומטית; הרשאות ניהול משפחה נשארות כבויות עד להענקה פרטנית.</p>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div><section class="page-heading"><h1>ייבוא נתוני המתפללים</h1><p class="muted">הייבוא מיועד למנהל בלבד. הקובץ מעובד בדפדפן ונשלחים לשרת רק שדות המשפחה הדרושים למערכת. משפחות ומיפויי מקור מיובאים כמאושרים אוטומטית; הרשאות ניהול משפחה נשארות כבויות עד להענקה פרטנית.</p></section>
 <section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p></section>
 <section class="panel" id="app" hidden><p>בחר את קובץ Excel המקורי: <b>פרטי המתפללים - הרשקופ שול - (תגובות).xlsx</b></p><input id="file" type="file" accept=".xlsx,.xls"><div id="preview" hidden><h2>תצוגה מקדימה</h2><div class="stats"><div class="stat"><b id="rows">0</b>רשומות מקור</div><div class="stat"><b id="families">0</b>משפחות לאחר איחוד כפילויות</div><div class="stat"><b id="emails">0</b>כתובות מייל תקינות</div><div class="stat"><b id="children">0</b>ילדים</div></div><p class="muted">מספרי זהות, טלפונים, כתובות מגורים והערות חופשיות אינם מיובאים. תאריכים ללא מידע על שקיעה יסומנו לבדיקה. ימי הולדת לא יפורסמו אוטומטית.</p><button id="import" disabled>ייבא נתונים ל-Preview</button></div><div id="status" class="status" role="status"></div></section></main>
 <script>
