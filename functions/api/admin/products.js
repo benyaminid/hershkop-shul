@@ -2,36 +2,6 @@ import { json, sameOrigin, isAdmin } from "../../_lib/admin-auth.js";
 import { queueProduct, delayedProductNotify } from "../../_lib/push.js";
 import { inventoryStocks, applyInventoryBatch, removeInventoryStock } from "../../_lib/inventory.js";
 
-const TABLE_ID = "tblECRtFJ1fWAHCuI";
-async function airtable(env, path = "", options = {}) {
-  if (!env.AIRTABLE_WRITE_TOKEN || !env.AIRTABLE_BASE_ID) throw new Error("ConfigurationMissing");
-  const url = "https://api.airtable.com/v0/" + env.AIRTABLE_BASE_ID + "/" + TABLE_ID + (path ? "/" + encodeURIComponent(path) : "");
-  return fetch(url, {
-    ...options,
-    headers: {
-      Authorization: "Bearer " + env.AIRTABLE_WRITE_TOKEN,
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    }
-  });
-}
-
-async function allRecords(env) {
-  const records = [];
-  let offset = "";
-  do {
-    const url = new URL("https://api.airtable.com/v0/" + env.AIRTABLE_BASE_ID + "/" + TABLE_ID);
-    url.searchParams.set("pageSize", "100");
-    if (offset) url.searchParams.set("offset", offset);
-    const response = await fetch(url, { headers: { Authorization: "Bearer " + env.AIRTABLE_WRITE_TOKEN } });
-    if (!response.ok) throw new Error("AirtableRead" + response.status);
-    const data = await response.json();
-    records.push(...(data.records || []));
-    offset = data.offset || "";
-  } while (offset);
-  return records;
-}
-
 async function previewRecords(env) {
   const object = await env.PRODUCT_IMAGES.get("products.json");
   if (!object) return [];
@@ -98,13 +68,10 @@ export async function onRequest({ request, env, waitUntil }) {
   if (!(await isAdmin(request, env))) return json({ error: "נדרשת התחברות" }, 401);
   if (request.method === "GET") {
     try {
-      if (env.PRODUCT_IMAGES) {
-        const records = await previewRecords(env);
-        const stocks = await inventoryStocks(env, records.map(record => record.id));
-        return json({ products: records.map(record => present(record, stocks.has(String(record.id)) ? stocks.get(String(record.id)) : null)) });
-      }
-      const records = await allRecords(env);
-      return json({ products: records.map(present) });
+      if (!env.PRODUCT_IMAGES) return json({ error: "Product storage is not configured" }, 503);
+      const records = await previewRecords(env);
+      const stocks = await inventoryStocks(env, records.map(record => record.id));
+      return json({ products: records.map(record => present(record, stocks.has(String(record.id)) ? stocks.get(String(record.id)) : null)) });
     } catch (error) {
       console.error("Admin products read failed:", error?.message || "UnknownError");
       return json({ error: "לא ניתן לטעון את המוצרים" }, 502);
@@ -116,7 +83,6 @@ export async function onRequest({ request, env, waitUntil }) {
   try {
     const body = await request.json();
 
-    if (env.PRODUCT_IMAGES) {
       const records = await previewRecords(env);
       if (request.method === "DELETE") {
         const recordId = typeof body?.recordId === "string" ? body.recordId : "";
@@ -170,38 +136,7 @@ export async function onRequest({ request, env, waitUntil }) {
         if (!updatedStock.ok) return json({ error: "פרטי המוצר נשמרו אך עדכון המלאי נכשל" }, 502);
       }
       return json({ success: true, product: present(records[index], requestedStock) });
-    }
 
-    if (request.method === "DELETE") {
-      const recordId = typeof body?.recordId === "string" ? body.recordId : "";
-      if (!/^rec[A-Za-z0-9]+$/.test(recordId)) return json({ error: "מוצר לא תקין" }, 400);
-      if (body?.permanent === true) {
-        const removal = await airtable(env, recordId, { method: "DELETE" });
-        if (!removal.ok) return json({ error: "לא ניתן למחוק את המוצר" }, 502);
-        return json({ success: true, deleted: true });
-      }
-      const response = await airtable(env, recordId, { method: "PATCH", body: JSON.stringify({ fields: { Hidden: true } }) });
-      if (!response.ok) return json({ error: "לא ניתן להסתיר את המוצר" }, 502);
-      return json({ success: true });
-    }
-
-    const fields = cleanInput(body);
-    if (!fields) return json({ error: "יש לבדוק את פרטי המוצר והשדות המספריים" }, 400);
-
-    if (request.method === "POST") {
-      const response = await airtable(env, "", { method: "POST", body: JSON.stringify({ fields }) });
-      if (!response.ok) return json({ error: "לא ניתן להוסיף את המוצר" }, 502);
-      const record = await response.json();
-      if (fields.Hidden !== true && waitUntil) waitUntil(queueProduct(env, fields.Name).then(() => delayedProductNotify(env)));
-      return json({ success: true, product: present(record) }, 201);
-    }
-
-    const recordId = typeof body.recordId === "string" ? body.recordId : "";
-    if (!/^rec[A-Za-z0-9]+$/.test(recordId)) return json({ error: "מוצר לא תקין" }, 400);
-    const response = await airtable(env, recordId, { method: "PATCH", body: JSON.stringify({ fields }) });
-    if (!response.ok) return json({ error: "לא ניתן לעדכן את המוצר" }, 502);
-    const record = await response.json();
-    return json({ success: true, product: present(record) });
   } catch (error) {
     console.error("Admin products write failed:", error?.message || "UnknownError");
     return json({ error: "לא ניתן לשמור כרגע. נסה שוב" }, 502);
