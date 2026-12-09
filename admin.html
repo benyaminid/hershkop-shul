@@ -194,7 +194,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-let products=[], editing=null, pending=new Map(), pendingNew=[];
+let products=[], editing=null, editorOpen=false, pending=new Map(), pendingNew=[];
 let banners=[];
 let bulletinState=null;
 let lotteryState=null;
@@ -206,7 +206,7 @@ let activeAdminTab="products";
 function setAdminTab(tab){
  activeAdminTab=tab;
  $("productsTab").hidden=tab!=="products";
- $("editor").hidden=tab!=="products"||!editing;
+ $("editor").hidden=tab!=="products"||!editorOpen;
  $("bannerTab").hidden=tab!=="banners";
  $("bulletinTab").hidden=tab!=="bulletin";
  $("lotteryTab").hidden=tab!=="lottery";
@@ -612,8 +612,16 @@ function render(){
       ?'<img class="thumb" src="'+escapeHtml(firstImage)+'" alt="">'
       :'<div class="thumb" style="display:grid;place-items:center;font-size:1.8rem">'+escapeHtml(p.emoji||"🎁")+'</div>';
     const staged=pending.has(p.recordId)||pendingNew.some(x=>x.tempId===p.recordId);
-    return '<div class="item">'+image+'<div class="itemmain"><strong>'+escapeHtml(p.name)+'</strong><small> · '+escapeHtml(p.price)+' הרשקלים · מלאי: '+(p.stock===null?"לא מוגדר":escapeHtml(p.stock))+(p.hidden?" · מוסתר":"")+(staged?" · ממתין לשמירה":"")+'</small></div><button type="button" class="secondary" data-edit="'+escapeHtml(p.recordId)+'">עריכה</button></div>';
+    return '<div class="product-entry" data-product-entry="'+escapeHtml(p.recordId)+'"><div class="item">'+image+'<div class="itemmain"><strong>'+escapeHtml(p.name)+'</strong><small> · '+escapeHtml(p.price)+' הרשקלים · מלאי: '+(p.stock===null?"לא מוגדר":escapeHtml(p.stock))+(p.hidden?" · מוסתר":"")+(staged?" · ממתין לשמירה":"")+'</small></div><button type="button" class="secondary" data-edit="'+escapeHtml(p.recordId)+'">עריכה</button></div></div>';
   }).join("");
+  if(editorOpen){
+    if(editing){
+      const entry=Array.from(root.querySelectorAll("[data-product-entry]")).find(el=>el.dataset.productEntry===String(editing));
+      if(entry)entry.replaceChildren($("editor"));
+      else $("editorHome").appendChild($("editor"));
+    }else $("editorHome").appendChild($("editor"));
+    $("editor").hidden=false;
+  }
   updateSaveButtons();
 }
 function requestsMessage(text,error=false){message($("requestsMsg"),text,error)}
@@ -700,15 +708,16 @@ async function load(){
   catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}
 }
 function resetForm(){
-  editing=null;$("productForm").reset();$("emoji").value="🎁";
+  editing=null;editorOpen=false;$("productForm").reset();$("emoji").value="🎁";
   $("editorTitle").textContent="מוצר חדש";$("save").textContent="הוסף לרשימת השמירה";
   $("deleteProduct").hidden=true;
   message($("formMsg"),"");$("editor").hidden=true;
   $("editorHome").appendChild($("editor"));
+  render();
 }
 function edit(p){
   setAdminTab("products");
-  editing=p?p.recordId:null;
+  editing=p?p.recordId:null;editorOpen=true;
   $("editorTitle").textContent=p?"עריכת מוצר":"מוצר חדש";
   $("save").textContent="הוסף לרשימת השמירה";
   $("deleteProduct").hidden=!p;
@@ -718,7 +727,7 @@ function edit(p){
   $("imageFile").value="";$("description").value=p?.description||"";
   $("tagSale").checked=(p?.tags||[]).includes("מבצע");$("tagNew").checked=(p?.tags||[]).includes("חדש");
   $("showZero").checked=!!p?.showZero;$("hidden").checked=!!p?.hidden;
-  message($("formMsg"),"");$("editorHome").appendChild($("editor"));$("editor").hidden=false;
+  message($("formMsg"),"");render();$("editor").hidden=false;
   $("editor").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function readPayload(){
