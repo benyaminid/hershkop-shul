@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-09, 09.12.26 23:31
+עודכן לאחרונה: 2026-12-09, 09.12.26 23:34
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף ברירת מחדל לשינויים: `main` (Production), עד להודעה אחרת מבעל האתר; `preview` הוא ענף הבדיקה ואינו משתנה אלא לפי בקשה מפורשת.
 
@@ -2425,5 +2425,11 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - בהגדרות Cloudflare Pages של Production הוסרו משתני `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`, `AIRTABLE_TOKEN`, `AIRTABLE_WRITE_TOKEN` ו-`WINNERS_AIRTABLE_TOKEN`. משתני Preview נשארו ללא שינוי.
 - `functions/api/winners.js`: הוסר מזהה טבלה ישן שלא היה בשימוש. פונקציות Netlify הישנות נשארו מושבתות (HTTP 410) ואינן מכילות עוד אזכורי Airtable.
 - `index.html`: חותמת עדכון 09.12.26 23:31 וגרסת ממשק v209. `sw.js`: מטמון `hershkop-shul-v209`.
-- אימות: עדכון הגדרת Production החזיר את רשימת המשתנים ללא משתני Airtable; הגדרות Preview נשארו עם הערכים הקודמים. נדרשת פריסה נוספת כדי שגם snapshot הפריסה הפעילה ייבנה ללא משתני Airtable.
+- אימות: עדכון הגדרת Production החזיר את רשימת המשתנים ללא משתני Airtable; הגדרות Preview נשארו עם הערכים הקודמים. פריסת Production האחרונה הסתיימה בהצלחה ב-Cloudflare Pages (commit `48af06875c9869b4241cec3d5e2ce188c285a240`); snapshot הפריסה אינו כולל משתני Airtable.
 - יעד: Production בלבד (`main`).
+
+### 09.12.2026 23:34 – אימות פריסה ללא משתני Airtable (v209 → v210)
+- אומתה פריסת Production של commit `48af06875c9869b4241cec3d5e2ce188c285a240` ב-Cloudflare Pages: כל שלבי initialize, clone, build ו-deploy הסתיימו בהצלחה.
+- אומת שה-snapshot של הפריסה אינו כולל `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`, `AIRTABLE_TOKEN`, `AIRTABLE_WRITE_TOKEN` או `WINNERS_AIRTABLE_TOKEN`.
+- `index.html`: חותמת עדכון 09.12.26 23:34 וגרסת ממשק v210. `sw.js`: מטמון `hershkop-shul-v210`.
+- יעד: Production בלבד (`main`). Preview נשאר ללא שינוי.
