@@ -87,6 +87,7 @@ header{z-index:30;background:rgba(8,10,16,.82);backdrop-filter:saturate(1.4) blu
 /* תנועה עדינה לאריחי דף הבית וכיתוב הפרשה */
 #tiles .tile-visual{position:relative;display:block;overflow:hidden;transform-origin:center;animation:homeTileImageMotion 12s ease-in-out infinite alternate;will-change:transform}
 #tiles .tile-visual img{width:100%;height:auto;display:block}
+#tiles .tile-parsha{position:absolute;z-index:2;inset-inline:0;bottom:5%;height:12%;display:flex;align-items:center;justify-content:center;padding:0 8px;background:#000;color:#fff;text-align:center;font-size:clamp(1.2rem,4.4vw,1.5rem);line-height:1.15;font-weight:400;pointer-events:none}
 #tiles a:nth-of-type(2) .tile-visual{animation-delay:-3s;animation-direction:alternate-reverse}
 #tiles a:nth-of-type(3) .tile-visual{animation-delay:-6s}
 #tiles a:nth-of-type(4) .tile-visual{animation-delay:-9s;animation-direction:alternate-reverse}
@@ -491,7 +492,7 @@ function renderChips(){
   document.getElementById("chips").innerHTML=h;
 }
 function renderTagFilters(){var choices=[["all","כל המוצרים"],["new","מוצרים חדשים"],["sale","מוצרים במבצע"]];document.getElementById("tagfilters").innerHTML=choices.map(function(c){return '<button type="button" class="chip'+(tagFilter===c[0]?" on":"")+'" data-tag="'+c[0]+'">'+c[1]+'</button>'}).join("");}
-var HOME_TILE_IMAGES={"#shop-all":"/img/hersh-shop-wide.png","#fathers":"/img/avot-uvanim-wide.png","#bulletin":"/img/55bee9a3b584d3d62859d68c6830237e.jpg","#links":"/img/hersh-kishurim-wide.png"};
+var HOME_PARASHA="";var HOME_TILE_IMAGES={"#shop-all":"/img/hersh-shop-wide.png","#fathers":"/img/avot-uvanim-wide.png","#bulletin":"/img/alon-shvuei-wide.png","#links":"/img/hersh-kishurim-wide.png"};
 var page="home";
 function render(){
   
@@ -732,12 +733,15 @@ if(/תשלום|אשראי|תרומ/.test(l))return '<svg class="li" viewBox="0 0
 if(/\/forms\/|טופס|עדכון/.test(s))return a+'<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9z"/><path d="M8.5 12h7M8.5 16h5"/></svg>';
 return""}
 function pgAnim(k){var e=document.getElementById(k);if(!e||!e.animate||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;e.animate([{opacity:0,transform:"translateY(18px)"},{opacity:1,transform:"none"}],{duration:420,easing:"ease-out"})}
+function cleanParshaTitle(value){return String(value||"").normalize("NFC").replace(/\\p{M}/gu,"").replace(/^(?:\\s*פרשת\\s*)+/u,"").trim()}
+function homeParshaText(){if(HOME_PARASHA)return "פרשת "+cleanParshaTitle(HOME_PARASHA);var title=String(PAGES.bulletin&&PAGES.bulletin.t||"");var match=title.match(/פרשת\\s+(.+)$/u);return match?"פרשת "+cleanParshaTitle(match[1]):"פרשת השבוע"}
+function loadHomeParsha(){var parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),date={};parts.forEach(function(p){if(p.type!=="literal")date[p.type]=p.value});var day=Date.UTC(Number(date.year),Number(date.month)-1,Number(date.day)),weekday=new Date(day).getUTCDay(),untilShabbat=(6-weekday+7)%7,shabbat=new Date(day+untilShabbat*86400000).toISOString().slice(0,10),params=new URLSearchParams({v:"1",cfg:"json",start:shabbat,end:shabbat,s:"on",i:"on",lg:"he"});return fetch("https://www.hebcal.com/hebcal?"+params.toString(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Hebcal request failed");return r.json()}).then(function(data){var event=(data.items||[]).filter(function(item){return item.category==="parashat"})[0];if(!event||!event.title)throw new Error("Parsha not found");HOME_PARASHA=cleanParshaTitle(event.title);var label=document.getElementById("home-parsha");if(label)label.textContent=homeParshaText()}).catch(function(error){console.warn("Using saved bulletin parsha fallback:",error)})}
 function homeRender(){
 HOME.tiles.forEach(function(tile){if(HOME_TILE_IMAGES[tile.h])tile.img=HOME_TILE_IMAGES[tile.h]});
 document.getElementById("hero").innerHTML=HOME.hero?'<img src="'+A(HOME.hero)+'" alt="הרשקופ שול">':'<h1>הרשקופ שול</h1>';
 document.getElementById("tiles").innerHTML=HOME.tiles.map(function(x){
-var imageUrl=HOME_TILE_IMAGES[x.h]||"";
- return '<a class="tile" href="'+x.h+'"><div class="tile-visual"><img src="'+imageUrl+'" alt="'+esc(x.t)+'"><span class="tile-fx" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i></span></div></a><hr>'
+var isBulletin=x.h==="#bulletin",imageUrl=HOME_TILE_IMAGES[x.h]||"";
+ return '<a class="tile" href="'+x.h+'"><div class="tile-visual"><img src="'+imageUrl+'" alt="'+esc(x.t)+'">'+(isBulletin?'<span class="tile-parsha" id="home-parsha" aria-live="polite">'+esc(homeParshaText())+'</span>':'')+'<span class="tile-fx" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i><i class="s6"></i></span></div></a><hr>'
 }).join("");
 document.getElementById("newsbtn").textContent=HOME.btn;
 if(cloud)document.getElementById("tiles").insertAdjacentHTML("beforeend",'<button class="btn alt" data-edit="home">✏ עריכת עמוד הבית</button>')
@@ -781,7 +785,7 @@ if(t.id==="wa"){
 if(t.id==="savep"){amsg("שומר…");cloud.publish({"site.json":JSON.stringify({products:PRODUCTS,pages:PAGES,home:HOME,bull:BULL,winners:WIN,bv:1,bw:BW,pv:3,ad:ADV})}).then(function(){amsg("נשמר ✓");snap();dirty();render()},function(er){var c=er&&er.code;amsg(c==="not_writer"?"אין הרשאת עריכה.":c==="capability_disabled"?"השמירה לא זמינה בתצוגה הזו. פתחו את הדף מהחשבון שלכם.":"השמירה נכשלה, נסו שוב.")})}});
 function init(){
 /* Render immediately; remote APIs must not block the homepage first paint. */
-snap();route();
+snap();route();loadHomeParsha();
 fetch("/api/site-content",{cache:"no-store"}).then(function(r){return r.ok?r.json():Promise.reject(new Error("site content unavailable"))}).then(function(x){return x&&x.site?x.site:fetch("site.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():EMB})}).catch(function(){return fetch("site.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():EMB}).catch(function(){return EMB})}).then(function(d){if(d){if(Array.isArray(d.products)){PRODUCTS=d.products}if(d.pages){PAGES=d.pages;if(PAGES.bulletin&&PAGES.bulletin.t==="עלון שבועי")PAGES.bulletin.t="עלון שבועי – פרשת חיי שרה"}if(d.bw===BW&&Array.isArray(d.bull))BULL=d.bull;else if(PAGES.bulletin)PAGES.bulletin.t=BT;if(d.winners&&Array.isArray(d.winners.nums))WIN={wk:d.winners.wk||"",nums:d.winners.nums,history:Array.isArray(d.winners.history)?d.winners.history:[]};if(d.home){if(d.home.v!==2){d.home.v=2;d.home.hero=HOME.hero}HOME=d.home}}}).catch(function(){}).then(function(){PAGES.links=PAGES.links||{t:"הרש-קישורים",l:"",b:""};PAGES.links.b=String(PAGES.links.b||"").split("\n").filter(function(line){return line.indexOf("טופס עדכון פרטי חברי קהילה")<0&&line.indexOf("docs.google.com/forms/d/e/1FAIpQLSfflPfuiECzAHP0w1CCSNG9rzC067hSsiKjdoUGLhT6F-AU_A/viewform")<0}).join("\n").replace(/\n{3,}/g,"\n\n").trim();if(location.hostname==="preview.hershkop-shul.pages.dev"){var oldFamilyLink="ניהול ימי הולדת ואזכרות | https://preview.hershkop-shul.pages.dev/admin.html#family";PAGES.links.b=String(PAGES.links.b||"").split(oldFamilyLink).join("").trim();var familyLink="ימי הולדת בקהילה | https://preview.hershkop-shul.pages.dev/birthdays.html";PAGES.links.b=String(PAGES.links.b||"").split(familyLink).join("").trim();}return fetch("/api/lottery",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Lottery API unavailable");return r.json()}).then(function(d){var w=d&&d.lottery;if(w&&Array.isArray(w.nums)&&w.nums.length===5)WIN={wk:w.wk||"",nums:w.nums,history:Array.isArray(w.history)?w.history:[]}}).catch(function(){})}).then(function(){return fetch("/api/bulletin",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Bulletin API unavailable");return r.json()}).then(function(d){var b=d&&d.bulletin;if(b&&(b.pdfUrl||(Array.isArray(b.pages)&&b.pages.length))){BULL=b.pdfUrl?[{id:b.pdfUrl,pdf:true}]:b.pages.map(function(url){return{id:url}});if(PAGES.bulletin)PAGES.bulletin.t="עלון שבועי – פרשת "+String(b.parsha||"").trim()}}).catch(function(){})}).then(function(){return fetch("/api/products").then(function(r){if(!r.ok)throw new Error("Airtable products request failed");return r.json()}).then(function(p){if(Array.isArray(p))PRODUCTS=p}).catch(function(err){console.warn("Using bundled product fallback:",err)})}).then(function(){snap();route()});
 if(window.claude&&claude.use){claude.use("user").then(function(u){if(!(u&&u.canEdit&&u.canEdit()))return;return Promise.all([claude.use("artifact"),claude.use("assets")]).then(function(a){cloud=a[0];asset=a[1];if(cloud){document.getElementById("adm").hidden=false;route()}})}).catch(function(){})}}
 init();
