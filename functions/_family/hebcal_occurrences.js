@@ -78,9 +78,7 @@ export async function fetchHebrewOccurrences(events,{fetchImpl=fetch,years=2}={}
   if(!Array.isArray(events)) throw new TypeError("events must be an array");
   if(!Number.isInteger(years)||years<1||years>5) throw new RangeError("years must be between 1 and 5");
   if(typeof fetchImpl!=="function") throw new TypeError("fetchImpl must be a function");
-  const ready=[];
-  const review=[];
-  const seen=new Set();
+  const ready=[],review=[],seen=new Set(),occurrences=[],returned=new Set();
   for(const event of events) {
     if(!event || typeof event!=="object") throw new TypeError("Each event must be an object");
     if(typeof event.eventId!=="string"||!event.eventId.trim()) throw new TypeError("eventId is required");
@@ -91,33 +89,25 @@ export async function fetchHebrewOccurrences(events,{fetchImpl=fetch,years=2}={}
     if(reason) review.push({eventId:event.eventId,status:"NEEDS_REVIEW",reason});
     else ready.push(event);
   }
-  const occurrences=[];
-  for(let offset=0;offset<ready.length;offset+=CHUNK_SIZE) {
-    const chunk=ready.slice(offset,offset+CHUNK_SIZE);
-    const {body,byToken}=makeRequestChunk(chunk,years);
-    const response=await fetchImpl(API_URL,{
-      method:"POST",
-      headers:{"content-type":"application/x-www-form-urlencoded"},
-      body
-    });
-    if(!response.ok) {
-      const error=new Error("Hebcal API request failed with HTTP "+response.status);
-      error.status=response.status;
-      throw error;
-    }
+  async function requestEvents(batch,requestYears) {
+    const {body,byToken}=makeRequestChunk(batch,requestYears);
+    const response=await fetchImpl(API_URL,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body});
+    if(!response.ok) {const error=new Error("Hebcal API request failed with HTTP "+response.status);error.status=response.status;throw error}
     const payload=await response.json();
     if(!payload || !Array.isArray(payload.items)) throw new Error("Hebcal API returned an invalid response");
     for(const item of payload.items) {
       const event=byToken.get(item.name);
       if(!event || !validDate(item.date)) continue;
-      occurrences.push({
-        eventId:event.eventId,
-        type:event.type,
-        occurrenceDate:item.date,
-        hebrewDate:item.hdate || null,
-        anniversary:Number.isInteger(item.anniversary)?item.anniversary:null
-      });
+      returned.add(event.eventId);
+      occurrences.push({eventId:event.eventId,type:event.type,occurrenceDate:item.date,hebrewDate:item.hdate||null,anniversary:Number.isInteger(item.anniversary)?item.anniversary:null});
     }
+  }
+  for(let offset=0;offset<ready.length;offset+=CHUNK_SIZE) await requestEvents(ready.slice(offset,offset+CHUNK_SIZE),years);
+  // Hebcal can omit individual entries from a multi-person response. Retry missing
+  // entries one at a time with a wider range before declaring them unresolved.
+  for(const event of ready.filter(x=>!returned.has(x.eventId))) {
+    await requestEvents([event],Math.min(years+1,5));
+    if(!returned.has(event.eventId)) review.push({eventId:event.eventId,status:"NEEDS_REVIEW",reason:"NO_OCCURRENCE_RETURNED"});
   }
   occurrences.sort((a,b)=>a.occurrenceDate.localeCompare(b.occurrenceDate)||a.eventId.localeCompare(b.eventId));
   return {occurrences,review};
