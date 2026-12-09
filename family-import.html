@@ -90,11 +90,10 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
  max-width:none!important;
  margin-inline:calc(50% - 50vw)!important;
 }
+main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.35px;white-space:nowrap;margin:0 0 12px}main>h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 </style>
 </head>
 <body>
-<h1>ייבוא נתוני המתפללים</h1>
-<h1>ייבוא נתוני המתפללים</h1>
 <header class="site-header">
   <div class="site-bar">
     <a class="site-brand" href="./#home">הרשקופ שול</a>
@@ -112,7 +111,8 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
     <a href="./admin.html">ניהול האתר</a>
   </nav>
 </header>
-<div class="site-menu-backdrop" aria-hidden="true"></div><main><section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p></section>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main>
+<h1>ייבוא נתוני המתפללים</h1><section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p></section>
 <section class="panel" id="app" hidden><p>בחר את קובץ Excel המקורי: <b>פרטי המתפללים - הרשקופ שול - (תגובות).xlsx</b></p><input id="file" type="file" accept=".xlsx,.xls"><div id="preview" hidden><h2>תצוגה מקדימה</h2><div class="stats"><div class="stat"><b id="rows">0</b>רשומות מקור</div><div class="stat"><b id="families">0</b>משפחות לאחר איחוד כפילויות</div><div class="stat"><b id="emails">0</b>כתובות מייל תקינות</div><div class="stat"><b id="children">0</b>ילדים</div></div><p class="muted">מספרי זהות, טלפונים, כתובות מגורים והערות חופשיות אינם מיובאים. תאריכים ללא מידע על שקיעה יסומנו לבדיקה. ימי הולדת לא יפורסמו אוטומטית.</p><button id="import" disabled>ייבא נתונים ל-Preview</button></div><div id="status" class="status" role="status"></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
