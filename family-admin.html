@@ -85,10 +85,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
 
 
-.page-heading{margin:0 0 18px;padding:20px 18px;border:1px solid rgba(242,199,92,.28);border-radius:16px;background:linear-gradient(135deg,#1d3558 0%,#14243d 58%,#101a2c 100%);box-shadow:0 8px 22px #0003;position:relative;overflow:hidden}
-.page-heading:after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(#f3d58a,#c9971c)}
-.page-heading h1{margin:0 0 5px;font-size:clamp(1.35rem,4.5vw,1.8rem);line-height:1.3;color:#f2c75c}
-.page-heading p{margin:0;color:#c5d0e4;line-height:1.55}
+h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 </style><style id="full-bleed-site-header">
 .site-header{
  width:100vw!important;
@@ -98,6 +95,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 </style>
 </head>
 <body>
+<h1>ניהול משפחות והרשאות</h1>
 <header class="site-header">
   <div class="site-bar">
     <a class="site-brand" href="./#home">הרשקופ שול</a>
@@ -115,8 +113,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
     <a href="./admin.html">ניהול האתר</a>
   </nav>
 </header>
-<div class="site-menu-backdrop" aria-hidden="true"></div><main><div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div><section class="page-heading"><h1>ניהול משפחות והרשאות</h1><p class="muted">לכל בן משפחה אפשר להזין כתובת Google ולהעניק גישה להתחברות ולניהול עמוד המשפחה. הסימון מעניק הרשאת עריכה מלאה לפרטי המשפחה.</p></section>
-<section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p></section><section id="app" hidden><section class="panel"><h3>הוספת משפחה חדשה</h3><p class="muted">הזן את שם ראש בית האב, שם המשפחה וכתובת האימייל שלו. המשפחה תיווצר כמאושרת וראש בית האב יקבל הרשאת התחברות וניהול.</p><form id="create-family-form"><div class="new-family-grid"><label>שם פרטי<input name="firstName" required maxlength="100" autocomplete="given-name"></label><label>שם משפחה<input name="lastName" required maxlength="100" autocomplete="family-name"></label><label>כתובת אימייל לראש בית האב<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label></div><button type="submit">יצירת משפחה והפעלת הרשאה</button><div id="create-family-status" class="status" role="status"></div></form></section><section class="panel"><div id="status" class="muted">טוען...</div><div id="families"></div></section></section></main>
+<div class="site-menu-backdrop" aria-hidden="true"></div><main><section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p></section><section id="app" hidden><section class="panel"><h3>הוספת משפחה חדשה</h3><p class="muted">הזן את שם ראש בית האב, שם המשפחה וכתובת האימייל שלו. המשפחה תיווצר כמאושרת וראש בית האב יקבל הרשאת התחברות וניהול.</p><form id="create-family-form"><div class="new-family-grid"><label>שם פרטי<input name="firstName" required maxlength="100" autocomplete="given-name"></label><label>שם משפחה<input name="lastName" required maxlength="100" autocomplete="family-name"></label><label>כתובת אימייל לראש בית האב<input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label></div><button type="submit">יצירת משפחה והפעלת הרשאה</button><div id="create-family-status" class="status" role="status"></div></form></section><section class="panel"><div id="status" class="muted">טוען...</div><div id="families"></div></section></section></main>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(url,opt={}){const r=await fetch(url,{...opt,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(opt.headers||{})}}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}
