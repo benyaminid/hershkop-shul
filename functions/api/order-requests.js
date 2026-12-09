@@ -1,7 +1,6 @@
 import { json, sameOrigin, isAdmin } from "../_lib/admin-auth.js";
 
 const PREFIX="product-requests/";
-const TABLE_ID="tblqCaAc3G8p2XjXO";
 function validId(id){return typeof id==="string"&&/^[A-Za-z0-9_-]{8,80}$/.test(id)}
 async function readProducts(env){
  const object=await env.PRODUCT_IMAGES.get("products.json");
