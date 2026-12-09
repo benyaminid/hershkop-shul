@@ -86,7 +86,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <div id="loginMsg" class="notice" hidden></div>
 </section>
 <section id="app" hidden>
-<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="requests">📦 בקשות מוצרים</button><button type="button" class="admin-tab" data-admin-tab="familyImport">📥 ייבוא נתוני המתפללים</button><button type="button" class="admin-tab" data-admin-tab="familyAdmin">👨‍👩‍👧 אישור משפחות והרשאות</button><button type="button" class="admin-tab" data-admin-tab="audit">🕘 היסטוריית השינויים</button></nav>
+<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="requests">📦 בקשות מוצרים</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button></nav>
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול האתר</h1><p class="muted">ניהול מוצרים, תמונות ומודעות Popup במקום אחד.</p></div><div class="actions"><button type="button" id="saveAll" hidden>שמירת כל השינויים</button><button id="add">＋ מוצר חדש</button></div></div>
@@ -161,9 +161,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
   <p class="muted" style="margin-top:14px">הקטלוג יוצא כקובץ PDF רגיל: כל עמוד הוא A4 לאורך, בסדר קריאה רגיל, ללא הטלת חוברת או חלוקה לשני עמודים על דף. אפשר לבחור "שמירה כ-PDF".</p>
 </div>
 </section>
-<section id="familyImportTab" class="admin-tab-panel" hidden><iframe title="ייבוא נתוני המתפללים" src="./family-import.html" loading="lazy" style="display:block;width:100%;height:78vh;min-height:620px;border:1px solid #2a3b57;border-radius:16px;background:#0b1120"></iframe></section>
-<section id="familyAdminTab" class="admin-tab-panel" hidden><iframe title="אישור משפחות והרשאות" src="./family-admin.html" loading="lazy" style="display:block;width:100%;height:78vh;min-height:620px;border:1px solid #2a3b57;border-radius:16px;background:#0b1120"></iframe></section>
-<section id="auditTab" class="admin-tab-panel" hidden><iframe title="היסטוריית השינויים" src="./audit.html" loading="lazy" style="display:block;width:100%;height:78vh;min-height:620px;border:1px solid #2a3b57;border-radius:16px;background:#0b1120"></iframe></section>
+<section id="managersTab" class="admin-tab-panel" hidden><iframe title="רשימת מנהלים" src="./managers.html?embed=1" loading="lazy" style="display:block;width:100%;height:78vh;min-height:500px;border:1px solid #2a3b57;border-radius:16px;background:#0b1120"></iframe></section>
 <section id="editor" class="panel" hidden>
 <h2 id="editorTitle">מוצר חדש</h2>
 <form id="productForm">
@@ -211,9 +209,7 @@ function setAdminTab(tab){
  $("catalogueTab").hidden=tab!=="catalogue";
  $("requestsTab").hidden=tab!=="requests";
  $("rulesTab").hidden=tab!=="rules";
- $("familyImportTab").hidden=tab!=="familyImport";
- $("familyAdminTab").hidden=tab!=="familyAdmin";
- $("auditTab").hidden=tab!=="audit";
+ $("managersTab").hidden=tab!=="managers";
 
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
@@ -622,12 +618,15 @@ function renderRequests(rows){
  if(!rows.length){root.innerHTML='<div class="empty">אין בקשות מוצרים כרגע.</div>';return}
  root.innerHTML=rows.map(r=>{
   const date=r.createdAt?new Date(r.createdAt).toLocaleString("he-IL"):"";
+  const nameParts=String(r.customerName||"ללא שם").trim().split(/\s+/).filter(Boolean);
+  const shortName=nameParts.length>1?nameParts[0]+" "+nameParts[nameParts.length-1]:(nameParts[0]||"ללא שם");
   const items=(r.items||[]).map((it,i)=>{
-   const done=it.status==="approved";
-   const busy=it.status==="processing";
-   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)"><div><strong>'+escapeHtml(it.name)+'</strong><div class="muted" style="margin:0">'+escapeHtml(it.qty)+' יח׳ · '+escapeHtml(it.price)+' הרשקלים ליחידה'+(done?' · אושר, מלאי: '+escapeHtml(it.stockBefore)+' ← '+escapeHtml(it.stockAfter):'')+'</div></div>'+(done?'<span style="color:#8bd5a5;font-weight:700">טופל ✓</span>':'<button type="button" data-request-approve="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>'+(busy?'בטיפול...':'אישור והפחתה מהמלאי')+'</button>')+'</div>';
+   const done=it.status==="approved",cancelled=it.status==="cancelled",busy=it.status==="processing";
+   const details=escapeHtml(it.qty)+' יח׳ · '+escapeHtml(it.price)+' הרשקלים ליחידה'+(done?' · אושר, מלאי: '+escapeHtml(it.stockBefore)+' ← '+escapeHtml(it.stockAfter):'');
+   const status=done?'<span style="color:#8bd5a5;font-weight:700">אושר ✓</span>':cancelled?'<span class="muted">בוטל</span>':'<div class="actions" style="margin:0"><button type="button" data-request-approve="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>'+(busy?'בטיפול...':'אישור והפחתה מהמלאי')+'</button><button type="button" class="secondary" data-request-cancel="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>ביטול</button></div>';
+   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><div><strong>'+escapeHtml(it.name)+'</strong><div class="muted" style="margin:0">'+details+'</div></div>'+status+'</div>';
   }).join("");
-  return '<article class="panel" style="margin:12px 0"><div class="topline"><div><strong>'+(escapeHtml(r.customerName||"ללא שם"))+'</strong><div class="muted" style="margin:0">'+escapeHtml(date)+' · '+escapeHtml(r.id)+'</div></div><strong>'+escapeHtml(r.total)+' הרשקלים</strong></div>'+(r.notes?'<p class="muted" style="margin:8px 0">הערות: '+escapeHtml(r.notes)+'</p>':'')+items+'</article>';
+  return '<article class="panel" style="margin:8px 0;padding:12px 14px"><div class="topline"><div><strong>'+escapeHtml(shortName)+'</strong><div class="muted" style="margin:0;font-size:.82rem">'+escapeHtml(date)+'</div></div><strong>'+escapeHtml(r.total)+' הרשקלים</strong></div>'+(r.notes?'<p class="muted" style="margin:6px 0">הערות: '+escapeHtml(r.notes)+'</p>':'')+items+'</article>';
  }).join("");
 }
 async function loadRequests(){
@@ -645,9 +644,17 @@ async function approveRequest(id,index,button){
 }
 $("requestsRefresh").addEventListener("click",loadRequests);
 $("requestsList").addEventListener("click",e=>{
- const b=e.target.closest("button[data-request-approve]");if(!b)return;
- approveRequest(b.dataset.requestApprove,Number(b.dataset.requestIndex),b);
+ const approve=e.target.closest("button[data-request-approve]");
+ if(approve){approveRequest(approve.dataset.requestApprove,Number(approve.dataset.requestIndex),approve);return}
+ const cancel=e.target.closest("button[data-request-cancel]");
+ if(cancel)cancelRequest(cancel.dataset.requestCancel,Number(cancel.dataset.requestIndex),cancel);
 });
+async function cancelRequest(id,index,button){
+ if(!confirm("לבטל את פריט הבקשה? לא יבוצע שינוי במלאי."))return;
+ button.disabled=true;button.textContent="מבטל...";
+ try{await api("/api/order-requests",{method:"PATCH",body:JSON.stringify({id,index,action:"cancel"})});requestsMessage("הבקשה בוטלה. המלאי לא שונה.");await loadRequests()}
+ catch(e){requestsMessage("ביטול הבקשה נכשל: "+e.message,true);button.disabled=false;button.textContent="ביטול"}
+}
 async function load(){
   message($("listMsg"),"טוען מוצרים...");
   try{const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();await loadRequests();}
