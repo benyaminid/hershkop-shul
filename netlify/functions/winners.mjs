@@ -8,7 +8,7 @@ const json = (body, status = 410) => new Response(JSON.stringify(body), {
   }
 });
 
-// Netlify is a retired deployment. Airtable-backed legacy API is intentionally disabled.
+// Netlify is a retired deployment. This legacy API is intentionally disabled.
 export default async (request) => {
   return json({ error: "This legacy endpoint is disabled. Use the Cloudflare Pages site." }, 410);
 };
