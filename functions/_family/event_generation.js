@@ -115,14 +115,18 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
   }
   const standardInput=standard.map(e=>({eventId:e.eventId,type:e.type,dateOrigin:e.dateOrigin,dateStatus:e.dateStatus,gregorianDate:e.gregorianDate,afterSunset:e.afterSunset,hebrewDay:e.hebrewDay,hebrewMonth:e.hebrewMonth,hebrewYear:e.hebrewYear}));
   if(standardInput.length){
-   const result=await fetchHebrewOccurrences(standardInput,{years:2,fetchImpl});
+   const result=await fetchHebrewOccurrences(standardInput,{years:5,fetchImpl});
+   const reviewedEventIds=new Set(result.review.map(r=>r.eventId)),futureEventIds=new Set();
    for(const r of result.review){const e=eventMap.get(r.eventId);if(e)addReview(e,r.reason,sourceDateLabel(e))}
    for(const occ of result.occurrences){
-    const e=eventMap.get(occ.eventId);if(!e||occ.occurrenceDate<today)continue;
+    const e=eventMap.get(occ.eventId);if(!e)continue;
+    if(occ.occurrenceDate<today)continue;
+    futureEventIds.add(e.eventId);
     if(e.dateOrigin==="FROM_GREGORIAN"&&isAdarText(occ.hebrewDate)){addReview(e,e.type==="YAHRZEIT"?"GREGORIAN_ADAR_YAHRZEIT_NEEDS_HEBREW_REVIEW":"GREGORIAN_ADAR_BIRTHDAY_NEEDS_HEBREW_REVIEW",sourceDateLabel(e));continue}
     const targetYear=hebrewYearFromText(occ.hebrewDate),age=Number.isInteger(occ.anniversary)?occ.anniversary:(Number.isInteger(targetYear)&&Number.isInteger(e.hebrewYear)?targetYear-e.hebrewYear:null);
     occurrences.push(occurrenceRow(e,{occurrenceDate:occ.occurrenceDate,hebrewDate:occ.hebrewDate},generatedAt,{age}));
    }
+   for(const e of standard)if(!futureEventIds.has(e.eventId)&&!reviewedEventIds.has(e.eventId))addReview(e,"NO_FUTURE_OCCURRENCE_RETURNED",sourceDateLabel(e));
   }
   if(adarBirthdays.length){
    for(const e of adarBirthdays){
