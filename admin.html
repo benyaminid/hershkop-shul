@@ -542,20 +542,7 @@ async function printCatalogue(){
   const pages=[];
   const w=window.open("","_blank");
   if(!w){catalogueMessage("הדפדפן חסם חלון חדש. אפשר לאפשר חלונות קופצים לאתר ולנסות שוב.",true);return}
-  w.document.write('<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>טוען קטלוג...</title><body style="font-family:Arial;padding:30px;text-align:center">טוען את הנהלים ומכין את הקטלוג להדפסה...<script>
-(function(){
-  var header=document.querySelector(".site-header");
-  if(!header)return;
-  var burger=header.querySelector(".site-burger");
-  var backdrop=document.querySelector(".site-menu-backdrop");
-  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
-  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
-  backdrop.addEventListener("click",close);
-  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
-  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
-})();
-</script>
-</body></html>');
+  w.document.write('<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>טוען קטלוג...</title><body style="font-family:Arial;padding:30px;text-align:center">טוען את הנהלים ומכין את הקטלוג להדפסה...</body></html>');
   let rulesSite=null;
   try{const response=await fetch("/api/site-content",{credentials:"same-origin",cache:"no-store"});if(response.ok){const data=await response.json();rulesSite=data&&data.site||null}}catch(error){}
   if(!rulesSite){try{const response=await fetch("site.json",{cache:"no-store"});if(response.ok)rulesSite=await response.json()}catch(error){}}
