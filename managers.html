@@ -6,6 +6,21 @@
 h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.35px;white-space:nowrap;margin:0 0 12px}main>h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
+
+/* Shared navigation shell */
+.site-header{position:sticky!important;top:env(safe-area-inset-top,0px)!important;inset-inline:0!important;display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;z-index:30!important;background:rgba(8,10,16,.92)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
+.site-bar{width:100%;max-width:1000px!important;min-height:0!important;margin:0 auto!important;padding:12px 18px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;direction:rtl}
+.site-brand{font-size:1.4rem!important;font-weight:800!important;letter-spacing:.3px!important;background:linear-gradient(90deg,#f3d58a,#c9971c)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;text-decoration:none!important}
+.site-burger{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:12px!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font-family:inherit!important;font-size:1.4rem!important;line-height:1!important;cursor:pointer}
+.site-nav{display:none;position:absolute!important;top:100%!important;left:0!important;right:0!important;inset-inline:0!important;width:100%!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;padding:8px 16px 16px!important;background:#05070c!important;border:0!important;border-radius:0 0 18px 18px!important;box-shadow:0 16px 30px rgba(0,0,0,.4)!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important}
+.site-header.open .site-nav{display:flex!important}
+.site-nav a{display:block;padding:10px 12px!important;border-radius:12px!important;color:#fff!important;text-align:start;text-decoration:none!important;font-weight:600!important}
+.site-nav a:hover,.site-nav a:focus{background:#222!important;color:#fff!important}
+.site-menu-backdrop{position:fixed;inset:0!important;z-index:20!important;background:rgba(0,0,0,.58)!important;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+.site-menu-backdrop.show{opacity:1;visibility:visible}
+html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
+body{padding-top:0!important}
+@media(max-width:759px){.site-bar{padding:12px 18px!important}}
 </style></head><body>
 <header class="site-header">
   <div class="site-bar">
@@ -30,4 +45,6 @@ main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.3
 const statusEl=document.getElementById("status"),list=document.getElementById("list"),refresh=document.getElementById("refresh");
 async function load(){statusEl.textContent="טוען רשימת מנהלים...";list.replaceChildren();refresh.hidden=true;try{const r=await fetch("/api/family/admin/managers",{credentials:"same-origin",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"אין הרשאה לצפות ברשימה");const emails=Array.isArray(d.managers)?d.managers:[];statusEl.textContent=emails.length?"נמצאו "+emails.length+" מנהלים פעילים.":"לא נמצאו מנהלים פעילים.";emails.forEach(email=>{const row=document.createElement("div");row.className="email";row.textContent=email;list.appendChild(row)});refresh.hidden=false}catch(e){statusEl.textContent=e.message;refresh.hidden=false}}
 refresh.addEventListener("click",load);load();
+</script><script>
+(function(){var header=document.querySelector(".site-header");if(!header)return;var burger=header.querySelector(".site-burger");var backdrop=document.querySelector(".site-menu-backdrop");function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});backdrop.addEventListener("click",close);header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});document.addEventListener("keydown",function(e){if(e.key==="Escape")close()})})();
 </script></body></html>
