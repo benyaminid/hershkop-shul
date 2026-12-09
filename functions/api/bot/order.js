@@ -1,6 +1,5 @@
 import { json } from "../../_lib/admin-auth.js";
 
-const TABLE_ID = "tblqCaAc3G8p2XjXO";
 const MAX_BODY = 12000;
 
 function equalSecret(a,b){
