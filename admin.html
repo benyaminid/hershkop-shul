@@ -21,7 +21,7 @@ button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradie
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .item{display:flex;gap:12px;align-items:center;border:1px solid #344765;border-radius:14px;padding:12px;margin:9px 0;background:linear-gradient(120deg,#1b2a42,#172338);box-shadow:0 3px 12px #0002;cursor:pointer}.item:hover{border-color:#688bbd;background:#20314b}
 .thumb{width:76px;height:76px;border-radius:11px;object-fit:cover;background:#0b1424;border:1px solid #3b4d68;flex:none}.itemmain{min-width:0;flex:1}.itemmain strong{display:block;overflow-wrap:anywhere;color:#f2f5fc}.itemmain small{color:#a8b6cd}
-#editor[hidden],#login[hidden],#app[hidden],.admin-tab-panel[hidden],#deleteProduct[hidden]{display:none}.notice{padding:10px 12px;border-radius:10px;background:#1b3555;color:#d9e9ff;margin:10px 0;border:1px solid #34577e}.error{background:#48252c;color:#ffdce0;border-color:#86434d}.empty{text-align:center;color:var(--muted);padding:24px;border:1px dashed #3b4c68;border-radius:14px;margin-top:12px}
+#editor[hidden],#login[hidden],#app[hidden],.admin-tab-panel[hidden],#deleteProduct[hidden]{display:none}.manager-email{direction:ltr;text-align:left;unicode-bidi:isolate;padding:12px;margin:8px 0;background:#0d1728;border:1px solid #344765;border-radius:10px;font-weight:700;overflow-wrap:anywhere}\n.notice{padding:10px 12px;border-radius:10px;background:#1b3555;color:#d9e9ff;margin:10px 0;border:1px solid #34577e}.error{background:#48252c;color:#ffdce0;border-color:#86434d}.empty{text-align:center;color:var(--muted);padding:24px;border:1px dashed #3b4c68;border-radius:14px;margin-top:12px}
 .admin-tabs{display:flex;flex-wrap:nowrap;gap:9px;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#526b91 #0d1728;touch-action:pan-x pan-y;margin:0 0 14px;padding:6px;background:#0d1728;border:1px solid #2a3b57;border-radius:15px;position:sticky;top:66px;z-index:2}.admin-tab{flex:0 0 auto;white-space:nowrap;background:transparent;border:1px solid transparent;color:#aebbd0;padding:12px 14px}.admin-tab.active{background:linear-gradient(135deg,#b8892e,#f0cf72);border-color:#f5d98c;color:#171d2a;box-shadow:0 4px 14px #d3a94335}
 #bannerManager{margin:0;padding:18px;background:linear-gradient(145deg,#18263e,#121b2d);border:1px solid #354b6b;border-radius:18px}#bannerList{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px;margin-top:18px}#bannerList .item{display:grid;grid-template-columns:88px 1fr;grid-template-rows:auto auto;align-items:start;gap:8px;margin:0;padding:12px;min-width:0}#bannerList .thumb{width:88px;height:104px;grid-row:span 2;object-fit:contain}#bulletinProgress{width:100%;height:12px;accent-color:#e6bd58}#bannerList .item>button{grid-column:2;justify-self:start}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin:14px auto}.panel{padding:14px}.item{align-items:flex-start}.thumb{width:64px;height:64px}.admin-tabs{top:58px}.admin-tab{padding:10px 6px;font-size:.92rem}#bannerList{grid-template-columns:1fr}#bannerList .item{grid-template-columns:74px 1fr}#bannerList .thumb{width:74px;height:92px}}
@@ -161,7 +161,10 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
   <p class="muted" style="margin-top:14px">הקטלוג יוצא כקובץ PDF רגיל: כל עמוד הוא A4 לאורך, בסדר קריאה רגיל, ללא הטלת חוברת או חלוקה לשני עמודים על דף. אפשר לבחור "שמירה כ-PDF".</p>
 </div>
 </section>
-<section id="managersTab" class="admin-tab-panel" hidden><iframe title="רשימת מנהלים" src="./managers.html?embed=1" loading="lazy" style="display:block;width:100%;height:78vh;min-height:500px;border:1px solid #2a3b57;border-radius:16px;background:#0b1120"></iframe></section>
+<section id="managersTab" class="admin-tab-panel" hidden><div class="panel">
+ <div class="topline"><div><h2>מנהלי מערכת</h2><p class="muted">כתובות הדוא"ל של מנהלי האתר הפעילים.</p></div><button type="button" class="secondary" id="managersRefresh">↻ רענון</button></div>
+ <div id="managersMsg" class="notice" hidden></div><div id="managersList"></div>
+</div></section>
 <section id="editor" class="panel" hidden>
 <h2 id="editorTitle">מוצר חדש</h2>
 <form id="productForm">
@@ -216,7 +219,7 @@ function setAdminTab(tab){
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="requests")loadRequests()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="requests")loadRequests();if(b.dataset.adminTab==="managers")loadManagers()}));
 const bannerDateInput=$("bannerDate");
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
@@ -616,17 +619,33 @@ function requestsMessage(text,error=false){message($("requestsMsg"),text,error)}
 function renderRequests(rows){
  const root=$("requestsList");
  if(!rows.length){root.innerHTML='<div class="empty">אין בקשות מוצרים כרגע.</div>';return}
- root.innerHTML=rows.map(r=>{
-  const date=r.createdAt?new Date(r.createdAt).toLocaleString("he-IL"):"";
-  const nameParts=String(r.customerName||"ללא שם").trim().split(/\s+/).filter(Boolean);
-  const shortName=nameParts.length>1?nameParts[0]+" "+nameParts[nameParts.length-1]:(nameParts[0]||"ללא שם");
-  const items=(r.items||[]).map((it,i)=>{
-   const done=it.status==="approved",cancelled=it.status==="cancelled",busy=it.status==="processing";
-   const details=escapeHtml(it.qty)+' יח׳ · '+escapeHtml(it.price)+' הרשקלים ליחידה'+(done?' · אושר, מלאי: '+escapeHtml(it.stockBefore)+' ← '+escapeHtml(it.stockAfter):'');
-   const status=done?'<span style="color:#8bd5a5;font-weight:700">אושר ✓</span>':cancelled?'<span class="muted">בוטל</span>':'<div class="actions" style="margin:0"><button type="button" data-request-approve="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>'+(busy?'בטיפול...':'אישור והפחתה מהמלאי')+'</button><button type="button" class="secondary" data-request-cancel="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>ביטול</button></div>';
-   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><div><strong>'+escapeHtml(it.name)+'</strong><div class="muted" style="margin:0">'+details+'</div></div>'+status+'</div>';
+ const groups=new Map();
+ rows.forEach(r=>{
+  const dt=r.createdAt?new Date(r.createdAt):null;
+  const validDate=dt&&!Number.isNaN(dt.getTime());
+  const day=validDate?dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"):"ללא תאריך";
+  const applicant=String(r.customerName||"ללא שם").trim()||"ללא שם";
+  const key=day+"|"+applicant.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
+  if(!groups.has(key))groups.set(key,{day,dt:validDate?dt:null,applicant,requests:[]});
+  groups.get(key).requests.push(r);
+ });
+ const ordered=Array.from(groups.values()).sort((a,b)=>String(b.day).localeCompare(String(a.day))||a.applicant.localeCompare(b.applicant,"he"));
+ root.innerHTML=ordered.map(group=>{
+  const dateLabel=group.dt?group.dt.toLocaleDateString("he-IL",{day:"numeric",month:"long",year:"numeric"}):"תאריך לא ידוע";
+  const total=group.requests.reduce((sum,r)=>sum+(Number(r.total)||0),0);
+  const itemCount=group.requests.reduce((sum,r)=>sum+(r.items||[]).length,0);
+  const orders=group.requests.map(r=>{
+   const dt=r.createdAt?new Date(r.createdAt):null;
+   const time=dt&&!Number.isNaN(dt.getTime())?dt.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}):"";
+   const items=(r.items||[]).map((it,i)=>{
+    const done=it.status==="approved",cancelled=it.status==="cancelled",busy=it.status==="processing";
+    const details=escapeHtml(it.qty)+" יח׳ · "+escapeHtml(it.price)+" הרשקלים ליחידה"+(done?" · אושר, מלאי: "+escapeHtml(it.stockBefore)+" ← "+escapeHtml(it.stockAfter):"");
+    const status=done?'<span style="color:#8bd5a5;font-weight:700">אושר ✓</span>':cancelled?'<span class="muted">בוטל</span>':'<div class="actions" style="margin:0"><button type="button" data-request-approve="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>'+(busy?'בטיפול...':'אישור והפחתה מהמלאי')+'</button><button type="button" class="secondary" data-request-cancel="'+escapeHtml(r.id)+'" data-request-index="'+i+'" '+(busy?'disabled':'')+'>ביטול</button></div>';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><div><strong>'+escapeHtml(it.name)+'</strong><div class="muted" style="margin:0">'+details+'</div></div>'+status+'</div>';
+   }).join("");
+   return '<section style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px"><div class="topline"><strong>הזמנה'+(time?' · '+escapeHtml(time):'')+'</strong><strong>'+escapeHtml(r.total)+' הרשקלים</strong></div>'+(r.notes?'<p class="muted" style="margin:6px 0">הערות: '+escapeHtml(r.notes)+'</p>':'')+items+'</section>';
   }).join("");
-  return '<article class="panel" style="margin:8px 0;padding:12px 14px"><div class="topline"><div><strong>'+escapeHtml(shortName)+'</strong><div class="muted" style="margin:0;font-size:.82rem">'+escapeHtml(date)+'</div></div><strong>'+escapeHtml(r.total)+' הרשקלים</strong></div>'+(r.notes?'<p class="muted" style="margin:6px 0">הערות: '+escapeHtml(r.notes)+'</p>':'')+items+'</article>';
+  return '<details class="panel" style="margin:8px 0;padding:12px 14px"><summary style="cursor:pointer;list-style-position:inside"><div style="display:inline-flex;vertical-align:middle;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;width:calc(100% - 22px)"><div><strong>'+escapeHtml(group.applicant)+'</strong><div class="muted" style="margin:0;font-size:.84rem">'+escapeHtml(dateLabel)+'</div></div><div style="text-align:left"><strong>'+total.toLocaleString("he-IL")+' הרשקלים</strong><div class="muted" style="margin:0;font-size:.82rem">'+group.requests.length+' הזמנות · '+itemCount+' פריטים</div></div></div></summary><div style="padding-top:8px">'+orders+'</div></details>';
  }).join("");
 }
 async function loadRequests(){
@@ -655,6 +674,25 @@ async function cancelRequest(id,index,button){
  try{await api("/api/order-requests",{method:"PATCH",body:JSON.stringify({id,index,action:"cancel"})});requestsMessage("הבקשה בוטלה. המלאי לא שונה.");await loadRequests()}
  catch(e){requestsMessage("ביטול הבקשה נכשל: "+e.message,true);button.disabled=false;button.textContent="ביטול"}
 }
+async function loadManagers(){
+ const root=$("managersList"),status=$("managersMsg");
+ message(status,"טוען רשימת מנהלים...");
+ root.replaceChildren();
+ try{
+  const response=await fetch("/api/family/admin/managers",{credentials:"same-origin",cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"אין הרשאה לצפות ברשימה");
+  const emails=Array.isArray(data.managers)?data.managers:[];
+  message(status,emails.length?"נמצאו "+emails.length+" מנהלים פעילים.":"לא נמצאו מנהלים פעילים.");
+  emails.forEach(email=>{
+   const row=document.createElement("div");
+   row.className="manager-email";
+   row.textContent=email;
+   root.appendChild(row);
+  });
+ }catch(error){message(status,error.message,true)}
+}
+$("managersRefresh").addEventListener("click",loadManagers);
 async function load(){
   message($("listMsg"),"טוען מוצרים...");
   try{const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();await loadRequests();}
