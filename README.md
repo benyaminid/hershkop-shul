@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-08, 17:11
+עודכן לאחרונה: 2026-12-09, 02:01
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -65,7 +65,7 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 **סביבת Production:**
 - ענף מקור: `main`.
 - כתובת קבועה: https://hershkop-shul.pages.dev/
-- נתוני Airtable: Base `app4Bzao9FxtOgAS8`, טבלת `Products`.
+- נתוני מוצרים: Cloudflare R2, bucket בשם `hershkop-product-images`, אובייקט `products.json`. טבלת Airtable הישנה נשמרת כארכיון/מקור היסטורי ואינה מקור הקריאה או העריכה הפעיל.
 - תמונות מוצרים ב-R2: bucket בשם `hershkop-product-images`.
 - כל commit ל-`main` מפעיל פריסת Production אוטומטית.
 
@@ -90,7 +90,7 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 - **Frontend:** בעיקר `index.html`, ובו HTML, CSS ו-JavaScript של האתר.
 - **ממשק ניהול:** `admin.html`.
 - **Backend:** Cloudflare Pages Functions בתיקייה `functions/`.
-- **נתוני מוצרים:** Airtable, טבלת Products.
+- **נתוני מוצרים:** Cloudflare R2, אובייקט `products.json` בתוך bucket נפרד לכל סביבה.
 - **נתוני הגרלה וזוכים:** Airtable, טבלת Lottery Winners.
 - **תמונות חדשות:** Cloudflare R2.
 - **תמונות ותיקות:** תיקיית `img/` במאגר, ככל שהמוצרים עדיין מפנים אליהן.
@@ -98,7 +98,7 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 - **PWA:** `manifest.webmanifest`, `sw.js`, וקובצי `icons/`.
 - **תאימות לאתר הישן:** `netlify/functions/` ו-`netlify.toml`.
 
-Airtable הוא מקור הנתונים הפעיל למוצרים ולזוכים. אין לערוך מוצרים רק ב-HTML ולצפות שהשינוי יישמר בנתונים. לפני שינוי יש לבדוק אם נתוני גיבוי סטטיים קיימים בקוד.
+Cloudflare R2 הוא מקור האמת הפעיל למוצרים: `products.json` ב-bucket של כל סביבה. ממשק הניהול וה-API קוראים וכותבים לאותו אובייקט. Airtable Products נשמר כנתון היסטורי/גיבוי בלבד ואינו מקור פעיל למוצרים. נתוני הזוכים נשארים ב-Airtable. אין לערוך מוצרים רק ב-HTML ולצפות שהשינוי יישמר בנתונים. לפני שינוי יש לבדוק אם נתוני גיבוי סטטיים קיימים בקוד.
 
 **`site.json` (נבדק ב-17.11.2026):** הקובץ קיים ב-root של `main`. הוא כולל את המפתחות `products` (34 מוצרי גיבוי סטטיים: מזהים 2000–2026 ו-3001–3007, עם מחיר, מלאי, אימוג'י ומזהה תמונה), `pages` (טקסטי העמודים fathers, bulletin, links ו-news, כולל כותרת העלון הנוכחית), `home` (תמונת הירו, כפתור, אריחי ניווט ובאנרים), `bull` (מזהי עמודי העלון) ו-`winners` (`wk` – כותרת השבוע, `nums` – המספרים הזוכים). מוצרי הגיבוי בו אינם מקור האמת של החנות; מקורם הפעיל Airtable דרך `/api/products`. לפני עריכת הקובץ יש לקרוא את אופן הטעינה שלו ב-`index.html`.
 
@@ -115,7 +115,7 @@ Airtable הוא מקור הנתונים הפעיל למוצרים ולזוכים
 | `push.js` | ממשק ההתראות: כפתור "🔔 התראות" בדף הבית (מתחת לכפתור נהלי החלוקה) וחלונית ההגדרות. נטען מ-`popup.js` (ראו סעיף 13א) |
 | `PUSH.md` | תיעוד מפורט של מערכת ההתראות (ראו סעיף 13א) |
 | `admin.html` | ממשק ניהול מוצרים, מודעות, עלון והגרלה שבועית |
-| `functions/api/products.js` | API ציבורי לקריאת מוצרים מ-Airtable |
+| `functions/api/products.js` | API ציבורי לקריאת מוצרים מ-R2 (`products.json`) בכל הסביבות |
 | `functions/api/bulletin.js` | קריאה ושמירת מטא-נתוני העלון השבועי ב-R2; בשמירה שולח התראה (סעיף 13א) |
 | `functions/api/lottery.js` | קריאה, שמירה והגרלה קריפטוגרפית שבועית בשרת; בהגרלה שולח התראה (סעיף 13א) |
 | `functions/api/banners.js` | קריאה (`GET`) ושמירה (`PUT`, מנהל בלבד) של רשימת הבאנרים ב-R2 תחת `site-banners.json`; בהוספת באנר חדש שולח התראה, וב-`GET` מפעיל שחרור התראות "פעם ביום" (סעיף 13א) |
@@ -126,7 +126,7 @@ Airtable הוא מקור הנתונים הפעיל למוצרים ולזוכים
 | `functions/api/push/flush.js` | `GET`/`POST` – שחרור הודעות "פעם ביום" שהגיע זמנן |
 | `functions/_lib/push.js` | לוגיקת ההתראות: מנויים, VAPID, שליחה, תורים וחישובי שעון ישראל |
 | `functions/_lib/push-lazy.js` | הפעלה אופורטוניסטית של `flushDue` (פעם ב-10 דקות לכל היותר) |
-| `functions/api/admin/products.js` | CRUD מוגן למוצרים; ביצירת מוצר שאינו מוסתר מכניס אותו לתור התראות |
+| `functions/api/admin/products.js` | CRUD מוגן למוצרים ב-R2; ביצירת מוצר שאינו מוסתר מכניס אותו לתור התראות |
 | `functions/api/admin/upload.js` | העלאת תמונות ל-R2 |
 | `functions/api/admin/login.js` | התחברות מנהל |
 | `functions/api/admin/logout.js` | יציאה |
@@ -2263,3 +2263,12 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `functions/api/family/admin/normalize-imported.js`: נרמול עתידי שומר על הרשאת ניהול קבועה ל-HEAD ול-SPOUSE ואינו מאפס אותה.
 - נוסף migration חוזר-בטוח `family-system/migrations/2026-12-08-family-head-spouse-managers.sql`.
 - `functions/api/family/admin/review.js` ו-`family-system/sheets_to_d1_sync.gs`: ראשי משפחה ובני זוג מקבלים הרשאת ניהול קבועה בעת אישור; ממשק המנהלים והשרת אינם מאפשרים לבטל אותה. כדי לאפשר לבן/בת הזוג התחברות נפרדת יש להזין כתובת Google אישית עבורם, משום שטופס המקור מספק כתובת אחת למשפחה.
+
+
+### 09.12.2026 02:01 – תיקון מקור נתוני המוצרים ב-Production (v178 → v179)
+- נוצר ב-R2 Production האובייקט `products.json` על בסיס צילום המצב המאומת של 69 המוצרים מסביבת Preview. לפני ההעתקה אומתו שכל 69 המוצרים כוללים תמונה, שכל 69 קובצי התמונות מסוג `/api/images/` קיימים ב-R2 Production, ושכל 17 תמונות המוצרים הוותיקות מסוג `/img/` קיימות במאגר GitHub של `main`. לא הועתקו או נמחקו קובצי תמונה.
+- `functions/api/products.js`: קריאת המוצרים נעשית מ-`PRODUCT_IMAGES/products.json` בשתי הסביבות במקום ניסיון קריאה מ-Airtable ב-Production. נשמרה תאימות לכתובות תמונה ותיקות של Netlify.
+- `functions/api/admin/products.js`: קריאה, יצירה, עדכון והסתרה משתמשים באותו מאגר R2 בכל סביבה, כך שעריכת מוצר ועדכון תמונה נשמרים במקום שממנו החנות קוראת. ביצירת מוצר גלוי נשמר תור ההתראות.
+- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v178 ל-v179; חותמת העדכון עודכנה ל-09.12.20 02:01.
+- סביבת Preview לא שונתה. Airtable Products נשמר כארכיון/גיבוי היסטורי ואינו עוד מקור הקריאה/העריכה הפעיל למוצרים. טבלת Airtable של הזוכים לא שונתה.
+- אימות לפני פריסה: 69 מוצרים הועלו ל-R2 Production ונקראו ממנו שוב; 69/69 מוצרים מכילים תמונה; לא חסר אף קובץ תמונה מסוג `/api/images/`; 17/17 תמונות `/img/` קיימות בענף `main`. יש להשלים בדיקת API וגלישה לאחר פריסת Cloudflare Pages.

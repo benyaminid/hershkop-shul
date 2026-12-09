@@ -97,7 +97,7 @@ export async function onRequest({ request, env, waitUntil }) {
   if (!(await isAdmin(request, env))) return json({ error: "נדרשת התחברות" }, 401);
   if (request.method === "GET") {
     try {
-      if (env.PREVIEW_MODE === "true" && env.PRODUCT_IMAGES) {
+      if (env.PRODUCT_IMAGES) {
         const records = await previewRecords(env);
         return json({ products: records.map(present) });
       }
@@ -114,7 +114,7 @@ export async function onRequest({ request, env, waitUntil }) {
   try {
     const body = await request.json();
 
-    if (env.PREVIEW_MODE === "true" && env.PRODUCT_IMAGES) {
+    if (env.PRODUCT_IMAGES) {
       const records = await previewRecords(env);
       if (request.method === "DELETE") {
         const recordId = typeof body?.recordId === "string" ? body.recordId : "";
@@ -135,6 +135,7 @@ export async function onRequest({ request, env, waitUntil }) {
         const record = { id, fields };
         records.push(record);
         await savePreviewRecords(env, records);
+        if (fields.Hidden !== true && waitUntil) waitUntil(queueProduct(env, fields.Name).then(() => delayedProductNotify(env)));
         return json({ success: true, product: present(record) }, 201);
       }
 
