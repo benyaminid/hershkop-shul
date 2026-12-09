@@ -84,6 +84,11 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 .site-menu-backdrop.show{opacity:1;visibility:visible}
 html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
 
+
+.page-heading{margin:0 0 18px;padding:20px 18px;border:1px solid rgba(242,199,92,.28);border-radius:16px;background:linear-gradient(135deg,#1d3558 0%,#14243d 58%,#101a2c 100%);box-shadow:0 8px 22px #0003;position:relative;overflow:hidden}
+.page-heading:after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(#f3d58a,#c9971c)}
+.page-heading h1{margin:0 0 5px;font-size:clamp(1.35rem,4.5vw,1.8rem);line-height:1.3;color:#f2c75c}
+.page-heading p{margin:0;color:#c5d0e4;line-height:1.55}
 </style><style id="full-bleed-site-header">
 .site-header{
  width:100vw!important;
@@ -111,7 +116,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 </header>
 <div class="site-menu-backdrop" aria-hidden="true"></div><main>
 <div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div>
-<h1>ניהול פרטי המשפחה שלי</h1><p class="muted">כאן אפשר לעדכן את פרטי בני המשפחה, ימי ההולדת והאזכרות. כל שינוי נשמר ומתועד מיידית.</p>
+<section class="page-heading"><h1>ניהול פרטי המשפחה שלי</h1><p class="muted">כאן אפשר לעדכן את פרטי בני המשפחה, ימי ההולדת והאזכרות. כל שינוי נשמר ומתועד מיידית.</p></section>
 <section class="panel" id="denied" hidden><p>האזור האישי זמין רק לחבר קהילה שאושר ושויך למשפחה.</p><a href="./#links" style="color:var(--gold)">חזרה להרש-קישורים והתחברות</a></section>
 <section id="app" hidden>
  <h2 id="family-name-top" style="margin:4px 2px 18px"></h2>
