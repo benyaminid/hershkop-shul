@@ -109,6 +109,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 .site-menu-backdrop.show{opacity:1;visibility:visible}
 html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscroll-behavior:none}
 
+h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 </style><style id="full-bleed-site-header">
 .site-header{
  width:100vw!important;
@@ -135,13 +136,11 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
   </nav>
 </header>
 <div class="site-menu-backdrop" aria-hidden="true"></div><main>
-<div class="top"><a href="./#links">← חזרה להרש-קישורים</a></div>
-<header class="hero"><h1>ימי ההולדת הקרובים</h1><p>בחר פרשת שבוע או חודש עברי כדי לראות את ימי ההולדת של בני הקהילה.</p>
+<h1>ימי ההולדת הקרובים</h1><p class="muted">בחר פרשת שבוע או חודש עברי כדי לראות את ימי ההולדת של בני הקהילה.</p>
 <div class="wheel-pair">
  <div class="wheel-box"><label for="rangeWheel">טווח הצפייה</label><select id="rangeWheel" class="wheel-select" size="5"><option value="week" selected>שבוע</option><option value="month">חודש</option></select></div>
  <div class="wheel-box"><label id="detailLabel" for="detailWheel">פרשת השבוע</label><select id="detailWheel" class="wheel-select" size="5"><option>טוען...</option></select></div>
-</div></header>
-<section class="panel" id="login" hidden><p class="muted">כדי לצפות ברשימה, התחבר באמצעות Google בתחתית עמוד הרש-קישורים.</p><a href="./#links" style="color:var(--gold)">מעבר להרש-קישורים ולהתחברות ←</a></section>
+</div><section class="panel" id="login" hidden><p class="muted">כדי לצפות ברשימה, התחבר באמצעות Google בתחתית עמוד הרש-קישורים.</p><a href="./#links" style="color:var(--gold)">מעבר להרש-קישורים ולהתחברות ←</a></section>
 <section class="panel" id="birthPanel" hidden><h2 id="birthTitle">🎉 ימי ההולדת הקרובים</h2><p id="rangeDescription" class="small muted"></p><div id="list" class="muted">טוען...</div><div id="status" role="status" class="small"></div></section>
 <div id="birthdayGreeting" class="greet-overlay" role="dialog" aria-modal="true" aria-labelledby="greetTitle" aria-hidden="true"><div class="greet-card"><button type="button" class="greet-close" id="greetClose" aria-label="סגירה">×</button><div class="greet-cake" aria-hidden="true">🎂🎉🎈</div><h2 id="greetTitle">מזל טוב!</h2><div class="greet-subtitle">יום הולדת שמח</div><div id="greetNames" class="greet-names"></div><p id="greetBlessing" class="greet-blessing"></p><div id="greetGift" class="greet-gift" hidden></div><div class="greet-actions"><a id="greetNotify" class="btn" href="#" target="_blank" rel="noopener" hidden>עדכון על מתנת הקהילה</a><button type="button" id="greetDone">תודה!</button></div></div></div>
 <section class="panel" id="manage" hidden><h2>הגדרות שיתוף ימי ההולדת</h2><p class="small">אפשר לבחור בנפרד מי מבני המשפחה יופיע ברשימה הציבורית.</p><div id="people"></div></section>
