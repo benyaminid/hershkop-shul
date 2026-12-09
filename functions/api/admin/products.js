@@ -56,7 +56,7 @@ function cleanInput(input) {
   const stock = input.stock === "" || input.stock === null || input.stock === undefined ? null : Number(input.stock);
   const tags = Array.isArray(input.tags) ? input.tags.filter(x => x === "מבצע" || x === "חדש") : [];
   if (!name || name.length > 120 || description.length > 2000 || images.length > 12 || images.some(x => x.length > 1000) || emoji.length > 16) return null;
-  if (!Number.isFinite(price) || price < 0 || (stock !== null && (!Number.isSafeInteger(stock) || stock < 0))) return null;
+  if (!Number.isFinite(price) || price < 0 || (stock !== null && (!Number.isSafeInteger(stock) || stock < 0 || stock > 1000000))) return null;
   if (images.some(image => !(/^(https:\/\/|\/img\/|\/api\/images\/)/i.test(image)))) return null;
   const fields = {
     Name: name,
@@ -137,7 +137,6 @@ export async function onRequest({ request, env, waitUntil }) {
       const fields = cleanInput(body);
       if (!fields) return json({ error: "יש לבדוק את פרטי המוצר והשדות המספריים" }, 400);
       const requestedStock = fields.Stock;
-      delete fields.Stock;
 
       if (request.method === "POST") {
         const bytes = crypto.getRandomValues(new Uint8Array(7));
