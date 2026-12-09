@@ -57,11 +57,19 @@ export async function onRequest({request,env}){
   if(!(await isAdmin(request,env)))return json({error:"נדרשת התחברות"},401);
   if(!sameOrigin(request))return json({error:"Request rejected"},403);
   let body;try{body=await request.json()}catch{return json({error:"בקשה לא תקינה"},400)}
-  const id=String(body?.id||""),index=Number(body?.index);
-  if(!validId(id)||!Number.isSafeInteger(index)||index<0)return json({error:"פרטי אישור לא תקינים"},400);
+  const id=String(body?.id||""),index=Number(body?.index),action=String(body?.action||"approve");
+  if(!validId(id)||!Number.isSafeInteger(index)||index<0||!["approve","cancel"].includes(action))return json({error:"פרטי הבקשה אינם תקינים"},400);
   let data;try{data=await load(env,id)}catch{return json({error:"לא ניתן לקרוא את הבקשה"},502)}
   if(!data||!data.items[index])return json({error:"הבקשה או המוצר לא נמצאו"},404);
   const item=data.items[index];
+  if(action==="cancel"){
+   if(item.status==="cancelled")return json({success:true,duplicate:true,request:data});
+   if(item.status!=="pending")return json({error:item.status==="approved"?"לא ניתן לבטל מוצר שכבר אושר":"הפעולה כבר מתבצעת. רענן ונסה שוב."},409);
+   item.status="cancelled";item.cancelledAt=new Date().toISOString();
+   data.status=data.items.every(x=>["approved","cancelled"].includes(x.status))?"completed":"pending";
+   await save(env,id,data);
+   return json({success:true,cancelled:true,request:data});
+  }
   if(item.status==="approved")return json({success:true,duplicate:true,request:data});
   if(item.status==="processing")return json({error:"הפעולה כבר מתבצעת. רענן בעוד רגע."},409);
   if(item.status!=="pending")return json({error:"סטטוס מוצר לא תקין"},409);
