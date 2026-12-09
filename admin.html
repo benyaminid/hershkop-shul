@@ -107,7 +107,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 </section></section>
 <section id="bulletinTab" class="admin-tab-panel" hidden>
 <div class="panel">
-  <div class="topline"><div><h2>עדכון העלון השבועי</h2><p class="muted">העלאת PDF עד 30MB. כל עמוד יומר לתמונה ויוצג בדפדוף העלון הקיים.</p></div></div>
+  <div class="topline"><div><h2>עדכון העלון השבועי</h2><p class="muted">העלאת PDF עד 50MB. כל עמוד יומר לתמונה ויוצג בדפדוף העלון הקיים.</p></div></div>
   <label for="bulletinFile" class="btn" style="margin:0;cursor:pointer">＋ בחירת קובץ PDF</label>
   <input id="bulletinFile" type="file" accept="application/pdf,.pdf" hidden>
   <label for="bulletinParsha">שם הפרשה שזוהה משם הקובץ</label>
@@ -281,8 +281,8 @@ function detectParsha(fileName){
 }
 function canvasBlob(canvas,quality){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("לא ניתן להמיר עמוד לתמונה")),"image/jpeg",quality))}
 async function uploadBulletin(file){
-  const MAX=30*1024*1024,IMAGE_MAX=5*1024*1024;
-  if(file.size<=0||file.size>MAX)throw new Error("קובץ ה-PDF חייב להיות עד 30MB.");
+  const MAX=50*1024*1024,IMAGE_MAX=5*1024*1024;
+  if(file.size<=0||file.size>MAX)throw new Error("קובץ ה-PDF חייב להיות עד 50MB.");
   if(!/\.pdf$/i.test(file.name))throw new Error("יש לבחור קובץ PDF.");
   const signature=new Uint8Array(await file.slice(0,5).arrayBuffer());
   if(String.fromCharCode(...signature)!=="%PDF-")throw new Error("הקובץ שנבחר אינו PDF תקין.");
