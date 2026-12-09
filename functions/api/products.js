@@ -1,3 +1,5 @@
+import { inventoryStocks } from "../_lib/inventory.js";
+
 const json = (body, status = 200, cache = "no-store") => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -34,6 +36,7 @@ export async function onRequest({ request, env }) {
     const records = JSON.parse(await object.text());
     if (!Array.isArray(records)) throw new Error("InvalidProductsPayload");
 
+    const stocks = await inventoryStocks(env, records.map(record => record.id));
     const products = records.map(({ id, fields = {} }) => {
       let images = [];
       try {
@@ -46,7 +49,7 @@ export async function onRequest({ request, env }) {
         id: fields["Legacy ID"] ?? id,
         n: fields.Name || "מוצר ללא שם",
         p: Number(fields.Price || 0),
-        s: fields.Stock === undefined || fields.Stock === null ? null : Number(fields.Stock),
+        s: stocks.has(String(id)) ? stocks.get(String(id)) : null,
         e: fields.Emoji || "🎁",
         d: fields.Description || "",
         tags: Array.isArray(fields.Tags) ? fields.Tags : [],

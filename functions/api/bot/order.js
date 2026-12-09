@@ -1,4 +1,5 @@
 import { json } from "../../_lib/admin-auth.js";
+import { applyInventoryBatch } from "../../_lib/inventory.js";
 
 const MAX_BODY = 12000;
 
@@ -32,50 +33,49 @@ async function readProducts(env){
   if(!Array.isArray(records))throw new Error("ProductsInvalid");
   return records;
 }
-async function saveProducts(env,records){
-  await env.PRODUCT_IMAGES.put("products.json",JSON.stringify(records),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
-}
 export async function onRequest({request,env}){
   if(request.method!=="POST")return json({error:"Method not allowed"},405);
   const supplied=request.headers.get("X-Bot-Publish-Secret");
   const authorized=(env.BOT_PUBLISH_SECRET&&equalSecret(supplied,env.BOT_PUBLISH_SECRET))||(env.ASSISTANT_API_SECRET&&equalSecret(supplied,env.ASSISTANT_API_SECRET));
   if(!authorized)return json({error:"Unauthorized"},401);
-  if(!env.PRODUCT_IMAGES)return json({error:"שירות המלאי אינו מוגדר"},503);
+  if(!env.PRODUCT_IMAGES||!env.INVENTORY_DB)return json({error:"שירות המלאי אינו מוגדר"},503);
   let body;try{const raw=await request.text();if(raw.length>MAX_BODY)return json({error:"ההודעה ארוכה מדי"},413);body=JSON.parse(raw)}catch{return json({error:"JSON לא תקין"},400)}
   const updateId=String(body?.updateId||""),userId=String(body?.userId||""),orderText=String(body?.text||"");
   if(!/^\d{1,20}$/.test(updateId)||!/^\d{1,20}$/.test(userId)||!orderText||orderText.length>8000)return json({error:"פרטי הזמנה לא תקינים"},400);
   const key="telegram-orders/"+userId+"/"+updateId+".json";
   const prior=await env.PRODUCT_IMAGES.get(key);
-  if(prior){const saved=await prior.json();return json({...saved,duplicate:true});}
+  if(prior){
+    const saved=await prior.json();
+    if(saved?.success===true)return json({...saved,duplicate:true});
+    if(saved?.status!=="processing")return json({...saved,duplicate:true});
+  }
   const parsed=parseOrder(orderText);if(parsed.error)return json({error:parsed.error,format:"שם מוצר × כמות"},400);
-  let records;try{records=await readProducts(env)}catch(e){console.error("Order stock read failed",e.message);return json({error:"לא הצלחתי לקרוא את המלאי. לא בוצע עדכון."},502)}
+  let records;try{records=await readProducts(env)}catch(e){console.error("Order catalog read failed",e.message);return json({error:"לא הצלחתי לקרוא את קטלוג המוצרים"},502)}
   const resolved=[];
   for(const item of parsed.items){
     const matches=records.filter(r=>norm(r.fields?.Name)===norm(item.name));
-    if(matches.length!==1)return json({error:matches.length?"נמצאו כמה מוצרים בשם "+item.name:"המוצר לא נמצא במלאי: "+item.name},409);
-    const record=matches[0],stock=record.fields?.Stock;
-    if(!Number.isSafeInteger(stock)||stock<0)return json({error:"המלאי של "+item.name+" אינו מוגדר כמספר. לא בוצע עדכון."},409);
-    if(stock<item.qty)return json({error:"אין מספיק מלאי עבור "+item.name+". במלאי: "+stock+", בהזמנה: "+item.qty+". לא בוצע עדכון."},409);
-    resolved.push({id:record.id,name:record.fields.Name,qty:item.qty,before:stock,after:stock-item.qty});
+    if(matches.length!==1)return json({error:matches.length?"נמצאו כמה מוצרים בשם "+item.name:"המוצר לא נמצא בקטלוג: "+item.name},409);
+    const record=matches[0];
+    resolved.push({productId:record.id,name:record.fields.Name,qty:item.qty});
   }
   const marker={status:"processing",updateId,userId,createdAt:new Date().toISOString()};
   await env.PRODUCT_IMAGES.put(key,JSON.stringify(marker),{httpMetadata:{contentType:"application/json",cacheControl:"no-store"}});
-  const applied=[];
   try{
-    for(const item of resolved){
-      const record=records.find(r=>r.id===item.id);
-      if(!record)throw new Error("ProductRecordMissing");
-      record.fields={...record.fields,Stock:item.after};
-      applied.push(item);
+    const applied=await applyInventoryBatch(env,{
+      batchId:"telegram-order-"+userId+"-"+updateId,
+      operations:resolved.map(item=>({productId:item.productId,action:"decrease",amount:item.qty}))
+    });
+    if(!applied.ok){
+      const failed={success:false,error:"אין מספיק מלאי לאחד או יותר מהמוצרים, או שמוצר אינו מוגדר במלאי.",needsReview:false};
+      await env.PRODUCT_IMAGES.put(key,JSON.stringify(failed),{httpMetadata:{contentType:"application/json",cacheControl:"no-store"}});
+      return json(failed,409);
     }
-    await saveProducts(env,records);
+    const names=new Map(resolved.map(item=>[item.productId,item.name]));
+    const result={success:true,duplicate:applied.duplicate,items:applied.items.map(item=>({name:names.get(item.productId)||item.productId,qty:item.qty,before:item.before,after:item.after})),updatedAt:new Date().toISOString()};
+    await env.PRODUCT_IMAGES.put(key,JSON.stringify(result),{httpMetadata:{contentType:"application/json",cacheControl:"no-store"}});
+    return json(result);
   }catch(e){
-    const failed={success:false,error:"העדכון נכשל לפני השלמת שמירת המלאי. יש לבדוק את המלאי בניהול.",needsReview:true};
-    await env.PRODUCT_IMAGES.put(key,JSON.stringify(failed),{httpMetadata:{contentType:"application/json",cacheControl:"no-store"}});
-    console.error("Order stock write failed",e.message);
-    return json(failed,502);
+    console.error("Telegram inventory transaction failed",e.message);
+    return json({error:"עדכון המלאי לא הושלם. ניתן לשלוח שוב את אותה הודעה בבטחה.",needsReview:true},502);
   }
-  const result={success:true,items:resolved.map(({name,qty,before,after})=>({name,qty,before,after})),updatedAt:new Date().toISOString()};
-  await env.PRODUCT_IMAGES.put(key,JSON.stringify(result),{httpMetadata:{contentType:"application/json",cacheControl:"no-store"}});
-  return json(result);
 }

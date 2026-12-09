@@ -1,4 +1,5 @@
 import { json, sameOrigin, isAdmin } from "../_lib/admin-auth.js";
+import { applyInventoryBatch } from "../_lib/inventory.js";
 
 const PREFIX="product-requests/";
 function validId(id){return typeof id==="string"&&/^[A-Za-z0-9_-]{8,80}$/.test(id)}
@@ -69,30 +70,35 @@ export async function onRequest({request,env}){
    return json({success:true,cancelled:true,request:data});
   }
   if(item.status==="approved")return json({success:true,duplicate:true,request:data});
-  if(item.status==="processing")return json({error:"הפעולה כבר מתבצעת. רענן בעוד רגע."},409);
-  if(item.status!=="pending")return json({error:"סטטוס מוצר לא תקין"},409);
-  item.status="processing";item.processingAt=new Date().toISOString();await save(env,id,data);
-  let stockApplied=false;
+  if(item.status!=="pending"&&item.status!=="processing")return json({error:"סטטוס מוצר לא תקין"},409);
+  if(item.status==="pending"){
+   item.status="processing";item.processingAt=new Date().toISOString();await save(env,id,data);
+  }
   try{
    const records=await readProducts(env);
    let matches=records.filter(r=>String(r.fields?.["Legacy ID"]??r.id)===item.productId);
    if(!matches.length)matches=records.filter(r=>norm(r.fields?.Name)===norm(item.name));
-   if(matches.length!==1){item.status="pending";delete item.processingAt;await save(env,id,data);return json({error:matches.length?"נמצאו כמה מוצרים תואמים":"המוצר לא נמצא במלאי"},409)}
-   const record=matches[0],before=record.fields?.Stock;
-   if(!Number.isSafeInteger(before)||before<0){item.status="pending";delete item.processingAt;await save(env,id,data);return json({error:"המלאי אינו מוגדר כמספר תקין"},409)}
-   if(before<item.qty){item.status="pending";delete item.processingAt;await save(env,id,data);return json({error:"אין מספיק מלאי. זמין: "+before+", מבוקש: "+item.qty},409)}
-   const after=before-item.qty;
-   record.fields={...record.fields,Stock:after};
-   await saveProducts(env,records);
-   stockApplied=true;
-   item.status="approved";item.approvedAt=new Date().toISOString();item.stockBefore=before;item.stockAfter=after;item.productRecordId=record.id;
+   if(matches.length!==1){
+    item.status="pending";delete item.processingAt;await save(env,id,data);
+    return json({error:matches.length?"נמצאו כמה מוצרים תואמים":"המוצר לא נמצא במלאי"},409);
+   }
+   const record=matches[0];
+   const applied=await applyInventoryBatch(env,{
+    batchId:"request-approve-"+id+"-"+index,
+    operations:[{productId:record.id,action:"decrease",amount:item.qty}]
+   });
+   if(!applied.ok){
+    item.status="pending";delete item.processingAt;await save(env,id,data);
+    return json({error:applied.reason==="idempotency_conflict"?"מזהה פעולת המלאי כבר שימש לפעולה אחרת":"אין מספיק מלאי או שהמוצר אינו מוגדר במערכת המלאי"},409);
+   }
+   const stock=applied.items[0];
+   item.status="approved";item.approvedAt=new Date().toISOString();item.stockBefore=stock.before;item.stockAfter=stock.after;item.productRecordId=record.id;
    data.status=data.items.every(x=>x.status==="approved")?"completed":"pending";
    await save(env,id,data);
-   return json({success:true,request:data,updated:{name:record.fields.Name,qty:item.qty,before,after}});
+   return json({success:true,duplicate:applied.duplicate,request:data,updated:{name:record.fields.Name,qty:item.qty,before:stock.before,after:stock.after}});
   }catch(e){
    console.error("Request approval failed",e.message);
-   if(!stockApplied){item.status="pending";delete item.processingAt;await save(env,id,data);}
-   return json({error:stockApplied?"המלאי הופחת אך לא ניתן לשמור את סטטוס האישור. הבקשה סומנה בטיפול כדי למנוע הפחתה כפולה; יש לבדוק את המלאי.":"עדכון המלאי נכשל. הבקשה נשארה ממתינה."},502);
+   return json({error:"עדכון המלאי לא הושלם. אפשר לרענן ולנסות שוב בבטחה."},502);
   }
  }
  return json({error:"Method not allowed"},405);
