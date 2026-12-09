@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-09, 09.12.26 23:27
+עודכן לאחרונה: 2026-12-09, 09.12.26 23:31
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף ברירת מחדל לשינויים: `main` (Production), עד להודעה אחרת מבעל האתר; `preview` הוא ענף הבדיקה ואינו משתנה אלא לפי בקשה מפורשת.
 
@@ -2409,7 +2409,7 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `functions/api/winners.js`: הוסרו קריאות וכתיבות Airtable. מצב הזוכים והרישום נקראים ונכתבים רק ב-`weekly-lottery.json` ב-R2. בהיעדר R2/אובייקט הגרלה מוחזרת שגיאה מבוקרת.
 - לפני הניתוק יוצאו 7 הרשומות מטבלת Lottery Winners ל-`legacy-winners-archive.json` ב-R2. לא נמחקו רשומות או בסיסים ב-Airtable.
 - `index.html`: הוסר קישור ישן לניהול מוצרים ב-Airtable; הודעות השגיאה עודכנו. חותמת עדכון 09.12.26 23:24 וגרסת ממשק v207. `sw.js`: מטמון `hershkop-shul-v207`.
-- משתני Airtable יוסרו מהגדרת Production ב-Cloudflare רק לאחר שהפריסה החדשה תסתיים בהצלחה ותאומת. סביבת Preview לא שונתה.
+- משתני `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`, `AIRTABLE_TOKEN`, `AIRTABLE_WRITE_TOKEN` ו-`WINNERS_AIRTABLE_TOKEN` הוסרו מהגדרת Production ב-Cloudflare. משתני Airtable של Preview לא שונו.
 - אימות קוד: בוצעה בדיקת טקסט שאין אזכורי Airtable בשני ה-API הפעילים ובממשק הראשי. נדרשות בדיקות API חיות לאחר הפריסה.
 - יעד: Production בלבד (`main`).
 
@@ -2419,4 +2419,11 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `index.html`: חותמת עדכון 09.12.26 23:27 וגרסת ממשק v208. `sw.js`: מטמון `hershkop-shul-v208`.
 - בדיקת קוד: הוסרו מימושי Airtable מארבעת הנתיבים הפעילים/הישנים שנמצאו: API ניהול מוצרים, API זוכים ושתי פונקציות Netlify הישנות. ייצוא 7 רשומות Lottery Winners נשמר ב-R2.
 - משתני Airtable ב-Production יוסרו מהגדרות Pages לאחר פריסת הקוד ואימותה. Preview לא שונה.
+- יעד: Production בלבד (`main`).
+
+### 09.12.2026 23:31 – הסרת משתני Airtable מהגדרת Production (v208 → v209)
+- בהגדרות Cloudflare Pages של Production הוסרו משתני `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`, `AIRTABLE_TOKEN`, `AIRTABLE_WRITE_TOKEN` ו-`WINNERS_AIRTABLE_TOKEN`. משתני Preview נשארו ללא שינוי.
+- `functions/api/winners.js`: הוסר מזהה טבלה ישן שלא היה בשימוש. פונקציות Netlify הישנות נשארו מושבתות (HTTP 410) ואינן מכילות עוד אזכורי Airtable.
+- `index.html`: חותמת עדכון 09.12.26 23:31 וגרסת ממשק v209. `sw.js`: מטמון `hershkop-shul-v209`.
+- אימות: עדכון הגדרת Production החזיר את רשימת המשתנים ללא משתני Airtable; הגדרות Preview נשארו עם הערכים הקודמים. נדרשת פריסה נוספת כדי שגם snapshot הפריסה הפעילה ייבנה ללא משתני Airtable.
 - יעד: Production בלבד (`main`).
