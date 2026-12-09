@@ -75,7 +75,7 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 - כתובת פריסה מוצלחת אחרונה שנבדקה: https://42d0f4dc.hershkop-shul.pages.dev/
 - ה-commit של הפריסה האחרונה שנבדקה: `ff20e3a3845af6da8fd1202ccd8b409e3959ec70`.
 - משתנה הסביבה `PREVIEW_MODE=true`.
-- נתוני Airtable נפרדים: Base `appVHt4cPej13ek5a), טבלת `Products`.
+- נתוני מוצרים ב-R2 נפרד: bucket `hershkop-shul-preview`, אובייקט `products.json`. Base Airtable `appVHt4cPej13ek5a` נשמר כארכיון/מקור היסטורי.
 - תמונות מוצרים נשמרות ב-R2 נפרד: bucket בשם `hershkop-shul-preview`.
 - הגדרת Cloudflare מאפשרת פריסות Preview לענפים שאינם Production; הענף הייעודי לעבודה ולבדיקה בפרויקט הוא `preview`.
 - סביבת הבדיקות מופרדת מנתוני Production ב-Airtable וב-R2. אין להחליף או לשתף ביניהם מזהי Base, buckets או נתונים.
@@ -2265,10 +2265,10 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `functions/api/family/admin/review.js` ו-`family-system/sheets_to_d1_sync.gs`: ראשי משפחה ובני זוג מקבלים הרשאת ניהול קבועה בעת אישור; ממשק המנהלים והשרת אינם מאפשרים לבטל אותה. כדי לאפשר לבן/בת הזוג התחברות נפרדת יש להזין כתובת Google אישית עבורם, משום שטופס המקור מספק כתובת אחת למשפחה.
 
 
-### 09.12.2026 02:01 – תיקון מקור נתוני המוצרים ב-Production (v178 → v179)
+### 09.12.2026 02:01 – תיקון מקור נתוני המוצרים ב-Production (v178 → v180)
 - נוצר ב-R2 Production האובייקט `products.json` על בסיס צילום המצב המאומת של 69 המוצרים מסביבת Preview. לפני ההעתקה אומתו שכל 69 המוצרים כוללים תמונה, שכל 69 קובצי התמונות מסוג `/api/images/` קיימים ב-R2 Production, ושכל 17 תמונות המוצרים הוותיקות מסוג `/img/` קיימות במאגר GitHub של `main`. לא הועתקו או נמחקו קובצי תמונה.
 - `functions/api/products.js`: קריאת המוצרים נעשית מ-`PRODUCT_IMAGES/products.json` בשתי הסביבות במקום ניסיון קריאה מ-Airtable ב-Production. נשמרה תאימות לכתובות תמונה ותיקות של Netlify.
 - `functions/api/admin/products.js`: קריאה, יצירה, עדכון והסתרה משתמשים באותו מאגר R2 בכל סביבה, כך שעריכת מוצר ועדכון תמונה נשמרים במקום שממנו החנות קוראת. ביצירת מוצר גלוי נשמר תור ההתראות.
-- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v178 ל-v179; חותמת העדכון עודכנה ל-09.12.20 02:01.
+- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v178 ל-v180; חותמת העדכון עודכנה ל-09.12.20 02:01.
 - סביבת Preview לא שונתה. Airtable Products נשמר כארכיון/גיבוי היסטורי ואינו עוד מקור הקריאה/העריכה הפעיל למוצרים. טבלת Airtable של הזוכים לא שונתה.
 - אימות לפני פריסה: 69 מוצרים הועלו ל-R2 Production ונקראו ממנו שוב; 69/69 מוצרים מכילים תמונה; לא חסר אף קובץ תמונה מסוג `/api/images/`; 17/17 תמונות `/img/` קיימות בענף `main`. יש להשלים בדיקת API וגלישה לאחר פריסת Cloudflare Pages.
