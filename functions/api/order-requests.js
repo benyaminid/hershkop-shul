@@ -44,7 +44,11 @@ export async function onRequest({request,env}){
    clean.push({productId,name,qty,price,status:"pending"});
   }
   const existing=await load(env,id);if(existing)return json({success:true,duplicate:true});
-  const requestData={id,createdAt:new Date().toISOString(),customerName:String(body.name||"").trim().slice(0,100),notes:String(body.notes||"").trim().slice(0,1000),total:clean.reduce((s,x)=>s+x.qty*x.price,0),items:clean,status:"pending"};
+  let discount=0;
+  try{const settings=await env.PRODUCT_IMAGES.get("global-discount.json");if(settings){const parsed=await settings.json();discount=Number.isInteger(parsed.discount)&&parsed.discount>=0&&parsed.discount<=99?parsed.discount:0}}catch{return json({error:"לא ניתן לאמת את הגדרת ההנחה"},502)}
+  let catalog;try{const object=await env.PRODUCT_IMAGES.get("products.json");if(!object)throw new Error("ProductsMissing");catalog=JSON.parse(await object.text());if(!Array.isArray(catalog))throw new Error("ProductsInvalid")}catch{return json({error:"לא ניתן לאמת את מחירי המוצרים"},502)}
+  for(const item of clean){let matches=catalog.filter(record=>String(record.fields?.["Legacy ID"]??record.id)===item.productId);if(!matches.length)matches=catalog.filter(record=>String(record.fields?.Name||"").trim().toLowerCase()===item.name.trim().toLowerCase());if(matches.length!==1)return json({error:"לא ניתן לאמת מוצר בהזמנה"},409);const original=Number(matches[0].fields?.Price);if(!Number.isFinite(original)||original<0)return json({error:"מחיר מוצר לא תקין"},409);item.originalPrice=original;item.discountPercent=discount;item.price=Math.round(original*(100-discount))/100}
+  const requestData={id,createdAt:new Date().toISOString(),customerName:String(body.name||"").trim().slice(0,100),notes:String(body.notes||"").trim().slice(0,1000),discountPercent:discount,total:clean.reduce((s,x)=>s+x.qty*x.price,0),originalTotal:clean.reduce((s,x)=>s+x.qty*x.originalPrice,0),items:clean,status:"pending"};
   await save(env,id,requestData);
   return json({success:true,id});
  }
