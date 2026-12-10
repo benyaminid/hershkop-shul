@@ -73,8 +73,8 @@ function makeBirthOperation_(personId,familyId,row,map,now) {
     table:"person_birth_dates", action:"INSERT",
     payload:{
       person_id:personId,family_id:familyId,birth_gregorian_date:greg,
-      birth_hebrew_day:validDay?day:null,birth_hebrew_month:validMonth?month:"AMBIGUOUS_ADAR",
-      birth_hebrew_year:validYear?year:null,date_origin:greg?"FROM_GREGORIAN":"EXPLICIT_HEBREW",
+      birth_hebrew_day:null,birth_hebrew_month:validMonth?month:"AMBIGUOUS_ADAR",
+      birth_hebrew_year:null,birth_hebrew_day_text:validDay&&day!==null?hebrewNumeralText_(day):null,birth_hebrew_year_text:validYear&&year!==null?hebrewNumeralText_(year%1000):null,date_origin:greg?"FROM_GREGORIAN":"EXPLICIT_HEBREW",
       born_after_sunset:["YES","NO","UNKNOWN"].includes(sunset)?sunset:"UNKNOWN",
       date_status:validDay&&validYear&&validMonth&&complete&&(!greg||sunset!=="UNKNOWN")?"COMPLETE":"NEEDS_REVIEW"
     }
@@ -164,9 +164,11 @@ function buildFamilyRowPlan_(row,sourceRow,cfg) {
         deceased_parent_id:parentId,family_id:familyId,
         parent_role:parent.role,full_name:fullName,
         death_gregorian_date:safeDate_(cell_(row,parent.deathGregorian)),
-        death_hebrew_day:null,\n        death_hebrew_day_text:parent.deathHebrewDay?hebrewNumeralText_(Number(cell_(row,parent.deathHebrewDay))):null,
+        death_hebrew_day:null,
+        death_hebrew_day_text:parent.deathHebrewDay?hebrewNumeralText_(Number(cell_(row,parent.deathHebrewDay))):null,
         death_hebrew_month:clean_(cell_(row,parent.deathHebrewMonth)).toUpperCase()||null,
-        death_hebrew_year:null,\n        death_hebrew_year_text:parent.deathHebrewYear?hebrewNumeralText_(Number(cell_(row,parent.deathHebrewYear))%1000):null,
+        death_hebrew_year:null,
+        death_hebrew_year_text:parent.deathHebrewYear?hebrewNumeralText_(Number(cell_(row,parent.deathHebrewYear))%1000):null,
         date_origin:parent.deathGregorian?"FROM_GREGORIAN":"EXPLICIT_HEBREW",
         death_after_sunset:clean_(cell_(row,parent.afterSunset)).toUpperCase()||"UNKNOWN",
         date_status:"NEEDS_REVIEW"
