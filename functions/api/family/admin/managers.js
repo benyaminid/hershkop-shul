@@ -1,6 +1,6 @@
 import{json,isAdmin,sameOrigin}from "../../../_lib/admin-auth.js";
 import{principal}from "../../../_family/google_auth.js";
-const EMAIL=/^[^\s@]+@[^\s@]+\\.[^\s@]+$/;
+const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function authorize(request,env){
  const actor=await principal(request,env);
  if(actor?.type==="ADMIN")return true;
