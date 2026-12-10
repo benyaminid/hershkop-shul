@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-10, 10.12.26 11:58
+עודכן לאחרונה: 2026-12-10, 10.12.26 12:16
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף ברירת מחדל לשינויים: `main` (Production), עד להודעה אחרת מבעל האתר; `preview` הוא ענף הבדיקה ואינו משתנה אלא לפי בקשה מפורשת.
 
@@ -84,6 +84,15 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 הגדרות Build הידועות בשתי הסביבות: Build command `exit 0`, Output directory `.`. יש לאמת את ההגדרות בחשבון לפני שינוי.
 
 ## 4. ארכיטקטורה ומקורות אמת
+
+## גיבוי מסדי הנתונים (Production)
+
+- Worker ייעודי: `hershkop-d1-backup`; קוד המקור: `workers/d1-backup.js`.
+- גיבוי אוטומטי יומי בשעה 02:00 UTC (04:00 בישראל בחורף, 05:00 בקיץ) של שני מסדי Production: `hershkop-family` ו-`hershkop-inventory`.
+- הקבצים נשמרים כ-dump SQL ב-bucket הפרטי `hershkop-d1-backups`, תחת `daily/family/` ו-`daily/inventory/`. ה-dump כולל סכמות, נתונים, אינדקסים, טריגרים ותצוגות, וכן manifest עם SHA-256 ומספרי טבלאות/רשומות.
+- Worker מוחק אוטומטית קבצים בני יותר מ-90 יום. גיבויי Preview אינם כלולים. אין גישה ציבורית ל-bucket.
+- הגיבוי הוא שכבת שחזור עצמאית בנוסף ל-D1 Time Travel; GitHub שומר את קוד המקור בלבד ואינו גיבוי של נתוני D1.
+
 
 - **Frontend:** בעיקר `index.html`, ובו HTML, CSS ו-JavaScript של האתר.
 - **ממשק ניהול:** `admin.html`.
@@ -2502,4 +2511,12 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 ### 10.12.2026 11:58 – תיקון תבנית אימות כתובת מייל בשרת (v221 → v222)
 - תוקנה נקודת האסקייפ לפני הנקודה בתבנית כתובת המייל ב-`functions/api/family/admin/managers.js`, כך שהשרת מקבל כתובות תקינות כגון `name@example.com` ודוחה כתובות שאינן תקינות.
 - `index.html`: חותמת העדכון עודכנה ל-10.12.26 11:58, גרסת ממשק v222. `sw.js`: מטמון `hershkop-shul-v222`.
+- יעד: Production בלבד (`main`); Preview לא שונה.
+
+### 10.12.2026 12:16 – הוספת גיבוי D1 תקופתי ל-R2 (v222 → v223)
+- נוסף `workers/d1-backup.js`: Worker ייעודי שמייצא את מסדי Production `hershkop-family` ו-`hershkop-inventory` ל-dump SQL הכולל סכמות, נתונים, אינדקסים, טריגרים ותצוגות. נוצר manifest עם SHA-256 ומוני טבלאות/רשומות.
+- הגיבויים נשמרים ב-bucket הפרטי `hershkop-d1-backups` תחת `daily/family/` ו-`daily/inventory/`. מוגדר Cron יומי בשעה 02:00 UTC; קבצים בני יותר מ-90 יום נמחקים אוטומטית. Preview אינו נכלל.
+- Cloudflare Worker `hershkop-d1-backup` מקושר ל-D1 Production ול-R2 בלבד. אין endpoint ציבורי שמחזיר נתוני גיבוי.
+- `index.html`: חותמת עדכון 10.12.26 12:16, גרסת ממשק v223. `sw.js`: מטמון `hershkop-shul-v223`.
+- אימות תשתית: ה-bucket קיים ברשימת R2; שני מסדי D1 אומתו וקיימות בהם 23 ו-4 טבלאות יישום בהתאמה. פריסת ה-Worker וה-Cron תאומת לאחר יצירת המשאב; ריצת גיבוי ראשונה ותכולת הקבצים טרם אומתו.
 - יעד: Production בלבד (`main`); Preview לא שונה.
