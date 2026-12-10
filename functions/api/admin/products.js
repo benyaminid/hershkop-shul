@@ -28,7 +28,7 @@ function cleanInput(input) {
   const tags = Array.isArray(input.tags) ? input.tags.filter(x => x === "מבצע" || x === "חדש") : [];
   if (!name || name.length > 120 || description.length > 2000 || images.length > 12 || images.some(x => x.length > 1000) || emoji.length > 16) return null;
   if (!Number.isFinite(price) || price < 0 || (stock !== null && (!Number.isFinite(stock) || stock < 0))) return null;
-  if (images.some(image => !new RegExp("^(https:|/img/|/api/images/)", "i").test(image))) return null;
+  if (images.some(image => !new RegExp("^(https://|/img/|/api/images/)", "i").test(image))) return null;
   const fields = {
     Name: name,
     Price: price,
