@@ -1,16 +1,24 @@
-async function getLottery(env) {
-  if (!env.PRODUCT_IMAGES) throw new Error("LotteryStorageUnavailable");
-  const object = await env.PRODUCT_IMAGES.get("weekly-lottery.json");
-  if (!object) throw new Error("LotteryStorageUnavailable");
-  const lottery = JSON.parse(await object.text());
-  if (!lottery || !Array.isArray(lottery.nums) || lottery.nums.length !== 5 ||
-      !lottery.registrations || typeof lottery.registrations !== "object" ||
-      Array.isArray(lottery.registrations)) throw new Error("LotteryStorageInvalid");
-  const numbers = lottery.nums.map(value => String(value));
-  if (numbers.some(value => !/^[0-9]{1,4}$/.test(value)) || new Set(numbers).size !== 5) {
+async function getAllowedNumbers(request, env) {
+  let values = null;
+  if (env.PRODUCT_IMAGES) {
+    const object = await env.PRODUCT_IMAGES.get("weekly-lottery.json");
+    if (object) {
+      const lottery = JSON.parse(await object.text());
+      values = lottery?.nums;
+    }
+  }
+  if (!values) {
+    const response = await fetch(new URL("/site.json", request.url), { cache: "no-store" });
+    if (!response.ok) throw new Error("LotteryConfigUnavailable");
+    const site = await response.json();
+    values = site?.winners?.nums;
+  }
+  if (!Array.isArray(values) || values.length !== 5) throw new Error("LotteryConfigInvalid");
+  const numbers = values.map((value) => String(value));
+  if (numbers.some((value) => !/^[0-9]{1,4}$/.test(value)) || new Set(numbers).size !== 5) {
     throw new Error("LotteryConfigInvalid");
   }
-  return { lottery, numbers };
+  return new Set(numbers);
 }
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -27,16 +35,21 @@ function validName(value) {
   return typeof value === "string" &&
     value.trim().length > 0 &&
     value.trim().length <= 50 &&
-    /^[\\p{L}\\p{M}][\\p{L}\\p{M}\\s'’-]*$/u.test(value.trim());
+    /^[\p{L}\p{M}][\p{L}\p{M}\s'’-]*$/u.test(value.trim());
 }
 
 export async function onRequest({ request, env }) {
-  try {
-    const { lottery, numbers } = await getLottery(env);
-
-    if (request.method === "GET") {
-      const winners = numbers.map(number => {
-        const registration = lottery.registrations[number] || null;
+  if (request.method === "GET") {
+    try {
+      const allowedNumbers = await getAllowedNumbers(request, env);
+      if (!env.PRODUCT_IMAGES) throw new Error("WinnerStorageUnavailable");
+      const object = await env.PRODUCT_IMAGES.get("weekly-lottery.json");
+      if (!object) throw new Error("WinnerStorageUnavailable");
+      const lottery = JSON.parse(await object.text());
+      const registrations = lottery?.registrations && typeof lottery.registrations === "object" && !Array.isArray(lottery.registrations)
+        ? lottery.registrations : {};
+      const winners = Array.from(allowedNumbers).map(number => {
+        const registration = registrations[number] || null;
         return {
           number,
           registered: !!registration,
@@ -45,20 +58,38 @@ export async function onRequest({ request, env }) {
         };
       });
       return json({ winners });
+    } catch (error) {
+      console.error("Winner status lookup failed:", error?.message || "UnknownError");
+      return json({ error: "Unable to load winner status", diagnostic: error?.message || "UnknownError" }, 503);
     }
+  }
 
-    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  try {
     const body = await request.json();
     const number = String(body?.number ?? "");
-    const firstName = typeof body?.firstName === "string" ? body.firstName.trim() : "";
-    const lastName = typeof body?.lastName === "string" ? body.lastName.trim() : "";
+    const allowedNumbers = await getAllowedNumbers(request, env);
+    const firstName = body?.firstName?.trim();
+    const lastName = body?.lastName?.trim();
 
-    if (!numbers.includes(number) || !validName(firstName) || !validName(lastName)) {
+    if (!allowedNumbers.has(number) || !validName(firstName) || !validName(lastName)) {
       return json({ error: "נא למלא שם פרטי ושם משפחה תקינים" }, 400);
     }
-    if (lottery.registrations[number]) return json({ error: "הזכייה במספר זה כבר נרשמה" }, 409);
 
+    if (!env.PRODUCT_IMAGES) throw new Error("WinnerStorageUnavailable");
+    const object = await env.PRODUCT_IMAGES.get("weekly-lottery.json");
+    if (!object) throw new Error("WinnerStorageUnavailable");
+    const lottery = JSON.parse(await object.text());
+    if (!lottery || !Array.isArray(lottery.nums) ||
+        !lottery.registrations || typeof lottery.registrations !== "object" ||
+        Array.isArray(lottery.registrations)) {
+      throw new Error("LotteryStorageInvalid");
+    }
+    if (!lottery.nums.map(String).includes(number)) {
+      return json({ error: "המספר אינו שייך להגרלה הנוכחית" }, 400);
+    }
+    if (lottery.registrations[number]) return json({ error: "הזכייה במספר זה כבר נרשמה" }, 409);
     lottery.registrations = {
       ...lottery.registrations,
       [number]: { firstName, lastName, registeredAt: new Date().toISOString() }
@@ -69,6 +100,6 @@ export async function onRequest({ request, env }) {
     return json({ success: true });
   } catch (error) {
     console.error("Winner registration failed:", error?.message || "UnknownError");
-    return json({ error: "לא ניתן לטעון או לשמור את נתוני הזוכים כרגע" }, 503);
+    return json({ error: "לא ניתן לשמור כרגע. נסו שוב מאוחר יותר" }, 503);
   }
 }
