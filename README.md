@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-10, 03:55
+עודכן לאחרונה: 2026-12-10, 03:57
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -2257,7 +2257,7 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - אימות: Cloudflare D1 החזיר ספירות זהות בכל הטבלאות שהועתקו; 290/290 אנשים ב-Production עם `publish_birthday=0`; שני מנהלי מערכת פעילים הועתקו. טרם הושלמו פריסת Production, בדיקת Google login ובדיקת סנכרון Apps Script.
 
 
-### 10.12.2026 03:52 – ניתוק מלא של Airtable מסביבת Preview (v178 → v179)
+### 10.12.2026 03:57 – השלמת תיעוד ותיקון ולידציית תמונות ב-Preview (v180 → v181)
 - `functions/api/products.js`: קריאת מוצרים מתבצעת מ-R2 בלבד; הוסרו קריאות Airtable, משתני Airtable ו-fallback.
 - `functions/api/admin/products.js`: CRUD מוצרים ב-Preview פועל מול `products.json` ב-R2 בלבד.
 - `functions/api/winners.js`: קריאה ורישום זוכים פועלים מול `weekly-lottery.json` ב-R2 בלבד; הוסר fallback ל-Airtable.
@@ -2265,8 +2265,8 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `netlify/functions/products.mjs` ו-`netlify/functions/winners.mjs`: נקודות הקצה ההיסטוריות הושבתו ומחזירות HTTP 410.
 - Cloudflare Pages Preview: הוסרו המשתנים `AIRTABLE_BASE_ID` ו-`AIRTABLE_TABLE_NAME`. נשארו `GOOGLE_CLIENT_ID`, `PREVIEW_MODE` ו-`SHEETS_SYNC_ACTOR_EMAIL`; חיבורי R2 ו-D1 נשמרו.
 - לא נמחקו Base או רשומות Airtable. בסיסי Airtable נשמרים כארכיון היסטורי בלבד.
-- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v178 ל-v179; חותמת העדכון עודכנה ל-10.12.26 03:52.
-- אימות: אובייקטי `products.json` ו-`weekly-lottery.json` קיימים ב-R2 Preview. לאחר פריסת Preview יש לבדוק GET מוצרים, GET/POST זוכים ופעולות CRUD.
+- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v180 ל-v181; חותמת העדכון עודכנה ל-10.12.26 03:57.
+- אימות: אובייקטי `products.json` ו-`weekly-lottery.json` קיימים ב-R2 Preview. Cloudflare Preview settings GET אישר שמשתני Airtable הוסרו. בדיקות API חיות יבוצעו לאחר השלמת הפריסה.
 - Preview בלבד; לא שונו `main`, Production או נתוני Production.
 
 ### 08.12.2026 – תיקון הרשאות מנהלי משפחה
