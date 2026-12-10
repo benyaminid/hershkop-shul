@@ -12,8 +12,8 @@ const TABLES = Object.freeze({
   },
   persons: {
     pk: "person_id",
-    insert: ["person_id","family_id","role","child_index","first_name","last_name","nickname","gender","tribal_status","publish_birthday","is_active"],
-    update: ["role","child_index","first_name","last_name","nickname","gender","tribal_status","publish_birthday","is_active"]
+    insert: ["person_id","family_id","role","child_index","first_name","last_name","nickname","phone_number","gender","tribal_status","publish_birthday","is_active"],
+    update: ["role","child_index","first_name","last_name","nickname","phone_number","gender","tribal_status","publish_birthday","is_active"]
   },
   person_birth_dates: {
     pk: "person_id",
@@ -153,6 +153,7 @@ function validateValues(table, row) {
       fail("NON_CHILD_WITH_INDEX", "Only CHILD may have child_index");
     }
     if (!row.first_name || !row.last_name) fail("MISSING_PERSON_NAME", "first_name and last_name are required");
+    if (row.phone_number != null && (typeof row.phone_number !== "string" || row.phone_number.length > 30 || !/^[+0-9().\\s-]+$/.test(row.phone_number) || (row.phone_number.match(/\\d/g) || []).length < 7 || (row.phone_number.match(/\\d/g) || []).length > 15)) fail("INVALID_PHONE_NUMBER", "phone_number must contain 7-15 digits and valid phone characters");
     if (!["COHEN","LEVI","ISRAEL","UNKNOWN","NOT_APPLICABLE"].includes(row.tribal_status || "UNKNOWN")) fail("INVALID_TRIBAL_STATUS", "tribal_status must be COHEN, LEVI, ISRAEL, UNKNOWN, or NOT_APPLICABLE");
     if (row.gender === "F" && row.tribal_status && !["UNKNOWN","NOT_APPLICABLE"].includes(row.tribal_status)) fail("TRIBAL_STATUS_NOT_APPLICABLE", "Female persons must use UNKNOWN or NOT_APPLICABLE for tribal status");
     if (row.gender === "M" && row.tribal_status === "NOT_APPLICABLE") fail("TRIBAL_STATUS_REQUIRED", "Male persons require a tribal status or UNKNOWN");
