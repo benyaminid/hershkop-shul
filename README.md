@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-08, 17:11
+עודכן לאחרונה: 2026-12-10, 03:52
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -56,7 +56,7 @@
 | אתר Netlify הישן | https://hershkop-shul.netlify.app/ |
 | GitHub | https://github.com/benyaminid/hershkop-shul |
 | Cloudflare Dashboard | https://dash.cloudflare.com/ |
-| Airtable ראשי | https://airtable.com/app4Bzao9FxtOgAS8 |
+| Airtable היסטורי (מנותק מכל הסביבות) | https://airtable.com/app4Bzao9FxtOgAS8 |
 | Base ID ראשי | `app4Bzao9FxtOgAS8` |
 | Base ID לבדיקות | `appVHt4cPej13ek5a` |
 
@@ -65,7 +65,7 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 **סביבת Production:**
 - ענף מקור: `main`.
 - כתובת קבועה: https://hershkop-shul.pages.dev/
-- נתוני Airtable: Base `app4Bzao9FxtOgAS8`, טבלת `Products`.
+- נתוני מוצרים: Cloudflare R2, bucket `hershkop-product-images`, אובייקט `products.json`. אין חיבור פעיל ל-Airtable.
 - תמונות מוצרים ב-R2: bucket בשם `hershkop-product-images`.
 - כל commit ל-`main` מפעיל פריסת Production אוטומטית.
 
@@ -75,10 +75,10 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 - כתובת פריסה מוצלחת אחרונה שנבדקה: https://42d0f4dc.hershkop-shul.pages.dev/
 - ה-commit של הפריסה האחרונה שנבדקה: `ff20e3a3845af6da8fd1202ccd8b409e3959ec70`.
 - משתנה הסביבה `PREVIEW_MODE=true`.
-- נתוני Airtable נפרדים: Base `appVHt4cPej13ek5a), טבלת `Products`.
+- נתוני מוצרים: Cloudflare R2 נפרד, bucket `hershkop-shul-preview`, אובייקט `products.json`. אין חיבור פעיל ל-Airtable ואין משתני Airtable ב-Preview.
 - תמונות מוצרים נשמרות ב-R2 נפרד: bucket בשם `hershkop-shul-preview`.
 - הגדרת Cloudflare מאפשרת פריסות Preview לענפים שאינם Production; הענף הייעודי לעבודה ולבדיקה בפרויקט הוא `preview`.
-- סביבת הבדיקות מופרדת מנתוני Production ב-Airtable וב-R2. אין להחליף או לשתף ביניהם מזהי Base, buckets או נתונים.
+- סביבת הבדיקות מופרדת מנתוני Production באמצעות bucket R2 נפרד ו-D1 נפרד. אין חיבור Airtable באף אחת מהסביבות.
 - כל שינוי שמיועד לבדיקה יש לבצע בענף `preview` ולוודא את תוצאת הפריסה בכתובת הבדיקות. אין למזג ל-`main` או לפרסם Production בלי הוראה מפורשת מבעל האתר.
 
 **כלל בחירת סביבה:** לפני כל שינוי יש לוודא במפורש אם הוא מיועד ל-Production (`main`) או ל-Preview (`preview`). אם בעל האתר לא ציין את הסביבה, יש לעצור ולשאול. אין לנחש ואין לבצע commit לענף הלא נכון.
@@ -90,15 +90,15 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 - **Frontend:** בעיקר `index.html`, ובו HTML, CSS ו-JavaScript של האתר.
 - **ממשק ניהול:** `admin.html`.
 - **Backend:** Cloudflare Pages Functions בתיקייה `functions/`.
-- **נתוני מוצרים:** Airtable, טבלת Products.
-- **נתוני הגרלה וזוכים:** Airtable, טבלת Lottery Winners.
+- **נתוני מוצרים:** Cloudflare R2, אובייקט `products.json` ב-bucket נפרד לכל סביבה.
+- **נתוני הגרלה וזוכים:** Cloudflare R2, אובייקט `weekly-lottery.json` ב-bucket נפרד לכל סביבה.
 - **תמונות חדשות:** Cloudflare R2.
 - **תמונות ותיקות:** תיקיית `img/` במאגר, ככל שהמוצרים עדיין מפנים אליהן.
 - **תוכן סטטי וגיבוי נתונים:** `site.json` ב-root של המאגר (ראו להלן).
 - **PWA:** `manifest.webmanifest`, `sw.js`, וקובצי `icons/`.
 - **תאימות לאתר הישן:** `netlify/functions/` ו-`netlify.toml`.
 
-Airtable הוא מקור הנתונים הפעיל למוצרים ולזוכים. אין לערוך מוצרים רק ב-HTML ולצפות שהשינוי יישמר בנתונים. לפני שינוי יש לבדוק אם נתוני גיבוי סטטיים קיימים בקוד.
+**Airtable מנותק לחלוטין מ-Production ומ-Preview.** קטלוג המוצרים מנוהל ב-R2, והגרלה ורישומי הזוכים נשמרים ב-`weekly-lottery.json` ב-R2. בסיסי Airtable הישנים נשמרים כארכיון היסטורי בלבד; אין קריאות API, כתיבות API או fallback אליהם.
 
 **`site.json` (נבדק ב-17.11.2026):** הקובץ קיים ב-root של `main`. הוא כולל את המפתחות `products` (34 מוצרי גיבוי סטטיים: מזהים 2000–2026 ו-3001–3007, עם מחיר, מלאי, אימוג'י ומזהה תמונה), `pages` (טקסטי העמודים fathers, bulletin, links ו-news, כולל כותרת העלון הנוכחית), `home` (תמונת הירו, כפתור, אריחי ניווט ובאנרים), `bull` (מזהי עמודי העלון) ו-`winners` (`wk` – כותרת השבוע, `nums` – המספרים הזוכים). מוצרי הגיבוי בו אינם מקור האמת של החנות; מקורם הפעיל Airtable דרך `/api/products`. לפני עריכת הקובץ יש לקרוא את אופן הטעינה שלו ב-`index.html`.
 
@@ -207,7 +207,7 @@ Table ID: `tbl6n85XwiAZ1gXTk`.
 - `Child Last Name`: שם משפחה.
 - `Registered`: האם הזכייה נרשמה.
 
-המספרים הפעילים נקראים מתוך R2 (`weekly-lottery.json`) דרך `GET /api/lottery`; לפני ההגרלה הראשונה המערכת משתמשת ב-fallback ל-`site.json`. חמשת המספרים הזוכים נשמרים ב-R2, והיסטוריית ההגרלות נשמרת באותו אובייקט. `POST /api/lottery` מוגן ב-Session מנהל וב-Origin תואם. מנוע ההגרלה פועל ב-Cloudflare Pages Function ומשתמש ב-Web Crypto עם rejection sampling לבחירה אחידה של חמישה מספרים שונים. רשומות הזוכים ב-Airtable נשמרות כרשומות נפרדות, כדי שמספר כרטיס יוכל לזכות שוב בהגרלה עתידית.
+המספרים הפעילים נקראים מתוך R2 (`weekly-lottery.json`) דרך `GET /api/lottery`; לפני ההגרלה הראשונה המערכת משתמשת ב-fallback ל-`site.json`. חמשת המספרים הזוכים נשמרים ב-R2, והיסטוריית ההגרלות נשמרת באותו אובייקט. `POST /api/lottery` מוגן ב-Session מנהל וב-Origin תואם. מנוע ההגרלה פועל ב-Cloudflare Pages Function ומשתמש ב-Web Crypto עם rejection sampling לבחירה אחידה של חמישה מספרים שונים. רישומי הזוכים נשמרים תחת `registrations` באותו אובייקט R2. כל הגרלה חדשה מאפסת את מצב הרישום הפעיל, כך שמספר יכול לזכות שוב בשבוע אחר.
 
 ה-API בודק שהמספר נמצא ברשימה הפעילה, ששני השמות תקינים ושלא נרשמה זכייה זו קודם. אורך כל שם מוגבל ל-50 תווים, והבדיקה מאפשרת אותיות Unicode, סימני ניקוד, רווחים, גרש וסימנים דומים.
 
@@ -221,7 +221,7 @@ Table ID: `tbl6n85XwiAZ1gXTk`.
 - קורא את כל הרשומות ב-Airtable בעמודים של עד 100.
 - משתמש ב-`AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`.
 - מחזיר מערך מוצרים עם המפתחות:
-  - `id`: Legacy ID אם קיים, אחרת Airtable record id.
+  - `id`: Legacy ID אם קיים, אחרת מזהה הרשומה שב-R2.
   - `n`: שם.
   - `p`: מחיר.
   - `s`: מלאי או null.
@@ -256,7 +256,7 @@ Table ID: `tbl6n85XwiAZ1gXTk`.
 
 - מאמת את המספר מול ההגרלה הפעילה ב-R2 בכל בקשה. כאשר קיימת הגרלה חדשה, מצב הרישום נשמר בנפרד עבורה, כך שמספר יכול לזכות שוב בשבוע אחר.
 - **הרישום הנוכחי הוא ידני ואינו דורש סריקת כרטיס, צילום, אימות AI או `verifyToken`.** המשתמש בוחר את אחד מחמשת המספרים הזוכים הפנויים, מזין שם פרטי ושם משפחה ושולח.
-- השרת בודק שהמספר נמצא ברשימת חמשת המספרים הפעילים, שהשמות תקינים (עד 50 תווים לכל שם), ושהזכייה טרם נרשמה. לאחר מכן הוא יוצר רשומה חדשה ב-Airtable ומעדכן את מצב הרישום של ההגרלה הנוכחית ב-R2. רישום חוזר לאותו מספר באותה הגרלה נדחה ב-409.
+- השרת בודק שהמספר נמצא ברשימת חמשת המספרים הפעילים, שהשמות תקינים (עד 50 תווים לכל שם), ושהזכייה טרם נרשמה. לאחר מכן הוא שומר את השם הפרטי, שם המשפחה וחותמת הזמן תחת `registrations[number]` ב-`weekly-lottery.json` ב-R2. רישום חוזר לאותו מספר באותה הגרלה נדחה ב-409.
 - אין להוסיף מחדש דרישת סריקה או אסימון לרישום ללא בקשה מפורשת מבעל האתר.
 
 Body:
@@ -270,9 +270,9 @@ Body:
 - `GET /api/admin/products`: קריאת מוצרים.
 - `POST /api/admin/products`: יצירת מוצר. אם המוצר אינו מוסתר, הוא נכנס לתור ההתראות "מוצרים חדשים" (סעיף 13א).
 - `PATCH /api/admin/products`: עדכון מוצר לפי recordId. אינו שולח התראה.
-- `DELETE /api/admin/products`: כברירת מחדל מבצע soft-hide על ידי `Hidden=true`. כאשר נשלח `{ recordId, permanent: true }`, השרת מבצע מחיקה פיזית של הרשומה ב-Airtable באמצעות DELETE ומחזיר `deleted: true`. המחיקה הפיזית מתאפשרת רק בעקבות הוראה מפורשת של בעל האתר דרך כפתור המחיקה במסך הניהול.
+- `DELETE /api/admin/products`: כברירת מחדל מבצע soft-hide על ידי `Hidden=true`. כאשר נשלח `{ recordId, permanent: true }`, השרת מסיר את הרשומה מאובייקט `products.json` ב-R2 ומחזיר `deleted: true`.
 
-הכתיבה משתמשת ב-`AIRTABLE_WRITE_TOKEN`. קלט המוצר כולל name, price, stock, description, images או image, emoji, tags, onSale, showZero, hidden. הקוד מגביל עד 12 תמונות, עד 2,000 תווים לתיאור ועד 120 תווים לשם. המחיר והמלאי חייבים להיות מספרים לא שליליים; תמונות מתקבלות רק בכתובות HTTPS, בנתיב /img/ או בנתיב /api/images/.
+הקריאה והכתיבה מתבצעות ישירות ל-R2 דרך binding `PRODUCT_IMAGES`; אין צורך בטוקן Airtable. קלט המוצר כולל name, price, stock, description, images או image, emoji, tags, onSale, showZero, hidden. הקוד מגביל עד 12 תמונות, עד 2,000 תווים לתיאור ועד 120 תווים לשם. המחיר והמלאי חייבים להיות מספרים לא שליליים; תמונות מתקבלות רק בכתובות HTTPS, בנתיב /img/ או בנתיב /api/images/.
 
 שדה Category אינו נכתב על ידי עורך המוצרים.
 
@@ -423,7 +423,7 @@ Binding ב-Pages: `PRODUCT_IMAGES`.
 
 מקור האמת של ההגרלה הנוכחית הוא `weekly-lottery.json` ב-R2, דרך `/api/lottery`; `site.json` משמש fallback בלבד לפני ההגרלה הראשונה. במסך `/admin.html` קיימת לשונית "הגרלה שבועית" עם שדה מספרים: פסיק מפריד בין מספרים בודדים, ומקף מרחיב טווח כולל. ניתן לשלב בין הסוגים. המערכת מוודאת לפחות חמישה מספרים שונים, בוחרת חמישה ללא החזרה במנוע קריפטוגרפי בצד השרת, ושומרת את התוצאות וההיסטוריה ב-R2. רשומות הזוכים ב-Airtable נוצרות בנפרד לכל רישום. מצב הזכייה והרישום של ההגרלה הנוכחית נשמר ב-R2, ולכן מספר יכול לזכות שוב בשבוע אחר בלי לרשת סטטוס רישום ישן.
 
-רישום זוכה שומר שם פרטי ושם משפחה ב-Airtable ומסמן Registered=true. האתר מציג את שם הזוכה בשתי שורות. יש לשמור על קריאות, התאמה לגודל המלבן ורווח אנכי קטן בין השורות. אין לשנות עיצוב זה ללא בקשה.
+רישום זוכה שומר שם פרטי ושם משפחה תחת `registrations[number]` ב-`weekly-lottery.json` ב-R2. האתר מציג את שם הזוכה בשתי שורות. יש לשמור על קריאות, התאמה לגודל המלבן ורווח אנכי קטן בין השורות. אין לשנות עיצוב זה ללא בקשה.
 
 תוכן הפעילות והנהלים נמצא ב-`index.html` וב-`site.json` (ראו סעיף 4); יש לאמת מול הקוד איזה מהם משמש בפועל לפני עריכה.
 
@@ -2257,7 +2257,7 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - אימות: Cloudflare D1 החזיר ספירות זהות בכל הטבלאות שהועתקו; 290/290 אנשים ב-Production עם `publish_birthday=0`; שני מנהלי מערכת פעילים הועתקו. טרם הושלמו פריסת Production, בדיקת Google login ובדיקת סנכרון Apps Script.
 
 
-### 08.12.2026 – תיקון הרשאות מנהלי משפחה
+### 10.12.2026 03:52 – ניתוק מלא של Airtable מסביבת Preview (v178 → v179)\n- `functions/api/products.js`: קריאת מוצרים מתבצעת מ-R2 בלבד; הוסרו קריאות Airtable, משתני Airtable ו-fallback.\n- `functions/api/admin/products.js`: CRUD מוצרים ב-Preview פועל מול `products.json` ב-R2 בלבד.\n- `functions/api/winners.js`: קריאה ורישום זוכים פועלים מול `weekly-lottery.json` ב-R2 בלבד; הוסר fallback ל-Airtable.\n- `index.html`: הוסרו טקסט וקישור ניהול ל-Airtable והודעות שגיאה שמזכירות אותו.\n- `netlify/functions/products.mjs` ו-`netlify/functions/winners.mjs`: נקודות הקצה ההיסטוריות הושבתו ומחזירות HTTP 410.\n- Cloudflare Pages Preview: הוסרו המשתנים `AIRTABLE_BASE_ID` ו-`AIRTABLE_TABLE_NAME`. נשארו `GOOGLE_CLIENT_ID`, `PREVIEW_MODE` ו-`SHEETS_SYNC_ACTOR_EMAIL`; חיבורי R2 ו-D1 נשמרו.\n- לא נמחקו Base או רשומות Airtable. בסיסי Airtable נשמרים כארכיון היסטורי בלבד.\n- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v178 ל-v179; חותמת העדכון עודכנה ל-10.12.26 03:52.\n- אימות: אובייקטי `products.json` ו-`weekly-lottery.json` קיימים ב-R2 Preview. לאחר פריסת Preview יש לבדוק GET מוצרים, GET/POST זוכים ופעולות CRUD.\n- Preview בלבד; לא שונו `main`, Production או נתוני Production.\n\n### 08.12.2026 – תיקון הרשאות מנהלי משפחה
 - אומת שמסד הנתונים מכיל 69 הרשאות פעילות ומאושרות: 68 משויכות לראשי משפחה ואחת לבת זוג. כולן סומנו `can_manage_family=1` ב-Preview וב-Production; נוספו 69 רשומות Audit בכל סביבה; סך ה-Audit בכל מסד לאחר העדכון: 8,540.
 - `functions/api/family/admin/import.js`: חשבון ראש המשפחה החדש נוצר כמנהל משפחה.
 - `functions/api/family/admin/normalize-imported.js`: נרמול עתידי שומר על הרשאת ניהול קבועה ל-HEAD ול-SPOUSE ואינו מאפס אותה.
