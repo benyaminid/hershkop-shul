@@ -1,6 +1,7 @@
 import{json,sameOrigin}from "../../_lib/admin-auth.js";
 import{principal,emailFor,sessionIdFor}from "../../_family/google_auth.js";
-import{hebrewNumeral,parseHebrewNumeral}from "../../_family/hebrew_date_text.js";\nimport{rebuildEventOccurrences}from "../../_family/event_generation.js";
+import{hebrewNumeral,parseHebrewNumeral}from "../../_family/hebrew_date_text.js";
+import{rebuildEventOccurrences}from "../../_family/event_generation.js";
 const MONTHS=new Set(["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CHESHVAN","KISLEV","TEVET","SHEVAT","ADAR","ADAR_I","ADAR_II","AMBIGUOUS_ADAR"]);
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const val=x=>x===null||x===undefined?"":String(x);
