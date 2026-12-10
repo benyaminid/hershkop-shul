@@ -25,7 +25,7 @@ export async function onRequest(context){
   const people=Array.isArray(b.people)?b.people:[],deceased=Array.isArray(b.deceasedParents)?b.deceasedParents:[],links=Array.isArray(b.links)?b.links:[];
   if(people.length>20||deceased.length>20||links.length>50)return json({error:"חריגה ממספר הרשומות המותר"},400);
   for(const x of people){
-   if(!x||typeof x.id!=="string")return json({error:"נתוני בן משפחה לא תקינים"},400);
+   if(!x||typeof x.id!=="string")return json({error:"נתוני בן משפחה לא תקינים"},400);if(x.publishBirthday!==undefined&&typeof x.publishBirthday!=="boolean")return json({error:"העדפת שיתוף יום ההולדת אינה תקינה"},400);
    const isNew=x.isNew===true;let childIndex=null,old=null;
    if(isNew){
     if(x.personVersion!==0)return json({error:"נתוני בן משפחה חדש לא תקינים"},400);
@@ -45,8 +45,8 @@ export async function onRequest(context){
    const first=String(x.firstName||"").trim(),last=String(x.lastName||"").trim(),nickname=String(x.nickname||"").trim(),gender=["M","F","UNKNOWN"].includes(x.gender)?x.gender:"UNKNOWN";
    if(!first||!last||first.length>100||last.length>100||nickname.length>100)return json({error:"יש להזין שם פרטי ושם משפחה תקינים"},400);
    const tribal=gender==="M"&&["COHEN","LEVI","ISRAEL","UNKNOWN"].includes(x.tribalStatus)?x.tribalStatus:gender==="F"?"NOT_APPLICABLE":"UNKNOWN";
-   if(isNew)ops.push({table:"persons",action:"INSERT",payload:{person_id:x.id,family_id:actor.familyId,role:x.role==="SPOUSE"?"SPOUSE":"CHILD",child_index:childIndex,first_name:first,last_name:last,nickname:nickname||null,gender:x.role==="SPOUSE"?"F":gender,tribal_status:x.role==="SPOUSE"?"NOT_APPLICABLE":tribal,publish_birthday:x.publishBirthday===false?0:1}});
-   else ops.push({table:"persons",action:"UPDATE",payload:{person_id:x.id,family_id:actor.familyId,expected_version:x.personVersion,first_name:first,last_name:last,nickname:nickname||null,gender,tribal_status:tribal,publish_birthday:x.publishBirthday===false?0:1}});
+   if(isNew)ops.push({table:"persons",action:"INSERT",payload:{person_id:x.id,family_id:actor.familyId,role:x.role==="SPOUSE"?"SPOUSE":"CHILD",child_index:childIndex,first_name:first,last_name:last,nickname:nickname||null,gender:x.role==="SPOUSE"?"F":gender,tribal_status:x.role==="SPOUSE"?"NOT_APPLICABLE":tribal,publish_birthday:x.publishBirthday===true?1:0}});
+   else ops.push({table:"persons",action:"UPDATE",payload:{person_id:x.id,family_id:actor.familyId,expected_version:x.personVersion,first_name:first,last_name:last,nickname:nickname||null,gender,tribal_status:tribal,...(typeof x.publishBirthday==="boolean"?{publish_birthday:x.publishBirthday?1:0}:{})}});
    const bd=dates(x.birth||{},true),oldBirth=isNew?null:await env.FAMILY_DB.prepare("SELECT version FROM person_birth_dates WHERE person_id=? AND family_id=?").bind(x.id,actor.familyId).first();
    if(oldBirth){if(x.birthVersion!==Number(oldBirth.version))return json({error:"תאריך הלידה השתנה. רענן ונסה שוב."},409);ops.push({table:"person_birth_dates",action:"UPDATE",payload:{person_id:x.id,family_id:actor.familyId,expected_version:Number(oldBirth.version),...bd}})}
    else{if(!isNew&&x.birthVersion!==null&&x.birthVersion!==undefined)return json({error:"נתוני הלידה השתנו. רענן ונסה שוב."},409);ops.push({table:"person_birth_dates",action:"INSERT",payload:{person_id:x.id,family_id:actor.familyId,...bd}})}
