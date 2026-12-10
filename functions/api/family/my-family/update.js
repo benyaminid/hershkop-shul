@@ -1,4 +1,4 @@
-import{json,sameOrigin}from "../../../_lib/admin-auth.js";
+import{hebrewNumeral,parseHebrewNumeral}from "../../../_family/hebrew_date_text.js";\nimport{json,sameOrigin}from "../../../_lib/admin-auth.js";
 import{principal,sessionIdFor,emailFor}from "../../../_family/google_auth.js";
 import{writeFamilyBatch}from "../../../_family/d1_writer.js";
 import{rebuildEventOccurrences}from "../../../_family/event_generation.js";
@@ -6,10 +6,10 @@ const MONTHS=new Set(["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CH
 const SUNSET=new Set(["YES","NO","UNKNOWN"]);
 const validDate=s=>!s||(/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s);
 function dates(x,birth){
- const greg=String(x.gregorianDate||"").trim()||null,day=x.hebrewDay===""||x.hebrewDay==null?null:Number(x.hebrewDay),month=String(x.hebrewMonth||"").trim().toUpperCase()||null,year=x.hebrewYear===""||x.hebrewYear==null?null:Number(x.hebrewYear),sunset=birth?(x.afterSunset==="YES"?"YES":"NO"):(SUNSET.has(x.afterSunset)?x.afterSunset:"UNKNOWN");
+ const greg=String(x.gregorianDate||"").trim()||null,day=parseHebrewNumeral(x.hebrewDay),month=String(x.hebrewMonth||"").trim().toUpperCase()||null,year=x.hebrewYear===""||x.hebrewYear==null?null:(Number(x.hebrewYear)>=5000?Number(x.hebrewYear):5000+Number(parseHebrewNumeral(x.hebrewYear))),sunset=birth?(x.afterSunset==="YES"?"YES":"NO"):(SUNSET.has(x.afterSunset)?x.afterSunset:"UNKNOWN");
  if(!validDate(greg)||(day!==null&&(!Number.isInteger(day)||day<1||day>30))||(year!==null&&(!Number.isInteger(year)||year<5000||year>6500))||(month!==null&&!MONTHS.has(month)))throw Object.assign(new Error("תאריך אינו תקין"),{status:400});
  const explicit=day!==null&&month!==null,origin=greg?"FROM_GREGORIAN":explicit?"EXPLICIT_HEBREW":"UNKNOWN",complete=Boolean(greg||explicit),status=!complete?"PARTIAL":greg&&sunset==="UNKNOWN"?"NEEDS_REVIEW":"COMPLETE";
- return birth?{birth_gregorian_date:greg,birth_hebrew_day:day,birth_hebrew_month:month,birth_hebrew_year:year,date_origin:origin,born_after_sunset:sunset,date_status:status}:{death_gregorian_date:greg,death_hebrew_day:day,death_hebrew_month:month,death_hebrew_year:year,date_origin:origin,death_after_sunset:sunset,date_status:status};
+ return birth?{birth_gregorian_date:greg,birth_hebrew_day:null,birth_hebrew_month:month,birth_hebrew_year:null,birth_hebrew_day_text:day?hebrewNumeral(day):null,birth_hebrew_year_text:year?hebrewNumeral(year%1000):null,date_origin:origin,born_after_sunset:sunset,date_status:status}:{death_gregorian_date:greg,death_hebrew_day:null,death_hebrew_month:month,death_hebrew_year:null,death_hebrew_day_text:day?hebrewNumeral(day):null,death_hebrew_year_text:year?hebrewNumeral(year%1000):null,date_origin:origin,death_after_sunset:sunset,date_status:status};
 }
 export async function onRequest(context){
  const {request,env}=context;
