@@ -82,11 +82,10 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <header class="site-header"><div class="site-bar"><a class="site-brand" href="./#home">הרשקופ שול</a><div style="display:flex;align-items:center;gap:8px"><button id="logout" class="secondary" hidden>יציאה</button><button type="button" class="site-burger" aria-label="פתיחת תפריט" aria-expanded="false">☰</button></div></div><nav class="site-nav" aria-label="תפריט ראשי"><a href="./#home">דף הבית</a><a href="./#fathers">אבות ובנים</a><a href="./#shop-all">הרש-שופ</a><a href="./#bulletin">עלון שבועי</a><a href="./#links">הרש-קישורים</a><a href="./admin.html">ניהול האתר</a></nav></header><div class="site-menu-backdrop" aria-hidden="true"></div>
 <main class="wrap">
 <section id="login" class="panel">
-<h1>כניסה לניהול</h1><p class="muted">הזן את סיסמת המנהל כדי לנהל מוצרים, מודעות ואת העלון השבועי.</p>
-<form id="loginForm"><label for="password">סיסמת מנהל</label><input id="password" type="password" autocomplete="current-password" required maxlength="256"><div class="actions"><button type="submit">כניסה</button></div></form>
+<h1>כניסה לניהול</h1><p class="muted">התחבר באמצעות חשבון Google שהוגדר כמנהל באתר.</p>
+<div id="googleSignInButton" style="min-height:44px;display:flex;align-items:center"></div>
 <div id="loginMsg" class="notice" hidden></div>
-</section>
-<section id="app" hidden>
+</section><section id="app" hidden>
 <nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="requests">📦 בקשות מוצרים</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button></nav>
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
@@ -601,7 +600,7 @@ async function api(url,options={}){
   return data;
 }
 function message(el,text,error=false){el.textContent=text;el.hidden=!text;el.classList.toggle("error",error)}
-function showLogin(){ $("login").hidden=false;$("app").hidden=true;$("logout").hidden=true; }
+function showLogin(text=""){ $("login").hidden=false;$("app").hidden=true;$("logout").hidden=true;if(text)message($("loginMsg"),text,true); }
 function showApp(){ $("login").hidden=true;$("app").hidden=false;$("logout").hidden=false;setAdminTab(activeAdminTab); }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function updateSaveButtons(){
@@ -793,18 +792,34 @@ async function saveAll(){
   if(failures.length)message($("listMsg"),"נשמרו "+saved+" שינויים. "+failures.length+" לא נשמרו: "+failures.join(" | "),true);
   else message($("listMsg"),saved?"כל "+saved+" השינויים נשמרו בהצלחה.":"אין שינויים שממתינים לשמירה.");
 }
-$("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();message($("loginMsg"),"בודק סיסמה...");
-  try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("password").value})});$("password").value="";showApp();await load();}
-  catch(err){message($("loginMsg"),err.message,true)}
-});
+async function initializeGoogleAdminLogin(){
+ try{
+  const config=await fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());
+  if(!config.clientId||!config.nonce)throw new Error("התחברות Google אינה זמינה כרגע.");
+  const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;
+  script.onload=()=>{
+   if(!window.google?.accounts?.id){message($("loginMsg"),"לא ניתן לטעון התחברות Google.",true);return}
+   google.accounts.id.initialize({client_id:config.clientId,nonce:config.nonce,callback:async response=>{
+    const button=$("googleSignInButton");button.style.opacity=".55";
+    try{
+     const result=await api("/api/family/auth/google",{method:"POST",body:JSON.stringify({credential:response.credential,nonce:config.nonce})});
+     const session=await api("/api/family/auth/session");
+     if(result.role!=="ADMIN"||session.role!=="ADMIN")throw new Error("חשבון Google זה אינו מוגדר כמנהל באתר.");
+     message($("loginMsg"),"");showApp();await load();
+    }catch(error){showLogin(error.message);button.style.opacity="1";initializeGoogleAdminLogin()}
+   }});
+   google.accounts.id.renderButton($("googleSignInButton"),{type:"standard",theme:"filled_black",size:"large",text:"signin_with",shape:"rectangular",locale:"he",width:280});
+  };
+  script.onerror=()=>message($("loginMsg"),"טעינת Google נכשלה. בדוק את החיבור ונסה שוב.",true);
+  document.head.appendChild(script);
+ }catch(error){message($("loginMsg"),error.message||"לא ניתן להתחבר כרגע.",true)}
+}
+
 $("logout").addEventListener("click",async()=>{
   try{
-    await api("/api/admin/logout",{method:"POST",body:"{}"});
+    await api("/api/family/auth/logout",{method:"POST",body:"{}"});
     pending.clear();pendingNew=[];location.replace("/");
-  }catch(err){
-    message($("listMsg"),"היציאה נכשלה: "+err.message,true);
-  }
+  }catch(err){message($("listMsg"),"היציאה נכשלה: "+err.message,true)}
 });
 $("add").addEventListener("click",()=>edit(null));
 $("cancel").addEventListener("click",resetForm);
@@ -861,7 +876,12 @@ $("saveAllBottom").addEventListener("click",saveAll);
 
 
 (async()=>{
-  try{await load();showApp();}catch{showLogin()}
+ try{
+  const session=await api("/api/family/auth/session");
+  if(session.authenticated&&session.role==="ADMIN"){showApp();await load();return}
+  showLogin();
+ }catch{showLogin()}
+ initializeGoogleAdminLogin();
 })();
 })();
 </script>
