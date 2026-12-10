@@ -1,4 +1,5 @@
-import{parseHebrewNumeral,yearFromHebrewText}from "./hebrew_date_text.js";\nimport{fetchHebrewOccurrences}from "./hebcal_occurrences.js";
+import{parseHebrewNumeral,yearFromHebrewText}from "./hebrew_date_text.js";
+import{fetchHebrewOccurrences}from "./hebcal_occurrences.js";
 import{fetchChabadAdarYahrzeitOccurrences}from "./chabad_yahrzeit.js";
 import{fetchCommunityBirthdayAdarOccurrences}from "./chabad_birthday.js";
 const ADAR=new Set(["ADAR","ADAR_I","ADAR_II"]);
