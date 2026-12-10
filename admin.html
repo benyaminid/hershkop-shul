@@ -708,7 +708,7 @@ async function loadManagers(){
 $("managerAddForm").addEventListener("submit",async event=>{
  event.preventDefault();
  const raw=$("managerEmails").value.trim();
- const emails=raw.split(/[,;\\s]+/).map(value=>value.trim()).filter(Boolean);
+ const emails=raw.split(/[,;\s]+/).map(value=>value.trim()).filter(Boolean);
  const button=$("managerAddButton");
  if(!emails.length){message($("managersMsg"),"הזן לפחות כתובת מייל אחת.",true);return}
  button.disabled=true;message($("managersMsg"),"מוסיף מנהלים...");
