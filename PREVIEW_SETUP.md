@@ -9,8 +9,9 @@
 - הפיתוח והבדיקות השוטפות נעשים ב-`preview`. מערכת המשפחות קודמה ל-`main` ב-08.12.2026 באישור מפורש; קידום נוסף ל-Production מחייב אישור מפורש.
 
 ## משאבים מבודדים
-- D1 Preview: `hershkop-family-preview`, UUID `96aed722-8eba-42f8-b8ce-ed16cdee9549`, אזור WEUR.
-- Pages Preview binding: `FAMILY_DB` אל D1 זה.
+- D1 משפחות Preview: `hershkop-family-preview`, UUID `96aed722-8eba-42f8-b8ce-ed16cdee9549`, אזור WEUR.
+- D1 מלאי Preview: `hershkop-inventory-preview`, UUID `3e5d7c59-72c4-4356-b36c-a230387a3b51`, אזור WEUR, binding `INVENTORY_DB`; 69 רשומות מלאי אותחלו מקטלוג Preview.
+- Pages Preview bindings: `FAMILY_DB` ו-`INVENTORY_DB` אל מסדי Preview המתאימים.
 - R2 Preview: `hershkop-shul-preview`; תמונות ותוכן בדיקה מבודדים מ-Production.
 - Airtable Preview הישן (`appVHt4cPej13ek5a`) נשמר כארכיון בלבד ואינו מחובר לאתר.
 - Production: נוצר D1 בשם `hershkop-family` באזור WEUR ונקשר כ-`FAMILY_DB`; הועתקו אליו נתוני Preview לאחר כיבוי שיתוף ימי ההולדת כברירת מחדל. פירוט מלא ב-README.md.
@@ -28,10 +29,9 @@
 - `GOOGLE_CLIENT_ID` – מוגדר כ-Plain text.
 - `PREVIEW_MODE` – מוגדר.
 - `SHEETS_SYNC_ACTOR_EMAIL` – מוגדר.
-- אין משתני Airtable ב-Preview; `AIRTABLE_BASE_ID` ו-`AIRTABLE_TABLE_NAME` הוסרו ב-10.12.2026.
+- אין משתני Airtable ב-Preview; כל קריאות Airtable הוסרו.
 
-ברשימה שנבדקה לא הופיעו הסודות הבאים:
-- `ADMIN_PASSWORD` ו-`ADMIN_SESSION_SECRET` – נדרשים לכניסת הסיסמה הישנה לממשק הניהול; יש להגדיר ערכים נפרדים וחזקים ל-Preview בלבד ב-Cloudflare Pages > Settings > Variables and Secrets > Preview.
+ב-Preview הוגדרו סודות נפרדים `ADMIN_SESSION_SECRET`, `ASSISTANT_API_SECRET` ו-`WINNER_VERIFY_SECRET`. לא הוגדר `BOT_PUBLISH_SECRET`, כדי להשאיר את בוט Telegram מחובר ל-Production בלבד.
 - `SHEETS_SYNC_HMAC_SECRET` – נדרש לייבוא המאובטח; יש להגדיר אותו גם ב-Apps Script Script Properties תחת `D1_SYNC_HMAC_SECRET`, באותו ערך. יש להשתמש בסוד אקראי של 32 תווים לפחות. אין להעביר סודות בצ'אט או לשמור אותם ב-GitHub.
 
 אין צורך ב-Google OAuth Client Secret עבור Google Identity Services. יש לוודא ב-Google Cloud ששני ה-origins הבאים מורשים ב-Google Identity Client:
@@ -114,3 +114,11 @@ Endpoint:
 
 ## מצב נתוני D1 Preview לאחר בדיקה (07.12.2026)
 נמצאו 69 משפחות, 290 אנשים, 69 מיפויי מקור ו-68 הרשאות משתמש. לפני כניסה ראשונה של מנהל Google לטאב "אישור משפחות והרשאות", סטטוס המשפחות והמיפויים עדיין ממתין, והרשאות המשתמש אינן פעילות. הטאב מפעיל אוטומטית את POST /api/family/admin/normalize-imported, המבצע נרמול דרך D1 writer ו-Audit ומשאיר את כל can_manage_family=0. אין להעניק הרשאות ניהול אוטומטית.
+
+
+## מלאי ו-Push בין הסביבות
+- קטלוג המוצרים נשמר ב-R2 נפרד לכל סביבה; המלאי החי נשמר ב-D1 נפרד לכל סביבה.
+- `SITE_URL` מוגדר ב-Preview ל-`https://preview.hershkop-shul.pages.dev/`; קוד Push משתמש בכתובת הסביבה ולא בכתובת Production קבועה.
+- Workers AI מחובר גם ל-Preview.
+- Telegram bot נשאר Production-only; אין לו הרשאה לפרסם או לשנות נתונים ב-Preview.
+- קובצי Netlify הוסרו מהענפים. האתר מתארח ב-Cloudflare Pages בלבד.
