@@ -1,6 +1,6 @@
 # סביבת Preview – הרשקופ-שול
 
-עודכן לאחרונה: 08.12.2026 (שעון ישראל)
+עודכן לאחרונה: 10.12.2026 03:52 (שעון ישראל)
 
 ## כתובות וענפים
 - Production: https://hershkop-shul.pages.dev (ענף `main`).
@@ -12,7 +12,7 @@
 - D1 Preview: `hershkop-family-preview`, UUID `96aed722-8eba-42f8-b8ce-ed16cdee9549`, אזור WEUR.
 - Pages Preview binding: `FAMILY_DB` אל D1 זה.
 - R2 Preview: `hershkop-shul-preview`; תמונות ותוכן בדיקה מבודדים מ-Production.
-- Airtable Preview: `appVHt4cPej13ek5a`; אינו מקור האמת של מערכת המשפחות.
+- Airtable Preview הישן (`appVHt4cPej13ek5a`) נשמר כארכיון בלבד ואינו מחובר לאתר.
 - Production: נוצר D1 בשם `hershkop-family` באזור WEUR ונקשר כ-`FAMILY_DB`; הועתקו אליו נתוני Preview לאחר כיבוי שיתוף ימי ההולדת כברירת מחדל. פירוט מלא ב-README.md.
 
 ## מצב Production לאחר העברה (08.12.2026)
@@ -28,7 +28,7 @@
 - `GOOGLE_CLIENT_ID` – מוגדר כ-Plain text.
 - `PREVIEW_MODE` – מוגדר.
 - `SHEETS_SYNC_ACTOR_EMAIL` – מוגדר.
-- `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME` – מוגדרים.
+- אין משתני Airtable ב-Preview; `AIRTABLE_BASE_ID` ו-`AIRTABLE_TABLE_NAME` הוסרו ב-10.12.2026.
 
 ברשימה שנבדקה לא הופיעו הסודות הבאים:
 - `ADMIN_PASSWORD` ו-`ADMIN_SESSION_SECRET` – נדרשים לכניסת הסיסמה הישנה לממשק הניהול; יש להגדיר ערכים נפרדים וחזקים ל-Preview בלבד ב-Cloudflare Pages > Settings > Variables and Secrets > Preview.
