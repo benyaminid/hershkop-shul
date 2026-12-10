@@ -2256,4 +2256,5 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `functions/_lib/push.js` משתמש ב-`SITE_URL` לפי הסביבה, כדי שחתימת Push של Preview לא תזהה את Production.
 - הוסרו `netlify.toml` ושתי פונקציות Netlify הישנות משני הענפים. הוסר גם fallback לתמונות Netlify; אומת שאין כתובות תמונה כאלה בקטלוג Production.
 - לא נמחקו נתוני Airtable ההיסטוריים ולא שונו נתוני משפחות או מלאי Production.
-- נדרשות בדיקות API ודפדפן לאחר פריסת שני הענפים; אין לראות את ההעברה כמושלמת לפני אימותן.
+- פריסת Production לענף `main` הסתיימה בהצלחה (commit `c5a493c8249d144c593e01efedd3894d9464ef91`); פריסת Preview לענף `preview` הסתיימה בהצלחה (commit `74b65000a331f787b2fba7840a048f6c2e188207`).
+- בדיקת API חיה ובדיקה חזותית בדפדפן לא הושלמו בסביבת העבודה הנוכחית; יש לבצע אותן לפני הכרזה על אימות פונקציונלי מלא.
