@@ -25,6 +25,37 @@ export async function inventoryStocks(env, productIds) {
   return new Map((result.results || []).map(row => [String(row.product_id), Number(row.stock)]));
 }
 
+
+/**
+ * Create the initial stock row for a newly-created catalog product, then
+ * record its starting balance through the same audited/idempotent batch path.
+ */
+export async function initializeInventoryStock(env, productId, stock, batchId) {
+  const db = env.INVENTORY_DB;
+  if (!db?.prepare) throw new Error("InventoryDatabaseUnavailable");
+  const id = String(productId || "");
+  const amount = Number(stock);
+  if (!id || id.length > 100 || !Number.isSafeInteger(amount) || amount < 0 || amount > MAX_STOCK) {
+    throw new Error("InvalidInitialInventory");
+  }
+  const now = new Date().toISOString();
+  const inserted = await statement(db,
+    "INSERT OR IGNORE INTO inventory(product_id,stock,updated_at) VALUES(?,0,?)",
+    id, now
+  ).run();
+  if (Number(inserted?.meta?.changes || 0) !== 1) {
+    return { ok: false, reason: "inventory_row_already_exists" };
+  }
+  const result = await applyInventoryBatch(env, {
+    batchId,
+    operations: [{ productId: id, action: "set", amount }]
+  });
+  if (!result.ok) {
+    await statement(db, "DELETE FROM inventory WHERE product_id=? AND stock=0", id).run();
+  }
+  return result;
+}
+
 export async function removeInventoryStock(env, productId) {
   const db = env.INVENTORY_DB;
   if (!db?.prepare) throw new Error("InventoryDatabaseUnavailable");
