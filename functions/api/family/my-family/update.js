@@ -43,7 +43,8 @@ export async function onRequest(context){
    }
    else{if(!Number.isInteger(x.personVersion))return json({error:"נתוני בן משפחה לא תקינים"},400);old=await env.FAMILY_DB.prepare("SELECT version FROM persons WHERE person_id=? AND family_id=? AND is_active=1").bind(x.id,actor.familyId).first();if(!old)return json({error:"בן המשפחה לא נמצא"},404);if(Number(old.version)!==x.personVersion)return json({error:"פרטי בן המשפחה השתנו. רענן ונסה שוב."},409)}
    const first=String(x.firstName||"").trim(),last=String(x.lastName||"").trim(),nickname=String(x.nickname||"").trim(),rawPhone=x.phoneNumber===undefined?undefined:String(x.phoneNumber||"").trim();
-   if(rawPhone!==undefined&&(rawPhone.length>30||!/^[+0-9().\\s-]*$/.test(rawPhone)||(rawPhone.match(/\\d/g)||[]).length>15||(rawPhone.match(/\\d/g)||[]).length>0&&(rawPhone.match(/\\d/g)||[]).length<7))return json({error:"מספר הטלפון אינו תקין"},400);
+   const phoneDigits=(rawPhone?.match(/\d/g)||[]).length;
+   if(rawPhone!==undefined&&(rawPhone.length>30||!/^[+0-9().\s-]*$/.test(rawPhone)||(rawPhone.length>0&&(phoneDigits<7||phoneDigits>15))))return json({error:"מספר הטלפון אינו תקין"},400);
    const phoneNumber=rawPhone===undefined?undefined:(rawPhone||null),gender=["M","F","UNKNOWN"].includes(x.gender)?x.gender:"UNKNOWN";
    if(!first||!last||first.length>100||last.length>100||nickname.length>100)return json({error:"יש להזין שם פרטי ושם משפחה תקינים"},400);
    const tribal=gender==="M"&&["COHEN","LEVI","ISRAEL","UNKNOWN"].includes(x.tribalStatus)?x.tribalStatus:gender==="F"?"NOT_APPLICABLE":"UNKNOWN";
