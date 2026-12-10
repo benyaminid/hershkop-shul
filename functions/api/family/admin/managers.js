@@ -41,23 +41,6 @@ export async function onRequest({request,env}){
    if(statements.length)await env.FAMILY_DB.batch(statements);
    return json({ok:true,added,alreadyActive});
   }
-  if(request.method==="DELETE"){
-   if(!sameOrigin(request))return json({error:"בקשה לא מורשית"},403);
-   const actor=await principal(request,env);
-   if(actor?.type!=="ADMIN"&&!await isAdmin(request,env))return json({error:"נדרשת הרשאת מנהל"},401);
-   let body;try{body=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
-   if(typeof body.email!=="string"||body.email.length>254)return json({error:"כתובת מייל לא תקינה"},400);
-   const email=body.email.trim().toLowerCase();
-   if(!EMAIL.test(email))return json({error:"כתובת מייל לא תקינה"},400);
-   const target=await env.FAMILY_DB.prepare("SELECT admin_id,google_account_email FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first();
-   if(!target)return json({ok:true,removed:false});
-   if(actor?.userId===target.admin_id)return json({error:"אי אפשר להסיר את חשבון המנהל שאיתו אתה מחובר"},409);
-   const count=await env.FAMILY_DB.prepare("SELECT COUNT(*) AS total FROM admin_users WHERE is_active=1").first();
-   if(Number(count?.total||0)<=1)return json({error:"לא ניתן להסיר את המנהל הפעיל האחרון"},409);
-   const now=new Date().toISOString();
-   await env.FAMILY_DB.prepare("UPDATE admin_users SET is_active=0,version=version+1,updated_at=? WHERE admin_id=? AND is_active=1").bind(now,target.admin_id).run();
-   return json({ok:true,removed:true,email:String(target.google_account_email||email).toLowerCase()});
-  }
   return json({error:"Method not allowed"},405);
  }catch(e){
   console.error("Managers API failed",e?.message||"Unknown");

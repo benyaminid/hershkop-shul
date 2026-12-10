@@ -168,7 +168,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
   <textarea id="managerEmails" rows="4" maxlength="13000" dir="ltr" style="text-align:left" placeholder="name@example.com&#10;another@example.com"></textarea>
   <div class="actions"><button type="submit" id="managerAddButton">＋ הוספת מנהלים</button></div>
  </form>
- <div id="managersMsg" class="notice" hidden></div><h3>מנהלים פעילים</h3><div id="managersList"></div><p class="muted">אפשר להסיר מנהל מרשימת ההרשאות. ההסרה מבטלת את הגישה שלו לניהול.</p>
+ <div id="managersMsg" class="notice" hidden></div><h3>מנהלים פעילים</h3><div id="managersList"></div>
 </div></section>
 <section id="editor" class="panel" hidden>
 <h2 id="editorTitle">מוצר חדש</h2>
@@ -688,15 +688,6 @@ async function cancelRequest(id,index,button){
  try{await api("/api/order-requests",{method:"PATCH",body:JSON.stringify({id,index,action:"cancel"})});requestsMessage("הבקשה בוטלה. המלאי לא שונה.");await loadRequests()}
  catch(e){requestsMessage("ביטול הבקשה נכשל: "+e.message,true);button.disabled=false;button.textContent="ביטול"}
 }
-async function removeManager(email,button){
- if(!confirm("להסיר את "+email+" מרשימת המנהלים? הגישה שלו לניהול תבוטל."))return;
- button.disabled=true;message($("managersMsg"),"מסיר את המנהל...");
- try{
-  const result=await api("/api/family/admin/managers",{method:"DELETE",body:JSON.stringify({email})});
-  message($("managersMsg"),result.removed?"המנהל הוסר והגישה שלו בוטלה.":"המנהל לא נמצא ברשימת המנהלים הפעילים.");
-  await loadManagers();
- }catch(error){message($("managersMsg"),error.message,true);button.disabled=false}
-}
 async function loadManagers(){
  const root=$("managersList"),status=$("managersMsg");
  message(status,"טוען רשימת מנהלים...");
@@ -708,14 +699,7 @@ async function loadManagers(){
   emails.forEach(email=>{
    const row=document.createElement("div");
    row.className="manager-email";
-   const address=document.createElement("span");
-   address.textContent=email;
-   const remove=document.createElement("button");
-   remove.type="button";
-   remove.className="secondary";
-   remove.textContent="הסר מנהל";
-   remove.addEventListener("click",()=>removeManager(email,remove));
-   row.append(address,remove);
+   row.textContent=email;
    root.appendChild(row);
   });
  }catch(error){message(status,error.message,true)}
