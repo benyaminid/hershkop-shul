@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-10, 03:58
+עודכן לאחרונה: 2026-12-10, 04:00
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף פעיל: `preview` (ענף הבדיקה; `main` הוא ענף Production)
 
@@ -245,9 +245,8 @@ Table ID: `tbl6n85XwiAZ1gXTk`.
 
 ### 7.3 `GET /api/winners`
 
-- קורא את חמשת המספרים הפעילים מ-`weekly-lottery.json` ב-R2 דרך `/api/lottery`, עם fallback ל-`site.json` לפני ההגרלה הראשונה.
+- קורא את חמשת המספרים הפעילים ישירות מתוך `weekly-lottery.json` ב-R2; אם האובייקט חסר או לא תקין, מחזיר 503.
 - מחזיר סטטוס רישום רק לחמשת המספרים הפעילים מתוך `registrations` ב-`weekly-lottery.json` ב-R2.
-- קורא את Lottery Winners.
 - אינו משתמש במשתני Airtable ואינו קורא לטבלת Lottery Winners.
 - מחזיר `{ winners: [...] }` עם number, registered, firstName, lastName.
 - מסנן למספרים המותרים בלבד.
@@ -262,7 +261,7 @@ Table ID: `tbl6n85XwiAZ1gXTk`.
 Body:
 `{ "number": "6", "firstName": "...", "lastName": "..." }`
 
-קודי שגיאה חשובים: 400 נתונים לא תקינים, 404 מספר לא נמצא, 409 כבר נרשם, 503 תקלה בשירות.
+קודי שגיאה חשובים: 400 מספר או שמות לא תקינים, 409 המספר כבר נרשם, 503 תקלה באחסון או בשירות.
 
 ### 7.5 ניהול מוצרים
 
@@ -2253,7 +2252,7 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - אימות: Cloudflare D1 החזיר ספירות זהות בכל הטבלאות שהועתקו; 290/290 אנשים ב-Production עם `publish_birthday=0`; שני מנהלי מערכת פעילים הועתקו. טרם הושלמו פריסת Production, בדיקת Google login ובדיקת סנכרון Apps Script.
 
 
-### 10.12.2026 03:58 – תיקון תיעוד מקורות אמת והרשאות Preview (v181 → v182)
+### 10.12.2026 04:00 – דיוק תיעוד API הזוכים ב-Preview (v182 → v183)
 - `functions/api/products.js`: קריאת מוצרים מתבצעת מ-R2 בלבד; הוסרו קריאות Airtable, משתני Airtable ו-fallback.
 - `functions/api/admin/products.js`: CRUD מוצרים ב-Preview פועל מול `products.json` ב-R2 בלבד.
 - `functions/api/winners.js`: קריאה ורישום זוכים פועלים מול `weekly-lottery.json` ב-R2 בלבד; הוסר fallback ל-Airtable.
@@ -2261,7 +2260,7 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - `netlify/functions/products.mjs` ו-`netlify/functions/winners.mjs`: נקודות הקצה ההיסטוריות הושבתו ומחזירות HTTP 410.
 - Cloudflare Pages Preview: הוסרו המשתנים `AIRTABLE_BASE_ID` ו-`AIRTABLE_TABLE_NAME`. נשארו `GOOGLE_CLIENT_ID`, `PREVIEW_MODE` ו-`SHEETS_SYNC_ACTOR_EMAIL`; חיבורי R2 ו-D1 נשמרו.
 - לא נמחקו Base או רשומות Airtable. בסיסי Airtable נשמרים כארכיון היסטורי בלבד.
-- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v181 ל-v182; חותמת העדכון עודכנה ל-10.12.26 03:58.
+- `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v182 ל-v183; חותמת העדכון עודכנה ל-10.12.26 04:00.
 - אימות: אובייקטי `products.json` ו-`weekly-lottery.json` קיימים ב-R2 Preview. Cloudflare Preview settings GET אישר שמשתני Airtable הוסרו. בדיקות API חיות יבוצעו לאחר השלמת הפריסה.
 - Preview בלבד; לא שונו `main`, Production או נתוני Production.
 
