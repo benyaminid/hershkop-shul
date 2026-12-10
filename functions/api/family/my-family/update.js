@@ -1,4 +1,5 @@
-import{hebrewNumeral,parseHebrewNumeral}from "../../../_family/hebrew_date_text.js";\nimport{json,sameOrigin}from "../../../_lib/admin-auth.js";
+import{hebrewNumeral,parseHebrewNumeral}from "../../../_family/hebrew_date_text.js";
+import{json,sameOrigin}from "../../../_lib/admin-auth.js";
 import{principal,sessionIdFor,emailFor}from "../../../_family/google_auth.js";
 import{writeFamilyBatch}from "../../../_family/d1_writer.js";
 import{rebuildEventOccurrences}from "../../../_family/event_generation.js";
