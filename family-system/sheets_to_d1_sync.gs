@@ -54,6 +54,7 @@ function idFor_(kind, sourceRow, discriminator) {
   const bytes = Utilities.computeHmacSha256Signature(material,secret);
   return kind.toUpperCase().slice(0,3) + "-" + bytes.slice(0,16).map(b=>(b<0?b+256:b).toString(16).padStart(2,"0")).join("");
 }
+function hebrewNumeralText_(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>999)return null;if(n===15)return "ט״ו";if(n===16)return "ט״ז";let s="";for(const [v,l] of [[400,"ת"],[300,"ש"],[200,"ר"],[100,"ק"],[90,"צ"],[80,"פ"],[70,"ע"],[60,"ס"],[50,"נ"],[40,"מ"],[30,"ל"],[20,"כ"],[10,"י"],[9,"ט"],[8,"ח"],[7,"ז"],[6,"ו"],[5,"ה"],[4,"ד"],[3,"ג"],[2,"ב"],[1,"א"]])while(n>=v){s+=l;n-=v}return s.length===1?s+"׳":s.slice(0,-1)+"״"+s.slice(-1)}
 function makeBirthOperation_(personId,familyId,row,map,now) {
   if (!map) return null;
   const greg = safeDate_(cell_(row,map.gregorian));
@@ -163,9 +164,9 @@ function buildFamilyRowPlan_(row,sourceRow,cfg) {
         deceased_parent_id:parentId,family_id:familyId,
         parent_role:parent.role,full_name:fullName,
         death_gregorian_date:safeDate_(cell_(row,parent.deathGregorian)),
-        death_hebrew_day:parent.deathHebrewDay?Number(cell_(row,parent.deathHebrewDay)):null,
+        death_hebrew_day:null,\n        death_hebrew_day_text:parent.deathHebrewDay?hebrewNumeralText_(Number(cell_(row,parent.deathHebrewDay))):null,
         death_hebrew_month:clean_(cell_(row,parent.deathHebrewMonth)).toUpperCase()||null,
-        death_hebrew_year:parent.deathHebrewYear?Number(cell_(row,parent.deathHebrewYear)):null,
+        death_hebrew_year:null,\n        death_hebrew_year_text:parent.deathHebrewYear?hebrewNumeralText_(Number(cell_(row,parent.deathHebrewYear))%1000):null,
         date_origin:parent.deathGregorian?"FROM_GREGORIAN":"EXPLICIT_HEBREW",
         death_after_sunset:clean_(cell_(row,parent.afterSunset)).toUpperCase()||"UNKNOWN",
         date_status:"NEEDS_REVIEW"
