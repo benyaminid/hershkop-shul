@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS persons (
   first_name TEXT NOT NULL,
   last_name TEXT NOT NULL,
   nickname TEXT,
+  phone_number TEXT,
   gender TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK (gender IN ('M','F','UNKNOWN')),
   tribal_status TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK (tribal_status IN ('COHEN','LEVI','ISRAEL','UNKNOWN','NOT_APPLICABLE')),
   publish_birthday INTEGER NOT NULL DEFAULT 0 CHECK (publish_birthday IN (0,1)),
