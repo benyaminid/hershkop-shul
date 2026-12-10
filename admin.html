@@ -91,7 +91,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול האתר</h1><p class="muted">ניהול מוצרים, תמונות ומודעות Popup במקום אחד.</p></div><div class="actions"><button type="button" id="saveAll" hidden>שמירת כל השינויים</button><button id="add">＋ מוצר חדש</button></div></div>
-<div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div class="actions"><button type="button" id="saveAllBottom" hidden>שמירת כל השינויים</button></div>
+<div class="panel" style="margin-top:14px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div class="actions"><button type="button" id="saveAllBottom" hidden>שמירת כל השינויים</button></div>
 
 </div>
 </div>
@@ -195,6 +195,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 "use strict";
 const $=id=>document.getElementById(id);
 let products=[], editing=null, editorOpen=false, pending=new Map(), pendingNew=[];
+let globalDiscount=0;
 let banners=[];
 let bulletinState=null;
 let lotteryState=null;
@@ -702,11 +703,10 @@ async function loadManagers(){
  }catch(error){message(status,error.message,true)}
 }
 $("managersRefresh").addEventListener("click",loadManagers);
-async function load(){
-  message($("listMsg"),"טוען מוצרים...");
-  try{const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();await loadRequests();}
-  catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}
-}
+async function loadDiscount(){const data=await api("/api/admin/discount");globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount)}
+async function saveDiscount(){const raw=$("globalDiscount").value.trim();if(!/^\d{1,2}$/.test(raw)||Number(raw)>99){message($("discountMsg"),"יש להזין מספר שלם בין 0 ל-99.",true);return}const button=$("saveGlobalDiscount");button.disabled=true;message($("discountMsg"),"שומר את ההנחה...");try{const data=await api("/api/admin/discount",{method:"PUT",body:JSON.stringify({discount:Number(raw)})});globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);message($("discountMsg"),"ההנחה הכללית נשמרה: "+globalDiscount+"%. היא תחול על כל ההזמנות החדשות.")}catch(error){message($("discountMsg"),"שמירת ההנחה נכשלה: "+error.message,true)}finally{button.disabled=false}}
+$("saveGlobalDiscount").addEventListener("click",saveDiscount);
+async function load(){message($("listMsg"),"טוען מוצרים...");try{await loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();await loadRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
 function resetForm(){
   editing=null;editorOpen=false;$("productForm").reset();$("emoji").value="🎁";
   $("editorTitle").textContent="מוצר חדש";$("save").textContent="הוסף לרשימת השמירה";
