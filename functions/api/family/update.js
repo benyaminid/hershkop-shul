@@ -1,6 +1,6 @@
 import{json,sameOrigin}from "../../_lib/admin-auth.js";
 import{principal,emailFor,sessionIdFor}from "../../_family/google_auth.js";
-import{rebuildEventOccurrences}from "../../_family/event_generation.js";
+import{hebrewNumeral,parseHebrewNumeral}from "../../_family/hebrew_date_text.js";\nimport{rebuildEventOccurrences}from "../../_family/event_generation.js";
 const MONTHS=new Set(["NISSAN","IYYAR","SIVAN","TAMUZ","AV","ELUL","TISHREI","CHESHVAN","KISLEV","TEVET","SHEVAT","ADAR","ADAR_I","ADAR_II","AMBIGUOUS_ADAR"]);
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const val=x=>x===null||x===undefined?"":String(x);
@@ -15,7 +15,7 @@ export async function onRequest(context){
  if(typeof b.personId!=="string"||!Number.isInteger(b.personVersion)||!b.birth||typeof b.birth!=="object")return json({error:"נתונים לא תקינים"},400);
  const first=String(b.firstName||"").trim(),last=String(b.lastName||"").trim(),nickname=String(b.nickname||"").trim();
  if(!first||!last||first.length>100||last.length>100||nickname.length>100)return json({error:"יש להזין שם פרטי ושם משפחה תקינים"},400);
- const birth=b.birth,greg=String(birth.gregorianDate||"").trim()||null,day=birth.hebrewDay===""||birth.hebrewDay==null?null:Number(birth.hebrewDay),month=String(birth.hebrewMonth||"").trim().toUpperCase()||null,year=birth.hebrewYear===""||birth.hebrewYear==null?null:Number(birth.hebrewYear),sunset=["YES","NO","UNKNOWN"].includes(birth.afterSunset)?birth.afterSunset:"UNKNOWN";
+ const birth=b.birth,greg=String(birth.gregorianDate||"").trim()||null,day=parseHebrewNumeral(birth.hebrewDay),month=String(birth.hebrewMonth||"").trim().toUpperCase()||null,year=birth.hebrewYear===""||birth.hebrewYear==null?null:(Number(birth.hebrewYear)>=5000?Number(birth.hebrewYear):5000+Number(parseHebrewNumeral(birth.hebrewYear))),sunset=["YES","NO","UNKNOWN"].includes(birth.afterSunset)?birth.afterSunset:"UNKNOWN";
  if(!validDate(greg)||(day!==null&&(!Number.isInteger(day)||day<1||day>30))||(year!==null&&(!Number.isInteger(year)||year<5000||year>6500))||(month!==null&&!MONTHS.has(month)))return json({error:"תאריך הלידה אינו תקין"},400);
  const explicit=day!==null&&month!==null,origin=greg?"FROM_GREGORIAN":explicit?"EXPLICIT_HEBREW":"UNKNOWN",complete=Boolean(greg||explicit),dateStatus=!complete?"PARTIAL":greg&&sunset==="UNKNOWN"?"NEEDS_REVIEW":"COMPLETE";
  const email=await emailFor(request,env),sessionId=await sessionIdFor(request),now=new Date().toISOString();
@@ -27,7 +27,7 @@ export async function onRequest(context){
   if(birthRow&&b.birthVersion!==Number(birthRow.version))return json({error:"תאריך הלידה השתנה. רענן ונסה שוב."},409);
   if(!birthRow&&b.birthVersion!==null)return json({error:"נתוני הלידה השתנו. רענן ונסה שוב."},409);
   const personFields={first_name:first,last_name:last,nickname:nickname||null},personChanges=Object.keys(personFields).filter(k=>val(person[k])!==val(personFields[k]));
-  const birthFields={birth_gregorian_date:greg,birth_hebrew_day:day,birth_hebrew_month:month,birth_hebrew_year:year,date_origin:origin,born_after_sunset:sunset,date_status:dateStatus};
+  const birthFields={birth_gregorian_date:greg,birth_hebrew_day:null,birth_hebrew_day_text:day?hebrewNumeral(day):null,birth_hebrew_month:month,birth_hebrew_year:null,birth_hebrew_year_text:year?hebrewNumeral(year%1000):null,date_origin:origin,born_after_sunset:sunset,date_status:dateStatus};
   const birthChanges=birthRow?Object.keys(birthFields).filter(k=>val(birthRow[k])!==val(birthFields[k])):Object.keys(birthFields).filter(k=>birthFields[k]!==null&&birthFields[k]!=="UNKNOWN"&&birthFields[k]!=="PARTIAL");
   if(!personChanges.length&&!birthChanges.length)return json({ok:true,unchanged:true});
   const batchId=crypto.randomUUID(),idem=crypto.randomUUID(),hash=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({personId:b.personId,personFields,birthFields}))));
@@ -46,7 +46,7 @@ export async function onRequest(context){
     for(const k of birthChanges)addAudit("person_birth_dates","UPDATE",k,birthRow[k],birthFields[k]);
    }else{
     stmts.push(env.FAMILY_DB.prepare("INSERT INTO write_guards(guard_id,batch_id,session_id,family_id,table_name,record_id,operation,expected_version,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),batchId,sessionId,actor.familyId,"person_birth_dates",b.personId,"INSERT",null,now));
-    stmts.push(env.FAMILY_DB.prepare("INSERT INTO person_birth_dates(person_id,family_id,birth_gregorian_date,birth_hebrew_day,birth_hebrew_month,birth_hebrew_year,date_origin,born_after_sunset,date_status,version,updated_at) VALUES(?,?,?,?,?,?,?,?,?,1,?)").bind(b.personId,actor.familyId,greg,day,month,year,origin,sunset,dateStatus,now));
+    stmts.push(env.FAMILY_DB.prepare("INSERT INTO person_birth_dates(person_id,family_id,birth_gregorian_date,birth_hebrew_day,birth_hebrew_day_text,birth_hebrew_month,birth_hebrew_year,birth_hebrew_year_text,date_origin,born_after_sunset,date_status,version,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,1,?)").bind(b.personId,actor.familyId,greg,null,birthFields.birth_hebrew_day_text,month,null,birthFields.birth_hebrew_year_text,origin,sunset,dateStatus,now));
     for(const k of birthChanges)addAudit("person_birth_dates","INSERT",k,null,birthFields[k]);
    }
   }
