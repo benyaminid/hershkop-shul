@@ -163,8 +163,13 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 </div>
 </section>
 <section id="managersTab" class="admin-tab-panel" hidden><div class="panel">
- <div class="topline"><div><h2>מנהלי מערכת</h2><p class="muted">כתובות הדוא"ל של מנהלי האתר הפעילים.</p></div><button type="button" class="secondary" id="managersRefresh">↻ רענון</button></div>
- <div id="managersMsg" class="notice" hidden></div><div id="managersList"></div>
+ <div class="topline"><div><h2>מנהלי מערכת</h2><p class="muted">הוסף כתובות מייל של מנהלים חדשים. אפשר להזין כמה כתובות, כל אחת בשורה נפרדת או להפריד בפסיק.</p></div><button type="button" class="secondary" id="managersRefresh">↻ רענון</button></div>
+ <form id="managerAddForm">
+  <label for="managerEmails">כתובות מייל של מנהלים</label>
+  <textarea id="managerEmails" rows="4" maxlength="13000" dir="ltr" style="text-align:left" placeholder="name@example.com&#10;another@example.com"></textarea>
+  <div class="actions"><button type="submit" id="managerAddButton">＋ הוספת מנהלים</button></div>
+ </form>
+ <div id="managersMsg" class="notice" hidden></div><h3>מנהלים פעילים</h3><div id="managersList"></div>
 </div></section>
 <section id="editor" class="panel" hidden>
 <h2 id="editorTitle">מוצר חדש</h2>
@@ -689,9 +694,7 @@ async function loadManagers(){
  message(status,"טוען רשימת מנהלים...");
  root.replaceChildren();
  try{
-  const response=await fetch("/api/family/admin/managers",{credentials:"same-origin",cache:"no-store"});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||"אין הרשאה לצפות ברשימה");
+  const data=await api("/api/family/admin/managers");
   const emails=Array.isArray(data.managers)?data.managers:[];
   message(status,emails.length?"נמצאו "+emails.length+" מנהלים פעילים.":"לא נמצאו מנהלים פעילים.");
   emails.forEach(email=>{
@@ -702,6 +705,25 @@ async function loadManagers(){
   });
  }catch(error){message(status,error.message,true)}
 }
+$("managerAddForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const raw=$("managerEmails").value.trim();
+ const emails=raw.split(/[,;\\s]+/).map(value=>value.trim()).filter(Boolean);
+ const button=$("managerAddButton");
+ if(!emails.length){message($("managersMsg"),"הזן לפחות כתובת מייל אחת.",true);return}
+ button.disabled=true;message($("managersMsg"),"מוסיף מנהלים...");
+ try{
+  const result=await api("/api/family/admin/managers",{method:"POST",body:JSON.stringify({emails})});
+  $("managerEmails").value="";
+  const added=result.added||[],existing=result.alreadyActive||[];
+  let summary=added.length?"נוספו "+added.length+" מנהלים: "+added.join(", ")+". ":"";
+  if(existing.length)summary+="כבר היו פעילים: "+existing.join(", ")+".";
+  message($("managersMsg"),summary||"לא בוצעו שינויים.");
+  await loadManagers();
+  if(summary)message($("managersMsg"),summary);
+ }catch(error){message($("managersMsg"),error.message,true)}
+ finally{button.disabled=false}
+});
 $("managersRefresh").addEventListener("click",loadManagers);
 async function loadDiscount(){const data=await api("/api/admin/discount");globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0)}
 async function saveDiscount(){const raw=$("globalDiscount").value.trim(),minRaw=$("discountMinPrice").value.trim(),minProductPrice=minRaw===""?0:Number(minRaw);if(!/^\d{1,2}$/.test(raw)||Number(raw)>99){message($("discountMsg"),"יש להזין אחוז הנחה שלם בין 0 ל-99.",true);return}if(!Number.isFinite(minProductPrice)||minProductPrice<0||minProductPrice>100000){message($("discountMsg"),"יש להזין מחיר מינימום תקין שאינו שלילי.",true);return}const button=$("saveGlobalDiscount");button.disabled=true;message($("discountMsg"),"שומר את ההגדרות...");try{const data=await api("/api/admin/discount",{method:"PUT",body:JSON.stringify({discount:Number(raw),minProductPrice})});globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0);message($("discountMsg"),"נשמרו ההגדרות: "+globalDiscount+"% הנחה למוצרים שמחירם מ-"+minProductPrice+" הרשקלים ומעלה.")}catch(error){message($("discountMsg"),"שמירת ההגדרות נכשלה: "+error.message,true)}finally{button.disabled=false}}
