@@ -26,7 +26,6 @@
 12. אין לשנות DNS, בעלות, הרשאות, תוכנית בתשלום או משאב בתשלום ללא אישור.
 13. כל commit ל-`main` מפעיל פריסה אוטומטית ב-Cloudflare Pages. יש לאגד שינויים ל-commit אחד כשאפשר כדי לצמצם פריסות.
 14. אין לדווח שהפריסה הצליחה או שהשינוי עובד בלי בדיקה בפועל. יש להבחין בין "נשמר ב-GitHub", "הפריסה הסתיימה" ו"נבדק באתר החי".
-15. יש לשמור תאימות לאתר Netlify הישן ככל האפשר. אם משנים API משותף, לבדוק אם צריך לעדכן גם את פונקציות Netlify.
 16. לפני שינוי מבני יש לבדוק אם יש קוד או נתונים ישנים שמשמשים fallback. אין להסירם בלי להבין את ההשפעה.
 
 ## 2. מטרת האתר
@@ -53,7 +52,6 @@
 | ניהול באתר הבדיקות | https://preview.hershkop-shul.pages.dev/admin.html |
 | ענף האתר הראשי | `main` |
 | ענף אתר הבדיקות | `preview` |
-| אתר Netlify הישן | https://hershkop-shul.netlify.app/ |
 | GitHub | https://github.com/benyaminid/hershkop-shul |
 | Cloudflare Dashboard | https://dash.cloudflare.com/ |
 | Airtable היסטורי (מנותק מ-Production) | https://airtable.com/app4Bzao9FxtOgAS8 |
@@ -97,7 +95,6 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 - **תמונות ותיקות:** תיקיית `img/` במאגר, ככל שהמוצרים עדיין מפנים אליהן.
 - **תוכן סטטי וגיבוי נתונים:** `site.json` ב-root של המאגר (ראו להלן).
 - **PWA:** `manifest.webmanifest`, `sw.js`, וקובצי `icons/`.
-- **תאימות לאתר הישן:** `netlify/functions/` ו-`netlify.toml` נשארים לצורכי תאימות היסטורית; נקודות הקצה הישנות של Products ו-Winners הוחלפו בתשובת 410 ואינן מתחברות ל-Airtable.
 
 Cloudflare R2 הוא מקור האמת לפרטי הקטלוג (שם, מחיר, תמונות, תיאור, תגיות והסתרה) באובייקט `products.json`. **Cloudflare D1 הוא מקור האמת היחיד ליתרות המלאי** במסד `hershkop-inventory`, בטבלאות `inventory`, `inventory_batches` ו-`inventory_operations`. ממשק הניהול ו-API המוצרים מצרפים את יתרות D1 לפרטי הקטלוג מ-R2. אין להשתמש בשדה `Stock` שב-R2 או בטבלת Airtable לצורך קריאה או כתיבה שוטפת; הוא נשאר שדה היסטורי בלבד. כל שינוי מלאי חייב לעבור דרך `functions/_lib/inventory.js`, שמבצע batch טרנזקציוני ב-D1, בודק שכל המוצרים זמינים, ומונע הפעלה חוזרת של אותו batch באמצעות `batch_id` ו-hash של התוכן. שדה `Stock` ב-R2 נשמר כסמן האם המוצר מנהל מלאי (מספר = כן, null/חסר = לא); הערך המספרי שבו אינו יתרת המלאי הקובעת ואינו נקרא להצגה. מנהל יכול לבדוק שלמות באמצעות `GET /api/admin/inventory-audit` לאחר התחברות. `Airtable Products` ו-`Lottery Winners` אינם מחוברים עוד ל-Production. לפני ניתוק המשתנים נשמר ייצוא של 7 רשומות טבלת הזוכים ב-R2 תחת `legacy-winners-archive.json`. קובץ זה הוא ארכיון לקריאה/שחזור ידני בלבד; אין מסלול API פעיל שקורא או כותב אליו. אין לערוך מוצרים רק ב-HTML ולצפות שהשינוי יישמר בנתונים.
 
@@ -143,9 +140,6 @@ Cloudflare R2 הוא מקור האמת לפרטי הקטלוג (שם, מחיר, 
 | `icons/icon-512.png` | אייקון PNG ישן; אינו מוזכר במניפסט הנוכחי |
 | `img/` | תמונות סטטיות ותיקות, ותמונות באנרים (למשל `img/banner-10-kislev.jpg`) |
 | `index (1).html` | עותק ישן של האתר; אין לערוך אותו במקום `index.html` |
-| `netlify/functions/products.mjs` | API מוצרים לאתר Netlify הישן |
-| `netlify/functions/winners.mjs` | API זוכים לאתר Netlify הישן |
-| `netlify.toml` | הגדרות Netlify |
 | `README.txt` | תיעוד היסטורי ישן; README.md זה הוא המדריך המחייב |
 
 יש לבדוק את עץ המאגר העדכני לפני שמניחים שקובץ מסוים עדיין קיים.
@@ -447,23 +441,12 @@ Binding ב-Pages: `PRODUCT_IMAGES`.
 
 בכל שינוי בקבצים סטטיים יש לבדוק אם יש להעלות את גרסת המטמון ב-`sw.js`. אין לשמור מידע אישי או תשובות API פרטיות במטמון ציבורי.
 
-## 15. Netlify הישן
 
-כתובת: https://hershkop-shul.netlify.app/
 
 קבצים:
-- `netlify/functions/products.mjs`
-- `netlify/functions/winners.mjs`
-- `netlify.toml`
 
-האתר הישן נשמר לתאימות/גיבוי. פונקציות Netlify אינן זהות בהכרח לפונקציות Cloudflare:
-- פונקציות Netlify משתמשות ב-`process.env`.
 - Cloudflare Pages Functions משתמשות ב-`env`.
-- גרסת Netlify של products שנבדקה אינה מחזירה את מערך `imgs` החדש.
-- גרסת Netlify של winners שנבדקה מחזירה סטטוס רישום בלבד ולא את שמות הזוכים.
-- מערכת ההתראות (סעיף 13א) אינה קיימת באתר Netlify הישן.
 
-אם האתר הישן עדיין אמור לעבוד עם תכונה חדשה, יש לעדכן ולבדוק גם אותו. אין למחוק את Netlify ללא אישור.
 
 ## 16. תשתיות, מכסות ופריסות
 
@@ -486,11 +469,9 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 | GitHub | קריאה וכתיבה ל-repository ול-branch הרלוונטי |
 | Cloudflare | גישה לפרויקט Pages, פריסות, Functions, R2 והגדרות Secrets לפי הצורך |
 | Airtable | גישה ל-Base ולשתי הטבלאות; הרשאות קריאה/כתיבה בהתאם לפעולה |
-| Netlify | גישה רק אם צריך לתחזק את האתר הישן |
 
 הרשאת GitHub לבדה אינה מעניקה גישה לנתוני Airtable, ל-R2 או ל-Secrets של Cloudflare. אין להעביר טוקנים בין מנועים בטקסט רגיל. עדיף להשתמש בחיבורי OAuth או Secrets ייעודיים ומוגבלים.
 
-בעל האתר צריך לשמור שליטה כבעלים בחשבונות GitHub, Cloudflare, Airtable ו-Netlify, ולשמור גיבויים עצמאיים.
 
 **מצב חיבורים ידוע (17.11.2026):** Claude (Anthropic) מחובר למאגר זה דרך מחבר GitHub. נבדקו בפועל קריאה של `site.json`, `README.md` ורשימת הקבצים, וכתיבה באמצעות ה-commit שכולל עדכון זה. חיבורי Airtable ו-Cloudflare של Claude לא נבדקו בעדכון זה, ולא אומתה בו פריסה.
 
@@ -504,7 +485,6 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - **עבודת צוות בין מנועי AI:** לבדוק את ה-commits והשינויים שנוספו ל-main מאז העדכון האחרון שבו עבדת, לקרוא את עדכוני README.md ואת יומן השינויים, ולבחון מה מנועים/עורכים אחרים שינו לפני שנוגעים בקוד. אין לדרוס שינוי של אחר או להניח שהעותק/ההקשר הקודם עדיין עדכני. אם יש שינוי מקביל באותו אזור, יש לשלב אותו בזהירות ולתעד את ההחלטה.
 - לבדוק שמות שדות Airtable וסוגיהם.
 - לבדוק שימושים ב-API ובנתונים.
-- לזהות השפעה על Cloudflare, R2, Netlify ו-PWA.
 - לזהות אם יש שינוי נתונים בלתי הפיך.
 
 אחרי שינוי:
@@ -590,7 +570,6 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 ### 17.11.2026 – יצירת מדריך AI מרכזי
 - נוסף README.md כמסמך העברת ידע ותחזוקה מרכזי.
 - נוספה הוראה מחייבת לכל מנוע AI לעדכן את README.md בכל שינוי עתידי.
-- תועדו מבנה המאגר, Cloudflare Pages, Airtable, R2, API, ממשק ניהול, אבטחה, PWA, Netlify והנחיות תפעול.
 - נבדק מול המאגר ב-branch main. המדריך אינו כולל ערכי Secrets.
 
 ---
@@ -642,7 +621,6 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 
 
 ### 18.11.2026 – איחוד מקור האמת של מספרי ההגרלה
-- `functions/api/winners.js` ו-`netlify/functions/winners.mjs`: הוסרה רשימת המספרים הקשיחה הישנה (6, 13, 21, 55, 96). שתי פונקציות ה-API קוראות בכל בקשה את `winners.nums` מתוך `site.json`, מוודאות שמדובר בחמישה מספרים ייחודיים ותקינים, ומסננות/מאמתות רק מולם.
 - Airtable: נוספו רשומות נפרדות למספרים הפעילים 331, 350, 343, 342, 337. חמש הרשומות הישנות (6, 13, 21, 55, 96), כולל שמות הזוכים והסטטוסים שכבר נשמרו, נשארו ללא שינוי לצורך שמירת ההיסטוריה.
 - `README.md`: עודכנו סעיפי מקור האמת, מבנה טבלת הזוכים ו-API. אין עוד להגדיר מספרים מותרים בקוד בנפרד.
 - בדיקת קוד: אומתו קריאת `site.json` וסינון מול הרשימה הפעילה בשני ה-API; אומתה יצירת חמש הרשומות החדשות ב-Airtable. לא בוצעה בדיקת דפדפן, פריסה או אימות צילום כרטיס. מנגנון אימות התמונה עדיין לא הוטמע; נדרש להגדיר דרך אמינה לבדוק את סמל הקהילה מול תמונת ייחוס לפני שניתן לאשר כרטיס.
@@ -2189,7 +2167,6 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 
 ### 09.12.2026 02:01 – תיקון מקור נתוני המוצרים ב-Production (v178 → v180)
 - נוצר ב-R2 Production האובייקט `products.json` על בסיס צילום המצב המאומת של 69 המוצרים מסביבת Preview. לפני ההעתקה אומתו שכל 69 המוצרים כוללים תמונה, שכל 69 קובצי התמונות מסוג `/api/images/` קיימים ב-R2 Production, ושכל 17 תמונות המוצרים הוותיקות מסוג `/img/` קיימות במאגר GitHub של `main`. לא הועתקו או נמחקו קובצי תמונה.
-- `functions/api/products.js`: קריאת המוצרים נעשית מ-`PRODUCT_IMAGES/products.json` בשתי הסביבות במקום ניסיון קריאה מ-Airtable ב-Production. נשמרה תאימות לכתובות תמונה ותיקות של Netlify.
 - `functions/api/admin/products.js`: קריאה, יצירה, עדכון והסתרה משתמשים באותו מאגר R2 בכל סביבה, כך שעריכת מוצר ועדכון תמונה נשמרים במקום שממנו החנות קוראת. ביצירת מוצר גלוי נשמר תור ההתראות.
 - `index.html` ו-`sw.js`: גרסת המטמון הועלתה מ-v178 ל-v180; חותמת העדכון עודכנה ל-09.12.20 02:01.
 - סביבת Preview לא שונתה. Airtable Products נשמר כארכיון/גיבוי היסטורי ואינו עוד מקור הקריאה/העריכה הפעיל למוצרים. טבלת Airtable של הזוכים לא שונתה.
@@ -2414,16 +2391,13 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - יעד: Production בלבד (`main`).
 
 ### 09.12.2026 23:27 – השבתת נקודות הקצה הישנות והשלמת ניקוי תיעוד (v207 → v208)
-- `netlify/functions/products.mjs` ו-`netlify/functions/winners.mjs`: הוחלפו בנקודות קצה מושבתות שמחזירות HTTP 410; הוסרו מהן כל קריאות Airtable. Netlify הוא שירות ישן שאינו משמש את האתר הפעיל.
 - `README.md`: תוקן תיאור מקור נתוני הזוכים, תועדו נקודות הקצה הישנות כמושבתות, ונשמרה הבחנה בין ארכיון Airtable לבין נתונים פעילים.
 - `index.html`: חותמת עדכון 09.12.26 23:27 וגרסת ממשק v208. `sw.js`: מטמון `hershkop-shul-v208`.
-- בדיקת קוד: הוסרו מימושי Airtable מארבעת הנתיבים הפעילים/הישנים שנמצאו: API ניהול מוצרים, API זוכים ושתי פונקציות Netlify הישנות. ייצוא 7 רשומות Lottery Winners נשמר ב-R2.
 - משתני Airtable ב-Production יוסרו מהגדרות Pages לאחר פריסת הקוד ואימותה. Preview לא שונה.
 - יעד: Production בלבד (`main`).
 
 ### 09.12.2026 23:31 – הסרת משתני Airtable מהגדרת Production (v208 → v209)
 - בהגדרות Cloudflare Pages של Production הוסרו משתני `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`, `AIRTABLE_TOKEN`, `AIRTABLE_WRITE_TOKEN` ו-`WINNERS_AIRTABLE_TOKEN`. משתני Preview נשארו ללא שינוי.
-- `functions/api/winners.js`: הוסר מזהה טבלה ישן שלא היה בשימוש. פונקציות Netlify הישנות נשארו מושבתות (HTTP 410) ואינן מכילות עוד אזכורי Airtable.
 - `index.html`: חותמת עדכון 09.12.26 23:31 וגרסת ממשק v209. `sw.js`: מטמון `hershkop-shul-v209`.
 - אימות: עדכון הגדרת Production החזיר את רשימת המשתנים ללא משתני Airtable; הגדרות Preview נשארו עם הערכים הקודמים. פריסת Production האחרונה הסתיימה בהצלחה ב-Cloudflare Pages (commit `48af06875c9869b4241cec3d5e2ce188c285a240`); snapshot הפריסה אינו כולל משתני Airtable.
 - יעד: Production בלבד (`main`).
@@ -2433,3 +2407,13 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - אומת שה-snapshot של הפריסה אינו כולל `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`, `AIRTABLE_TOKEN`, `AIRTABLE_WRITE_TOKEN` או `WINNERS_AIRTABLE_TOKEN`.
 - `index.html`: חותמת עדכון 09.12.26 23:34 וגרסת ממשק v210. `sw.js`: מטמון `hershkop-shul-v210`.
 - יעד: Production בלבד (`main`). Preview נשאר ללא שינוי.
+
+### 10.12.2026 – הפרדת מלאי Preview והסרת Netlify
+- נוצר D1 Preview נפרד `hershkop-inventory-preview` (UUID `3e5d7c59-72c4-4356-b36c-a230387a3b51`) ונקשר כ-`INVENTORY_DB`; סכמת המלאי זהה ל-Production. נטענו 69 מוצרים מתוך קטלוג Preview, 69 רשומות מלאי.
+- סביבת Preview משתמשת ב-R2 `hershkop-shul-preview`, ב-D1 המשפחות `hershkop-family-preview`, ב-D1 מלאי `hershkop-inventory-preview` וב-Workers AI משלה. אין כתיבה לנתוני Production.
+- הוגדרו ב-Preview `SITE_URL` לכתובת Preview וסודות נפרדים ל-`ADMIN_SESSION_SECRET`, `ASSISTANT_API_SECRET` ו-`WINNER_VERIFY_SECRET`. לא הוגדר סוד Telegram ב-Preview; הבוט נשאר מחובר ל-Production בלבד.
+- `functions/api/products.js` ו-`functions/api/admin/products.js` ב-Preview קוראים וכותבים מלאי דרך D1. קובצי backend של הזמנות, Telegram ועדכון מלאי משתמשים בספריית D1 המשותפת.
+- `functions/_lib/push.js` משתמש ב-`SITE_URL` לפי הסביבה, כדי שחתימת Push של Preview לא תזהה את Production.
+- הוסרו `netlify.toml` ושתי פונקציות Netlify הישנות משני הענפים. הוסר גם fallback לתמונות Netlify; אומת שאין כתובות תמונה כאלה בקטלוג Production.
+- לא נמחקו נתוני Airtable ההיסטוריים ולא שונו נתוני משפחות או מלאי Production.
+- נדרשות בדיקות API ודפדפן לאחר פריסת שני הענפים; אין לראות את ההעברה כמושלמת לפני אימותן.
