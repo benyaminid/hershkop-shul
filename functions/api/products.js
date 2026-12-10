@@ -1,3 +1,5 @@
+import { inventoryStocks } from "../_lib/inventory.js";
+
 const json = (body, status = 200, cache = "no-store") => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -10,14 +12,18 @@ const json = (body, status = 200, cache = "no-store") => new Response(JSON.strin
 
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
-  if (!env.PRODUCT_IMAGES) return json({ error: "Product storage is unavailable" }, 503);
+  if (!env.PRODUCT_IMAGES) {
+    console.error("Product image storage binding is missing");
+    return json({ error: "Product storage is not configured" }, 503);
+  }
 
   try {
     const object = await env.PRODUCT_IMAGES.get("products.json");
-    if (!object) return json({ error: "Preview products are not initialized" }, 503);
+    if (!object) return json({ error: "Products are not initialized" }, 503);
     const records = JSON.parse(await object.text());
-    if (!Array.isArray(records)) throw new Error("ProductsStorageInvalid");
+    if (!Array.isArray(records)) throw new Error("InvalidProductsPayload");
 
+    const stocks = await inventoryStocks(env, records.map(record => record.id));
     const products = records.map(({ id, fields = {} }) => {
       let images = [];
       try {
@@ -29,11 +35,11 @@ export async function onRequest({ request, env }) {
         id: fields["Legacy ID"] ?? id,
         n: fields.Name || "מוצר ללא שם",
         p: Number(fields.Price || 0),
-        s: fields.Stock === undefined || fields.Stock === null ? null : Number(fields.Stock),
+        s: stocks.has(String(id)) ? stocks.get(String(id)) : null,
         e: fields.Emoji || "🎁",
         d: fields.Description || "",
         tags: Array.isArray(fields.Tags) ? fields.Tags : [],
-        t: fields["On Sale"] === true || (Array.isArray(fields.Tags) && fields.Tags.includes("מבצע")),
+        t: Array.isArray(fields.Tags) && fields.Tags.includes("מבצע"),
         z: fields["Show Zero"] === true,
         h: fields.Hidden === true,
         img: images[0] || "",
@@ -42,7 +48,7 @@ export async function onRequest({ request, env }) {
     });
     return json(products);
   } catch (error) {
-    console.error("Products storage read failed:", error?.name || "UnknownError");
-    return json({ error: "Unable to load products" }, 503);
+    console.error("Products R2 read failed:", error?.name || "UnknownError");
+    return json({ error: "Unable to load products" }, 500);
   }
 }
