@@ -63,7 +63,8 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  if(!db?.prepare||!db?.batch)throw new Error("D1_UNAVAILABLE");
  const generatedAt=new Date().toISOString(),generationId=crypto.randomUUID(),today=todayIsrael(),currentYear=nowHebrewYear(),targetYears=[currentYear,currentYear+1];
  await db.prepare("UPDATE event_generation_runs SET status='FAILED',completed_at=?,error_code='STALE_RUN' WHERE status='RUNNING' AND julianday(started_at) < julianday('now','-15 minutes')").bind(generatedAt).run();
- await db.prepare("INSERT INTO event_generation_runs(generation_id,started_at,status) VALUES(?,?,'RUNNING')").bind(generationId,generatedAt).run();
+ const started=await db.prepare("INSERT INTO event_generation_runs(generation_id,started_at,status) SELECT ?,?,'RUNNING' WHERE NOT EXISTS(SELECT 1 FROM event_generation_runs WHERE status='RUNNING')").bind(generationId,generatedAt).run();
+ if(!Number(started?.meta?.changes||0))return{generationId:null,skipped:true,reason:"ALREADY_RUNNING",generatedAt};
  const occurrences=[],reviews=[],eventMap=new Map(),standard=[],adarBirthdays=[],adarYahrzeits=[];
  try{
   const familyCount=await db.prepare("SELECT COUNT(*) AS n FROM families WHERE is_active=1 AND match_status='CONFIRMED'").first();
