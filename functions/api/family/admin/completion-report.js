@@ -12,6 +12,6 @@ export async function onRequest({request,env}){
   const rows=roles.results||[],t=totals||{},roleCounts={};for(const r of rows)roleCounts[r.roleCode]=Number(r.people||0);
   const num=k=>Number(t[k]||0),people=num("people"),missingFields=num("phoneMissing")+num("nicknameMissing")+num("genderMissing")+num("birthMissing")+num("birthPartial")+num("firstMissing")+num("lastMissing");
   const totalsOut={people,fullyComplete:num("fullyComplete"),peopleWithMissing:Math.max(0,people-num("fullyComplete")),missingFields,...Object.fromEntries(["firstFilled","firstMissing","lastFilled","lastMissing","phoneFilled","phoneMissing","nicknameFilled","nicknameMissing","genderFilled","genderMissing","tribalFilled","tribalMissing","birthComplete","birthPartial","birthNeedsReview","birthMissing"].map(k=>[k,num(k)]))};
-  return json({generatedAt:new Date().toISOString(),roles:rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==="number"?v:Number(v||0)]))),roleCounts,totals:totalsOut,baseline:{people:291,heads:69,spouses:66,children:156,phones:0,birthComplete:218,birthPartial:1}});
+  return json({generatedAt:new Date().toISOString(),roles:rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,k==="roleCode"?String(v||""):Number(v||0)]))),roleCounts,totals:totalsOut,baseline:{people:291,heads:69,spouses:66,children:156,phones:0,birthComplete:218,birthPartial:1}});
  }catch(e){console.error("Family completion report failed",e?.message||"Unknown");return json({error:"לא ניתן להפיק דו\"ח מילוי פרטים"},503)}
 }
