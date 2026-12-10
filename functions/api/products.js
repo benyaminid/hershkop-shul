@@ -10,19 +10,6 @@ const json = (body, status = 200, cache = "no-store") => new Response(JSON.strin
   }
 });
 
-const localImage = (value) => {
-  if (!value) return "";
-  try {
-    const url = new URL(value);
-    if (url.hostname === "hershkop-shul.netlify.app" && url.pathname.startsWith("/img/")) {
-      return url.pathname;
-    }
-  } catch {
-    // Keep non-URL image values unchanged.
-  }
-  return value;
-};
-
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
   if (!env.PRODUCT_IMAGES) {
@@ -44,7 +31,6 @@ export async function onRequest({ request, env }) {
         if (Array.isArray(parsed)) images = parsed.filter(x => typeof x === "string" && x.trim());
       } catch {}
       if (!images.length && fields.Image) images = [fields.Image];
-      images = images.map(localImage);
       return {
         id: fields["Legacy ID"] ?? id,
         n: fields.Name || "מוצר ללא שם",
