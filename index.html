@@ -409,7 +409,7 @@ input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 
 <a href="/admin.html">⚙ ניהול</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
-<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">10.12.26 14:15</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v234</span></div>
+<div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">10.12.26 14:18</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v235</span></div>
 </nav></div></header>
 <div id="menu-backdrop" aria-hidden="true"></div>
 
@@ -456,7 +456,7 @@ input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 <h2 style="margin-top:0">ההזמנה שלך</h2>
 <div id="lines"></div>
 <p><b>סה״כ: <span id="total"></span></b></p>
-<label>שם<input id="nm" placeholder="שם פרטי ושם משפחה"></label>
+<label>שם ושם משפחה<input id="nm" placeholder="שם ושם משפחה" autocomplete="name" required></label>
 <label>הערות<textarea id="nt" rows="2" placeholder="דגם / צבע / מקום השארת המוצר / זמן איסוף וכו'"></textarea></label>
 <div class="cart-actions">
 <a class="btn" id="wa" target="_blank" rel="noopener" href="#" style="text-decoration:none">שליחה בוואטסאפ</a>
@@ -775,6 +775,14 @@ if(t.id==="addp"){PRODUCTS.push({id:Date.now(),n:"מוצר חדש",p:50,e:"🎁"
 if(t.dataset.del!=null){PRODUCTS.splice(+t.dataset.del,1);renderAdmin()}
 if(t.id==="wa"){
  e.preventDefault();
+ var nameField=document.getElementById("nm");
+ if(!nameField.value.trim()){
+  nameField.setCustomValidity("יש להזין שם ושם משפחה.");
+  nameField.reportValidity();
+  nameField.focus();
+  return;
+ }
+ nameField.setCustomValidity("");
  var waTab=window.open("about:blank","_blank");
  if(!waTab){document.getElementById("msg").textContent="אפשר פתיחת WhatsApp רק לאחר אישור חלונות קופצים בדפדפן.";return}
  var chosen=PRODUCTS.filter(function(x){return(cart[x.id]||0)>0}).map(function(x){return{productId:String(x.id),name:String(x.n),qty:Number(cart[x.id]),price:Number(discountedPrice(x.p))||0}});
