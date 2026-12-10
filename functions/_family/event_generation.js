@@ -1,4 +1,4 @@
-import{fetchHebrewOccurrences}from "./hebcal_occurrences.js";
+import{parseHebrewNumeral,yearFromHebrewText}from "./hebrew_date_text.js";\nimport{fetchHebrewOccurrences}from "./hebcal_occurrences.js";
 import{fetchChabadAdarYahrzeitOccurrences}from "./chabad_yahrzeit.js";
 import{fetchCommunityBirthdayAdarOccurrences}from "./chabad_birthday.js";
 const ADAR=new Set(["ADAR","ADAR_I","ADAR_II"]);
@@ -68,7 +68,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
   const familyCount=await db.prepare("SELECT COUNT(*) AS n FROM families WHERE is_active=1 AND match_status='CONFIRMED'").first();
   if(!Number(familyCount?.n))throw new Error("NO_CONFIRMED_FAMILIES");
   const people=await db.prepare(`SELECT p.person_id,p.family_id,p.role,p.child_index,p.first_name,p.last_name,p.gender,CASE WHEN p.role='CHILD' AND p.gender='M' THEN h.tribal_status ELSE p.tribal_status END AS tribal_status,p.is_active,
- b.birth_gregorian_date,b.birth_hebrew_day,b.birth_hebrew_month,b.birth_hebrew_year,b.date_origin,b.born_after_sunset,b.date_status,
+ b.birth_gregorian_date,b.birth_hebrew_day_text,b.birth_hebrew_year_text,b.birth_hebrew_day,b.birth_hebrew_month,b.birth_hebrew_year,b.date_origin,b.born_after_sunset,b.date_status,
  f.family_name,h.person_id AS head_person_id,h.first_name AS head_first_name,h.last_name AS head_last_name,h.tribal_status AS head_tribal_status
  FROM persons p JOIN families f ON f.family_id=p.family_id
  JOIN persons h ON h.family_id=f.family_id AND h.role='HEAD' AND h.is_active=1
@@ -80,7 +80,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
   for(const f of headless.results||[])addReview({eventId:"FAMILY_HEAD:"+f.family_id,familyId:f.family_id,familyName:f.family_name,type:"BIRTHDAY",subjectRole:"HEAD",subjectName:f.family_name},"ACTIVE_HEAD_MISSING",null);
   for(const row of people.results||[]){
    const event=baseEvent(row,"BIRTHDAY",row.role,row.person_id,fullName(row.first_name,row.last_name),row.gender,row.tribal_status,{
-    date_origin:row.date_origin,date_status:row.date_status,birth_gregorian_date:row.birth_gregorian_date,born_after_sunset:row.born_after_sunset,birth_hebrew_day:row.birth_hebrew_day,birth_hebrew_month:row.birth_hebrew_month,birth_hebrew_year:row.birth_hebrew_year
+    date_origin:row.date_origin,date_status:row.date_status,birth_gregorian_date:row.birth_gregorian_date,born_after_sunset:row.born_after_sunset,birth_hebrew_day:parseHebrewNumeral(row.birth_hebrew_day_text)||row.birth_hebrew_day,birth_hebrew_month:row.birth_hebrew_month,birth_hebrew_year:yearFromHebrewText(row.birth_hebrew_year_text)||row.birth_hebrew_year
    });
    eventMap.set(event.eventId,event);
    if(event.dateOrigin==="FROM_GREGORIAN"&&event.afterSunset==="UNKNOWN"){addReview(event,"SUNSET_STATUS_UNKNOWN",sourceDateLabel(event));continue}
@@ -92,7 +92,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
    if(!["FROM_GREGORIAN","EXPLICIT_HEBREW"].includes(event.dateOrigin)){addReview(event,"BIRTH_DATE_ORIGIN_UNKNOWN",sourceDateLabel(event));continue}
    standard.push({...event,type:"BIRTHDAY",dateStatus:"COMPLETE"});
   }
-  const deceased=await db.prepare(`SELECT DISTINCT d.deceased_parent_id,d.family_id,d.parent_role,d.full_name,d.death_gregorian_date,d.death_hebrew_day,d.death_hebrew_month,d.death_hebrew_year,d.date_origin,d.death_after_sunset,d.date_status,
+  const deceased=await db.prepare(`SELECT DISTINCT d.deceased_parent_id,d.family_id,d.parent_role,d.full_name,d.death_gregorian_date,d.death_hebrew_day_text,d.death_hebrew_year_text,d.death_hebrew_day,d.death_hebrew_month,d.death_hebrew_year,d.date_origin,d.death_after_sunset,d.date_status,
  f.family_name,h.person_id AS head_person_id,h.first_name AS head_first_name,h.last_name AS head_last_name,h.tribal_status AS head_tribal_status
  FROM deceased_parents d JOIN families f ON f.family_id=d.family_id
  JOIN persons h ON h.family_id=f.family_id AND h.role='HEAD' AND h.is_active=1
@@ -101,7 +101,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  WHERE f.is_active=1 AND f.match_status='CONFIRMED'`).all();
   for(const row of deceased.results||[]){
    const event=baseEvent(row,"YAHRZEIT","DECEASED_PARENT",row.deceased_parent_id,row.full_name,null,"UNKNOWN",{
-    date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:row.death_hebrew_day,death_hebrew_month:row.death_hebrew_month,death_hebrew_year:row.death_hebrew_year
+    date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:parseHebrewNumeral(row.death_hebrew_day_text)||row.death_hebrew_day,death_hebrew_month:row.death_hebrew_month,death_hebrew_year:yearFromHebrewText(row.death_hebrew_year_text)||row.death_hebrew_year
    });
    eventMap.set(event.eventId,event);
    if(event.dateOrigin==="FROM_GREGORIAN"&&event.afterSunset==="UNKNOWN"){addReview(event,"SUNSET_STATUS_UNKNOWN",sourceDateLabel(event));continue}
@@ -144,12 +144,12 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
     for(const occ of result)if(occ.occurrenceDate>=today)occurrences.push(occurrenceRow(e,occ,generatedAt));
    }
   }
-  const missingLinks=await db.prepare(`SELECT d.deceased_parent_id,d.family_id,d.parent_role,d.full_name,d.death_gregorian_date,d.death_hebrew_day,d.death_hebrew_month,d.death_hebrew_year,d.date_origin,d.death_after_sunset,d.date_status,f.family_name,h.person_id AS head_person_id,h.first_name AS head_first_name,h.last_name AS head_last_name,h.tribal_status AS head_tribal_status
+  const missingLinks=await db.prepare(`SELECT d.deceased_parent_id,d.family_id,d.parent_role,d.full_name,d.death_gregorian_date,d.death_hebrew_day_text,d.death_hebrew_year_text,d.death_hebrew_day,d.death_hebrew_month,d.death_hebrew_year,d.date_origin,d.death_after_sunset,d.date_status,f.family_name,h.person_id AS head_person_id,h.first_name AS head_first_name,h.last_name AS head_last_name,h.tribal_status AS head_tribal_status
  FROM deceased_parents d JOIN families f ON f.family_id=d.family_id
  JOIN persons h ON h.family_id=f.family_id AND h.role='HEAD' AND h.is_active=1
  LEFT JOIN parent_child_links l ON l.family_id=d.family_id AND l.deceased_parent_id=d.deceased_parent_id AND l.is_active=1 AND l.relation_type='BIOLOGICAL'
  WHERE f.is_active=1 AND f.match_status='CONFIRMED' AND l.link_id IS NULL`).all();
-  for(const row of missingLinks.results||[]){const e=baseEvent(row,"YAHRZEIT","DECEASED_PARENT",row.deceased_parent_id,row.full_name,null,"UNKNOWN",{date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:row.death_hebrew_day,death_hebrew_month:row.death_hebrew_month,death_hebrew_year:row.death_hebrew_year});addReview(e,"BIOLOGICAL_LINK_NOT_CONFIRMED",sourceDateLabel(e))}
+  for(const row of missingLinks.results||[]){const e=baseEvent(row,"YAHRZEIT","DECEASED_PARENT",row.deceased_parent_id,row.full_name,null,"UNKNOWN",{date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:parseHebrewNumeral(row.death_hebrew_day_text)||row.death_hebrew_day,death_hebrew_month:row.death_hebrew_month,death_hebrew_year:yearFromHebrewText(row.death_hebrew_year_text)||row.death_hebrew_year});addReview(e,"BIOLOGICAL_LINK_NOT_CONFIRMED",sourceDateLabel(e))}
   await writeStage(db,generationId,occurrences,reviews,generatedAt);
   await db.batch([
    db.prepare("DELETE FROM event_occurrences"),
