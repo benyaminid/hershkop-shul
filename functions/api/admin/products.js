@@ -1,6 +1,6 @@
 import { json, sameOrigin, isAdmin } from "../../_lib/admin-auth.js";
 import { queueProduct, delayedProductNotify } from "../../_lib/push.js";
-import { inventoryStocks, applyInventoryBatch, removeInventoryStock } from "../../_lib/inventory.js";
+import { inventoryStocks, applyInventoryBatch, initializeInventoryStock, removeInventoryStock } from "../../_lib/inventory.js";
 
 async function previewRecords(env) {
   const object = await env.PRODUCT_IMAGES.get("products.json");
@@ -108,14 +108,16 @@ export async function onRequest({ request, env, waitUntil }) {
         const bytes = crypto.getRandomValues(new Uint8Array(7));
         const id = "rec" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
         const record = { id, fields };
-        records.push(record);
-        await savePreviewRecords(env, records);
         if (requestedStock !== null) {
-          const seeded = await applyInventoryBatch(env, {
-            batchId: "admin-create-" + id,
-            operations: [{ productId: id, action: "set", amount: requestedStock }]
-          });
-          if (!seeded.ok) return json({ error: "המוצר נשמר אך לא ניתן להגדיר את המלאי" }, 502);
+          const seeded = await initializeInventoryStock(env, id, requestedStock, "admin-create-" + id);
+          if (!seeded.ok) return json({ error: "לא ניתן לאתחל את מלאי המוצר החדש" }, 502);
+        }
+        records.push(record);
+        try {
+          await savePreviewRecords(env, records);
+        } catch (saveError) {
+          if (requestedStock !== null) await removeInventoryStock(env, id);
+          throw saveError;
         }
         if (fields.Hidden !== true && waitUntil) waitUntil(queueProduct(env, fields.Name).then(() => delayedProductNotify(env)));
         return json({ success: true, product: present(record, requestedStock) }, 201);
