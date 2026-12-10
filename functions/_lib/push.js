@@ -175,7 +175,7 @@ export async function vapidHeader(env, endpoint) {
   const claims = b64url(enc.encode(JSON.stringify({
     aud: new URL(endpoint).origin,
     exp: Math.floor(Date.now() / 1000) + 12 * 3600,
-    sub: SITE
+    sub: (env.SITE_URL || SITE)
   })));
   const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(header + "." + claims)));
   return "vapid t=" + header + "." + claims + "." + b64url(signature) + ", k=" + publicKey;
