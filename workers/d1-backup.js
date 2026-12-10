@@ -35,8 +35,8 @@ async function exportDatabase(db, dbName, exportedAt) {
     ORDER BY CASE type
       WHEN 'table' THEN 0
       WHEN 'index' THEN 1
-      WHEN 'trigger' THEN 2
-      WHEN 'view' THEN 3
+      WHEN 'view' THEN 2
+      WHEN 'trigger' THEN 3
       ELSE 4 END, name
   `).all();
   const schema = schemaResult.results || [];
