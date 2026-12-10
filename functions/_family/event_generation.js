@@ -80,7 +80,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
   for(const f of headless.results||[])addReview({eventId:"FAMILY_HEAD:"+f.family_id,familyId:f.family_id,familyName:f.family_name,type:"BIRTHDAY",subjectRole:"HEAD",subjectName:f.family_name},"ACTIVE_HEAD_MISSING",null);
   for(const row of people.results||[]){
    const event=baseEvent(row,"BIRTHDAY",row.role,row.person_id,fullName(row.first_name,row.last_name),row.gender,row.tribal_status,{
-    date_origin:row.date_origin,date_status:row.date_status,birth_gregorian_date:row.birth_gregorian_date,born_after_sunset:row.born_after_sunset,birth_hebrew_day:parseHebrewNumeral(row.birth_hebrew_day_text)||row.birth_hebrew_day,birth_hebrew_month:row.birth_hebrew_month,birth_hebrew_year:yearFromHebrewText(row.birth_hebrew_year_text)||row.birth_hebrew_year
+    date_origin:row.date_origin,date_status:row.date_status,birth_gregorian_date:row.birth_gregorian_date,born_after_sunset:row.born_after_sunset,birth_hebrew_day:parseHebrewNumeral(row.birth_hebrew_day_text)||Number(row.birth_hebrew_day),birth_hebrew_month:row.birth_hebrew_month,birth_hebrew_year:yearFromHebrewText(row.birth_hebrew_year_text)||Number(row.birth_hebrew_year)
    });
    eventMap.set(event.eventId,event);
    if(event.dateOrigin==="FROM_GREGORIAN"&&event.afterSunset==="UNKNOWN"){addReview(event,"SUNSET_STATUS_UNKNOWN",sourceDateLabel(event));continue}
@@ -101,7 +101,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  WHERE f.is_active=1 AND f.match_status='CONFIRMED'`).all();
   for(const row of deceased.results||[]){
    const event=baseEvent(row,"YAHRZEIT","DECEASED_PARENT",row.deceased_parent_id,row.full_name,null,"UNKNOWN",{
-    date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:parseHebrewNumeral(row.death_hebrew_day_text)||row.death_hebrew_day,death_hebrew_month:row.death_hebrew_month,death_hebrew_year:yearFromHebrewText(row.death_hebrew_year_text)||row.death_hebrew_year
+    date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:parseHebrewNumeral(row.death_hebrew_day_text)||Number(row.death_hebrew_day),death_hebrew_month:row.death_hebrew_month,death_hebrew_year:yearFromHebrewText(row.death_hebrew_year_text)||Number(row.death_hebrew_year)
    });
    eventMap.set(event.eventId,event);
    if(event.dateOrigin==="FROM_GREGORIAN"&&event.afterSunset==="UNKNOWN"){addReview(event,"SUNSET_STATUS_UNKNOWN",sourceDateLabel(event));continue}
@@ -149,7 +149,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  JOIN persons h ON h.family_id=f.family_id AND h.role='HEAD' AND h.is_active=1
  LEFT JOIN parent_child_links l ON l.family_id=d.family_id AND l.deceased_parent_id=d.deceased_parent_id AND l.is_active=1 AND l.relation_type='BIOLOGICAL'
  WHERE f.is_active=1 AND f.match_status='CONFIRMED' AND l.link_id IS NULL`).all();
-  for(const row of missingLinks.results||[]){const e=baseEvent(row,"YAHRZEIT","DECEASED_PARENT",row.deceased_parent_id,row.full_name,null,"UNKNOWN",{date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:parseHebrewNumeral(row.death_hebrew_day_text)||row.death_hebrew_day,death_hebrew_month:row.death_hebrew_month,death_hebrew_year:yearFromHebrewText(row.death_hebrew_year_text)||row.death_hebrew_year});addReview(e,"BIOLOGICAL_LINK_NOT_CONFIRMED",sourceDateLabel(e))}
+  for(const row of missingLinks.results||[]){const e=baseEvent(row,"YAHRZEIT","DECEASED_PARENT",row.deceased_parent_id,row.full_name,null,"UNKNOWN",{date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:parseHebrewNumeral(row.death_hebrew_day_text)||Number(row.death_hebrew_day),death_hebrew_month:row.death_hebrew_month,death_hebrew_year:yearFromHebrewText(row.death_hebrew_year_text)||Number(row.death_hebrew_year)});addReview(e,"BIOLOGICAL_LINK_NOT_CONFIRMED",sourceDateLabel(e))}
   await writeStage(db,generationId,occurrences,reviews,generatedAt);
   await db.batch([
    db.prepare("DELETE FROM event_occurrences"),
