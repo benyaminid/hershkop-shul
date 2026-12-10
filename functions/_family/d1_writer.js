@@ -17,13 +17,13 @@ const TABLES = Object.freeze({
   },
   person_birth_dates: {
     pk: "person_id",
-    insert: ["person_id","family_id","birth_gregorian_date","birth_hebrew_day","birth_hebrew_month","birth_hebrew_year","date_origin","born_after_sunset","date_status"],
-    update: ["birth_gregorian_date","birth_hebrew_day","birth_hebrew_month","birth_hebrew_year","date_origin","born_after_sunset","date_status"]
+    insert: ["person_id","family_id","birth_gregorian_date","birth_hebrew_day","birth_hebrew_month","birth_hebrew_year","birth_hebrew_day_text","birth_hebrew_year_text","date_origin","born_after_sunset","date_status"],
+    update: ["birth_gregorian_date","birth_hebrew_day","birth_hebrew_month","birth_hebrew_year","birth_hebrew_day_text","birth_hebrew_year_text","date_origin","born_after_sunset","date_status"]
   },
   deceased_parents: {
     pk: "deceased_parent_id",
-    insert: ["deceased_parent_id","family_id","parent_role","full_name","death_gregorian_date","death_hebrew_day","death_hebrew_month","death_hebrew_year","date_origin","death_after_sunset","date_status"],
-    update: ["full_name","death_gregorian_date","death_hebrew_day","death_hebrew_month","death_hebrew_year","date_origin","death_after_sunset","date_status"],
+    insert: ["deceased_parent_id","family_id","parent_role","full_name","death_gregorian_date","death_hebrew_day","death_hebrew_month","death_hebrew_year","death_hebrew_day_text","death_hebrew_year_text","date_origin","death_after_sunset","date_status"],
+    update: ["full_name","death_gregorian_date","death_hebrew_day","death_hebrew_month","death_hebrew_year","death_hebrew_day_text","death_hebrew_year_text","date_origin","death_after_sunset","date_status"],
   },
   parent_child_links: {
     pk: "link_id",
