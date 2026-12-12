@@ -18,7 +18,7 @@ label{display:block;font-weight:600;font-size:.94rem;margin:9px 0 4px}input,text
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.checks{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.checks label{display:flex;align-items:center;gap:7px;margin:0}.checks input{width:auto;accent-color:#e4b94f}
 button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradient(135deg,#294b7b,#3766a4);color:#fff;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}button:hover,.btn:hover{filter:brightness(1.15)}button.secondary{background:#202e45;color:#d9e6fa;border-color:#3a4d6b}button.danger{background:#4b2029;color:#ffd9de;border-color:#8a3946}
 #loginForm .actions{display:block}#loginForm button[type="submit"]{width:100%}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.product-action-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;margin:12px 0}.product-action-row button{flex:1 1 0;min-width:0}.product-action-row-bottom{margin-top:16px}
 .item{display:flex;gap:12px;align-items:center;border:1px solid #344765;border-radius:14px;padding:12px;margin:9px 0;background:linear-gradient(120deg,#1b2a42,#172338);box-shadow:0 3px 12px #0002;cursor:pointer}.item:hover{border-color:#688bbd;background:#20314b}
 .thumb{width:76px;height:76px;border-radius:11px;object-fit:cover;background:#0b1424;border:1px solid #3b4d68;flex:none}.itemmain{min-width:0;flex:1}.itemmain strong{display:block;overflow-wrap:anywhere;color:#f2f5fc}.itemmain small{color:#a8b6cd}
 #editor[hidden],#login[hidden],#app[hidden],.admin-tab-panel[hidden],#deleteProduct[hidden]{display:none}.manager-email{direction:ltr;text-align:left;unicode-bidi:isolate;padding:12px;margin:8px 0;background:#0d1728;border:1px solid #344765;border-radius:10px;font-weight:700;overflow-wrap:anywhere}
@@ -90,7 +90,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול מוצרים</h1><p class="muted">ניהול המוצרים והמלאי בחנות.</p></div></div>
-<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">הגדרות הנחה כללית</summary><div style="padding-top:12px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><div class="grid"><div><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"></div><div><label for="discountMinPrice">החל ממחיר מוצר (הרשקלים)</label><input id="discountMinPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div><div class="muted">ההנחה תחול רק על מוצרים שמחירם המקורי שווה לסכום שהוגדר או גבוה ממנו.</div><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">📦 בקשות מוצרים</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div><div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔄 בקשות חידוש מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות חידוש מלאי</h2><p class="muted">מוצרים שחברי הקהילה ביקשו לחדש את המלאי שלהם.</p></div><button type="button" class="secondary" id="stockRequestsRefresh">↻ רענון</button></div><div id="stockRequestsMsg" class="notice" hidden></div><div id="stockRequestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🛍️ רשימת מוצרים וניהול מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>רשימת מוצרים וניהול מלאי</h2><p class="muted">הוספה, עריכה, מחיקה ועדכון מלאי של מוצרי החנות.</p></div><div class="actions"><button type="button" id="add">＋ מוצר חדש</button><button type="button" id="saveAll" hidden>שמירת כל השינויים</button></div></div><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div id="listMsgBottom" class="notice" hidden></div></div></details>
+<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">הגדרות הנחה כללית</summary><div style="padding-top:12px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><div class="grid"><div><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"></div><div><label for="discountMinPrice">החל ממחיר מוצר (הרשקלים)</label><input id="discountMinPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div><div class="muted">ההנחה תחול רק על מוצרים שמחירם המקורי שווה לסכום שהוגדר או גבוה ממנו.</div><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">📦 בקשות מוצרים</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div><div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔄 בקשות חידוש מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות חידוש מלאי</h2><p class="muted">מוצרים שחברי הקהילה ביקשו לחדש את המלאי שלהם.</p></div><button type="button" class="secondary" id="stockRequestsRefresh">↻ רענון</button></div><div id="stockRequestsMsg" class="notice" hidden></div><div id="stockRequestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🛍️ רשימת מוצרים וניהול מלאי</summary><div style="padding-top:12px"><div><h2>רשימת מוצרים וניהול מלאי</h2><p class="muted">הוספה, עריכה, מחיקה ועדכון מלאי של מוצרי החנות.</p></div><div class="product-action-row"><button type="button" id="add">＋ מוצר חדש</button><button type="button" id="saveAll" hidden>שמירת כל השינויים</button></div><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div class="product-action-row product-action-row-bottom"><button type="button" id="saveAllBottom" hidden>שמירת כל השינויים</button></div><div id="listMsgBottom" class="notice" hidden></div></div></details>
 
 </div>
 </div>
@@ -217,6 +217,7 @@ function setAdminTab(tab){
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
+ $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
 document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="managers")loadManagers()}));
 const bannerDateInput=$("bannerDate");
@@ -599,6 +600,7 @@ function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":
 function updateSaveButtons(){
   const hasChanges=pending.size>0||pendingNew.length>0;
   $("saveAll").hidden=!hasChanges;
+  $("saveAllBottom").hidden=!hasChanges;
 }
 function render(){
   const root=$("products");
@@ -768,8 +770,8 @@ function applyPayload(product,payload){
     showZero:payload.showZero,hidden:payload.hidden};
 }
 async function saveAll(){
-  const top=$("saveAll");
-  top.disabled=true;message($("listMsg"),"שומר את כל השינויים...");
+  const top=$("saveAll"),bottom=$("saveAllBottom");
+  top.disabled=true;bottom.disabled=true;message($("listMsg"),"שומר את כל השינויים...");
   let saved=0;const failures=[];
   for(const [recordId,payload] of Array.from(pending.entries())){
     try{
@@ -787,7 +789,7 @@ async function saveAll(){
       saved++;
     }catch(err){failures.push(item.payload.name+": "+err.message)}
   }
-  render();top.disabled=false;
+  render();top.disabled=false;bottom.disabled=false;
   if(failures.length)message($("listMsg"),"נשמרו "+saved+" שינויים. "+failures.length+" לא נשמרו: "+failures.join(" | "),true);
   else message($("listMsg"),saved?"כל "+saved+" השינויים נשמרו בהצלחה.":"אין שינויים שממתינים לשמירה.");
 }
@@ -871,6 +873,7 @@ $("productForm").addEventListener("submit",e=>{
   resetForm();render();message($("listMsg"),"השינוי נוסף לרשימת השמירה. אפשר לערוך מוצרים נוספים לפני השמירה.");
 });
 $("saveAll").addEventListener("click",saveAll);
+$("saveAllBottom").addEventListener("click",saveAll);
 
 
 (async()=>{
