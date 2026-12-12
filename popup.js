@@ -283,7 +283,7 @@
       injectPage();
       injectHomeBtn();
       if(!showPopup)return;
-      var now=Date.now();var popupList=BANNERS.filter(function(b){if(!b.popup||isHidden(b.id))return false;var hours=Math.max(1,Math.min(8760,Number(b.popupHours)||24));var published=Number(b.publishedAt);return !Number.isFinite(published)||published<=0||now<=published+hours*3600000}).sort(function(x,y){return x.date<y.date?1:x.date>y.date?-1:0});
+      var now=Date.now();var popupList=BANNERS.filter(function(b){if(!b.popup||isHidden(b.id))return false;var hours=Math.max(1,Math.min(8760,Number(b.popupHours)||24));var published=Number(b.publishedAt);if(!Number.isFinite(published)||published<=0)published=new Date(String(b.date||'')+'T00:00:00').getTime();return Number.isFinite(published)&&now<=published+hours*3600000}).sort(function(x,y){return x.date<y.date?1:x.date>y.date?-1:0});
       return Promise.all(popupList.map(function(b){return b.type==='image'?loadOk(b.src):Promise.resolve(true)})).then(function(oks){
         var list=popupList.filter(function(b,i){return oks[i]});
         if(list.length)setTimeout(function(){openPopup(list)},350);
