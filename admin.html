@@ -232,7 +232,8 @@ function renderBanners(){
   root.innerHTML=banners.map((b,i)=>'<div class="item" style="cursor:default;align-items:flex-start">'+
     (b.type==="image"?'<img class="thumb" src="'+escapeHtml(b.src||"")+'" alt="">':'<div class="thumb" style="display:grid;place-items:center">🎀</div>')+
     '<div class="itemmain"><strong>'+escapeHtml(b.alt||"מודעה")+'</strong><small>'+escapeHtml(b.date||"")+(b.popup?" · מוצג כ-Popup":" · מופיע רק בעמוד מודעות ועדכונים")+'</small>'+
-    '<div class="checks" style="margin:6px 0"><label><input type="checkbox" data-banner-popup="'+i+'" '+(b.popup?"checked":"")+'> הצג כ-Popup</label></div></div>'+
+    '<div class="checks" style="margin:6px 0"><label><input type="checkbox" data-banner-popup="'+i+'" '+(b.popup?"checked":"")+'> הצג כ-Popup</label></div>'+
+    '<label style="margin:6px 0 3px">מספר שעות להצגת Popup</label><input type="number" min="1" max="8760" step="1" value="'+Math.max(1,Math.min(8760,Number(b.popupHours)||24))+'" data-banner-hours="'+i+'" aria-label="מספר שעות להצגת Popup" style="max-width:130px"></div>'+
     '<button type="button" class="danger" data-banner-delete="'+i+'">מחיקה</button></div>').join("");
 }
 async function loadBanners(){
@@ -431,16 +432,20 @@ $("bannerFiles").addEventListener("change",async()=>{
       const response=await fetch("/api/admin/upload",{method:"POST",credentials:"same-origin",body:form});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||"העלאת התמונה נכשלה");
-      banners.push({id:"banner-"+crypto.randomUUID(),type:"image",src:data.url,date,popup,w:0,h:0,alt:alt||files[i].name.replace(/\.[^.]+$/,"")});
+      banners.push({id:"banner-"+crypto.randomUUID(),type:"image",src:data.url,date,popup,popupHours:24,publishedAt:Date.now(),w:0,h:0,alt:alt||files[i].name.replace(/\.[^.]+$/,"")});
     }
     await saveBanners();
     $("bannerFiles").value="";$("bannerAlt").value="";
   }catch(e){bannerMessage(e.message,true)}
 });
 $("bannerList").addEventListener("change",async e=>{
-  const input=e.target.closest("input[data-banner-popup]");if(!input)return;
-  const i=Number(input.dataset.bannerPopup);if(!banners[i])return;
-  banners[i].popup=input.checked;try{await saveBanners()}catch{}
+  const popupInput=e.target.closest("input[data-banner-popup]");
+  if(popupInput){const i=Number(popupInput.dataset.bannerPopup);if(!banners[i])return;banners[i].popup=popupInput.checked;try{await saveBanners()}catch{}return}
+  const hoursInput=e.target.closest("input[data-banner-hours]");if(!hoursInput)return;
+  const i=Number(hoursInput.dataset.bannerHours);if(!banners[i])return;
+  const hours=Math.max(1,Math.min(8760,Math.floor(Number(hoursInput.value)||24)));
+  banners[i].popupHours=hours;if(!Number.isFinite(Number(banners[i].publishedAt)))banners[i].publishedAt=Date.now();
+  try{await saveBanners()}catch{}
 });
 $("bannerList").addEventListener("click",async e=>{
   const button=e.target.closest("button[data-banner-delete]");if(!button)return;
