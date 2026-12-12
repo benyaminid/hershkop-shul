@@ -176,7 +176,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
  </div>
  <div class="grid">
  <div><label for="images">כתובות תמונות (כתובת אחת בכל שורה)</label><textarea id="images" placeholder="/img/... או /api/images/..."></textarea></div>
- <div><label for="imageFile">העלאת תמונות מהמכשיר</label><input id="imageFile" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif"><small class="muted">אפשר לבחור כמה תמונות יחד. עד 5MB לכל תמונה.</small></div>
+ <div><label for="imageFile">העלאת תמונות מהמכשיר</label><input id="imageFile" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif"><small class="muted">עד 5MB לכל תמונה.</small></div>
  </div>
  <label for="description">תיאור המוצר</label><textarea id="description" rows="1" maxlength="2000" style="min-height:44px;resize:vertical"></textarea>
  <div class="checks">
@@ -741,6 +741,9 @@ function resetForm(){
 }
 function edit(p){
   setAdminTab("products");
+  // Keep a single editor open: detach it from the previous product before opening another.
+  $("editor").hidden=true;
+  $("editorHome").appendChild($("editor"));
   editing=p?p.recordId:null;editorOpen=true;
   $("editorTitle").textContent=p?"עריכת מוצר":"מוצר חדש";
   $("save").textContent="הוסף לרשימת השמירה";
