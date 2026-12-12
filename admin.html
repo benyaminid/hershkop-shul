@@ -86,11 +86,11 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <div id="googleSignInButton" style="min-height:44px;display:flex;align-items:center"></div>
 <div id="loginMsg" class="notice" hidden></div>
 </section><section id="app" hidden>
-<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="requests">📦 בקשות מוצרים</button><button type="button" class="admin-tab" data-admin-tab="stockRequests">🔄 בקשות חידוש מלאי</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button></nav>
+<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button></nav>
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול מוצרים</h1><p class="muted">ניהול המוצרים והמלאי בחנות.</p></div><div class="actions"><button type="button" id="saveAll" hidden>שמירת כל השינויים</button><button id="add">＋ מוצר חדש</button></div></div>
-<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">הגדרות הנחה כללית</summary><div style="padding-top:12px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><div class="grid"><div><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"></div><div><label for="discountMinPrice">החל ממחיר מוצר (הרשקלים)</label><input id="discountMinPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div><div class="muted">ההנחה תחול רק על מוצרים שמחירם המקורי שווה לסכום שהוגדר או גבוה ממנו.</div><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div></details><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div class="actions"><button type="button" id="saveAllBottom" hidden>שמירת כל השינויים</button></div>
+<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">הגדרות הנחה כללית</summary><div style="padding-top:12px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><div class="grid"><div><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"></div><div><label for="discountMinPrice">החל ממחיר מוצר (הרשקלים)</label><input id="discountMinPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div><div class="muted">ההנחה תחול רק על מוצרים שמחירם המקורי שווה לסכום שהוגדר או גבוה ממנו.</div><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">📦 בקשות מוצרים</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div><div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔄 בקשות חידוש מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות חידוש מלאי</h2><p class="muted">מוצרים שחברי הקהילה ביקשו לחדש את המלאי שלהם.</p></div><button type="button" class="secondary" id="stockRequestsRefresh">↻ רענון</button></div><div id="stockRequestsMsg" class="notice" hidden></div><div id="stockRequestsList"></div></div></details><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div class="actions"><button type="button" id="saveAllBottom" hidden>שמירת כל השינויים</button></div>
 
 </div>
 </div>
@@ -143,11 +143,6 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <hr><h3>נהלי אבות ובנים</h3><label for="rulesTitle3">כותרת</label><input id="rulesTitle3" maxlength="120"><label for="rulesBody3">תוכן הנהלים</label><textarea id="rulesBody3" rows="10"></textarea>
 <div class="actions"><button type="button" id="rulesSave">שמירת הנהלים</button><button type="button" class="secondary" id="rulesReload">טעינה מחדש</button></div>
 </div></section>
-<section id="requestsTab" class="admin-tab-panel" hidden><div class="panel">
- <div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div>
- <div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div>
-</div></section>
-<section id="stockRequestsTab" class="admin-tab-panel" hidden><div class="panel"><div class="topline"><div><h2>בקשות חידוש מלאי</h2><p class="muted">מוצרים שחברי הקהילה ביקשו לחדש את המלאי שלהם.</p></div><button type="button" class="secondary" id="stockRequestsRefresh">↻ רענון</button></div><div id="stockRequestsMsg" class="notice" hidden></div><div id="stockRequestsList"></div></div></section>
 <section id="catalogueTab" class="admin-tab-panel" hidden>
 <div class="panel">
   <div class="topline"><div><h2>קטלוג מוצרים להדפסה</h2><p class="muted">הקטלוג נבנה בזמן אמת מהמוצרים שהחנות מציגה באתר. מוצרים מוסתרים ומוצרים ללא מלאי שאינם מוגדרים להצגה לא ייכללו.</p></div></div>
@@ -217,8 +212,6 @@ function setAdminTab(tab){
  $("bulletinTab").hidden=tab!=="bulletin";
  $("lotteryTab").hidden=tab!=="lottery";
  $("catalogueTab").hidden=tab!=="catalogue";
- $("requestsTab").hidden=tab!=="requests";
- $("stockRequestsTab").hidden=tab!=="stockRequests";
  $("rulesTab").hidden=tab!=="rules";
  $("managersTab").hidden=tab!=="managers";
 
@@ -227,7 +220,7 @@ function setAdminTab(tab){
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="requests")loadRequests();if(b.dataset.adminTab==="stockRequests")loadStockRequests();if(b.dataset.adminTab==="managers")loadManagers()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="managers")loadManagers()}));
 const bannerDateInput=$("bannerDate");
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
