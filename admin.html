@@ -225,18 +225,25 @@ function renderBanners(){
   const root=$("bannerList");
   banners.sort((a,b)=>Number(b.publishedAt||0)-Number(a.publishedAt||0)||String(b.date||"").localeCompare(String(a.date||"")));
   if(!banners.length){root.innerHTML='<div class="empty">אין מודעות כרגע.</div>';return}
+  const expired=(b)=>{
+    const hours=Math.max(1,Math.min(8760,Number(b.popupHours)||24));
+    let published=Number(b.publishedAt);
+    if(!Number.isFinite(published)||published<=0)published=new Date(String(b.date||"")+'T00:00:00').getTime();
+    return Number.isFinite(published)&&Date.now()>published+hours*3600000;
+  };
+  const currentBanner=banners.find(b=>!expired(b));
   const renderOne=(b,i)=>'<div class="item" style="cursor:default;align-items:flex-start">'+
     (b.type==="image"?'<img class="thumb" src="'+escapeHtml(b.src||"")+'" alt="">':'<div class="thumb" style="display:grid;place-items:center">🎀</div>')+
     '<div class="itemmain"><small>'+(b.popup?"מוצג כ-Popup":"מופיע רק בעמוד מודעות ועדכונים")+'</small>'+
     '<div class="checks" style="margin:6px 0"><label><input type="checkbox" data-banner-popup="'+i+'" '+(b.popup?"checked":"")+'> הצג כ-Popup</label></div>'+
     '<label style="margin:6px 0 3px">מספר שעות להצגת Popup</label><input type="number" min="1" max="8760" step="1" value="'+Math.max(1,Math.min(8760,Number(b.popupHours)||24))+'" data-banner-hours="'+i+'" aria-label="מספר שעות להצגת Popup" style="max-width:130px"></div>'+
     '<button type="button" class="danger" data-banner-delete="'+i+'">מחיקה</button></div>';
-  const current=banners.slice(0,1).map((b)=>renderOne(b,banners.indexOf(b))).join("");
-  const previous=banners.slice(1).map((b)=>renderOne(b,banners.indexOf(b))).join("");
-  root.innerHTML=current+(previous?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:12px 0">מודעות קודמות ('+ (banners.length-1) +')</summary><div style="padding-top:8px">'+previous+'</div></details>':"");
+  const current=currentBanner?renderOne(currentBanner,banners.indexOf(currentBanner)):"";
+  const previous=banners.filter(b=>b!==currentBanner).map(b=>renderOne(b,banners.indexOf(b))).join("");
+  root.innerHTML=current+(previous?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:12px 0">מודעות קודמות ('+banners.filter(b=>b!==currentBanner).length+')</summary><div style="padding-top:8px">'+previous+'</div></details>':"");
 }
 async function loadBanners(){
-  try{const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("נטענו "+banners.length+" מודעות.")}
+  try{const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("")}
   catch(e){bannerMessage("טעינת המודעות נכשלה: "+e.message,true)}
 }
 function bulletinMessage(text,error=false){message($("bulletinMsg"),text,error)}
