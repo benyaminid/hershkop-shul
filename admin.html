@@ -90,7 +90,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול מוצרים</h1><p class="muted">ניהול המוצרים והמלאי בחנות.</p></div></div>
-<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">הגדרות הנחה כללית</summary><div style="padding-top:12px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><div class="grid"><div><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"></div><div><label for="discountMinPrice">החל ממחיר מוצר (הרשקלים)</label><input id="discountMinPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div><div class="muted">ההנחה תחול רק על מוצרים שמחירם המקורי שווה לסכום שהוגדר או גבוה ממנו.</div><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">📦 בקשות מוצרים</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div><div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔄 בקשות חידוש מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות חידוש מלאי</h2><p class="muted">מוצרים שחברי הקהילה ביקשו לחדש את המלאי שלהם.</p></div><button type="button" class="secondary" id="stockRequestsRefresh">↻ רענון</button></div><div id="stockRequestsMsg" class="notice" hidden></div><div id="stockRequestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🛍️ רשימת מוצרים וניהול מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>רשימת מוצרים וניהול מלאי</h2><p class="muted">הוספה, עריכה, מחיקה ועדכון מלאי של מוצרי החנות.</p></div><div class="actions"><button type="button" id="saveAll" hidden>שמירת כל השינויים</button><button type="button" id="add">＋ מוצר חדש</button></div></div><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div class="actions"><button type="button" id="saveAllBottom" hidden>שמירת כל השינויים</button></div></div></details>
+<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">הגדרות הנחה כללית</summary><div style="padding-top:12px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><div class="grid"><div><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"></div><div><label for="discountMinPrice">החל ממחיר מוצר (הרשקלים)</label><input id="discountMinPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div><div class="muted">ההנחה תחול רק על מוצרים שמחירם המקורי שווה לסכום שהוגדר או גבוה ממנו.</div><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">📦 בקשות מוצרים</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div><div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔄 בקשות חידוש מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות חידוש מלאי</h2><p class="muted">מוצרים שחברי הקהילה ביקשו לחדש את המלאי שלהם.</p></div><button type="button" class="secondary" id="stockRequestsRefresh">↻ רענון</button></div><div id="stockRequestsMsg" class="notice" hidden></div><div id="stockRequestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🛍️ רשימת מוצרים וניהול מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>רשימת מוצרים וניהול מלאי</h2><p class="muted">הוספה, עריכה, מחיקה ועדכון מלאי של מוצרי החנות.</p></div><div class="actions"><button type="button" id="add">＋ מוצר חדש</button><button type="button" id="saveAll" hidden>שמירת כל השינויים</button></div></div><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div id="listMsgBottom" class="notice" hidden></div></div></details>
 
 </div>
 </div>
@@ -173,7 +173,6 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <div><label for="name">שם המוצר *</label><input id="name" required maxlength="120"></div>
 <div><label for="price">מחיר בהרשקלים *</label><input id="price" type="number" min="0" step="1" required></div>
 <div><label for="stock">מלאי (השאר ריק למלאי לא מוגדר)</label><input id="stock" type="number" min="0" step="1"></div>
-<div><label for="emoji">אימוג'י</label><input id="emoji" maxlength="16" value="🎁"></div>
 <div><label for="images">כתובות תמונות (כתובת אחת בכל שורה)</label><textarea id="images" placeholder="/img/... או /api/images/..."></textarea></div>
 <div><label for="imageFile">העלאת תמונות מהמכשיר</label><input id="imageFile" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif"><small class="muted">אפשר לבחור כמה תמונות יחד. עד 5MB לכל תמונה.</small></div>
 </div>
@@ -218,7 +217,6 @@ function setAdminTab(tab){
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
- $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
 document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="managers")loadManagers()}));
 const bannerDateInput=$("bannerDate");
@@ -594,14 +592,13 @@ async function api(url,options={}){
   if(!response.ok){if(response.status===401)showLogin();const error=new Error(data.error||"הפעולה נכשלה");error.status=response.status;throw error}
   return data;
 }
-function message(el,text,error=false){el.textContent=text;el.hidden=!text;el.classList.toggle("error",error)}
+function message(el,text,error=false){el.textContent=text;el.hidden=!text;el.classList.toggle("error",error);if(el.id==="listMsg"){const bottom=$("listMsgBottom");if(bottom){bottom.textContent=text;bottom.hidden=!text;bottom.classList.toggle("error",error)}}}
 function showLogin(text=""){ $("login").hidden=false;$("app").hidden=true;$("logout").hidden=true;if(text)message($("loginMsg"),text,true); }
 function showApp(){ $("login").hidden=true;$("app").hidden=false;$("logout").hidden=false;setAdminTab(activeAdminTab); }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function updateSaveButtons(){
   const hasChanges=pending.size>0||pendingNew.length>0;
   $("saveAll").hidden=!hasChanges;
-  $("saveAllBottom").hidden=!hasChanges;
 }
 function render(){
   const root=$("products");
@@ -731,7 +728,7 @@ async function saveDiscount(){const raw=$("globalDiscount").value.trim(),minRaw=
 $("saveGlobalDiscount").addEventListener("click",saveDiscount);
 async function load(){message($("listMsg"),"טוען מוצרים...");try{await loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();await loadRequests();await loadStockRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
 function resetForm(){
-  editing=null;editorOpen=false;$("productForm").reset();$("emoji").value="🎁";
+  editing=null;editorOpen=false;$("productForm").reset();
   $("editorTitle").textContent="מוצר חדש";$("save").textContent="הוסף לרשימת השמירה";
   $("deleteProduct").hidden=true;
   message($("formMsg"),"");$("editor").hidden=true;
@@ -745,7 +742,7 @@ function edit(p){
   $("save").textContent="הוסף לרשימת השמירה";
   $("deleteProduct").hidden=!p;
   $("name").value=p?.name||"";$("price").value=p?.price??"";
-  $("stock").value=p?.stock??"";$("emoji").value=p?.emoji||"🎁";
+  $("stock").value=p?.stock??"";
   $("images").value=(p?.images&&p.images.length?p.images:(p?.image?[p.image]:[])).join("\n");
   $("imageFile").value="";$("description").value=p?.description||"";
   $("tagSale").checked=(p?.tags||[]).includes("מבצע");$("tagNew").checked=(p?.tags||[]).includes("חדש");
@@ -757,7 +754,7 @@ function readPayload(){
   const tags=[];if($("tagSale").checked)tags.push("מבצע");if($("tagNew").checked)tags.push("חדש");
   return {
     name:$("name").value,price:$("price").value,
-    stock:$("stock").value===""?null:$("stock").value,emoji:$("emoji").value,
+    stock:$("stock").value===""?null:$("stock").value,
     images:$("images").value.split("\n").map(x=>x.trim()).filter(Boolean),
     description:$("description").value,tags,
     showZero:$("showZero").checked,hidden:$("hidden").checked
@@ -766,13 +763,13 @@ function readPayload(){
 function applyPayload(product,payload){
   return {...product,name:payload.name,price:Number(payload.price)||0,
     stock:payload.stock===""||payload.stock===null?null:Number(payload.stock),
-    emoji:payload.emoji||"🎁",images:payload.images,image:payload.images[0]||"",
+    emoji:product?.emoji||"🎁",images:payload.images,image:payload.images[0]||"",
     description:payload.description,tags:payload.tags,
     showZero:payload.showZero,hidden:payload.hidden};
 }
 async function saveAll(){
-  const top=$("saveAll"),bottom=$("saveAllBottom");
-  top.disabled=true;bottom.disabled=true;message($("listMsg"),"שומר את כל השינויים...");
+  const top=$("saveAll");
+  top.disabled=true;message($("listMsg"),"שומר את כל השינויים...");
   let saved=0;const failures=[];
   for(const [recordId,payload] of Array.from(pending.entries())){
     try{
@@ -790,7 +787,7 @@ async function saveAll(){
       saved++;
     }catch(err){failures.push(item.payload.name+": "+err.message)}
   }
-  render();top.disabled=false;bottom.disabled=false;
+  render();top.disabled=false;
   if(failures.length)message($("listMsg"),"נשמרו "+saved+" שינויים. "+failures.length+" לא נשמרו: "+failures.join(" | "),true);
   else message($("listMsg"),saved?"כל "+saved+" השינויים נשמרו בהצלחה.":"אין שינויים שממתינים לשמירה.");
 }
@@ -874,7 +871,6 @@ $("productForm").addEventListener("submit",e=>{
   resetForm();render();message($("listMsg"),"השינוי נוסף לרשימת השמירה. אפשר לערוך מוצרים נוספים לפני השמירה.");
 });
 $("saveAll").addEventListener("click",saveAll);
-$("saveAllBottom").addEventListener("click",saveAll);
 
 
 (async()=>{
