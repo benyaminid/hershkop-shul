@@ -96,10 +96,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 </div>
 <section id="bannerTab" class="admin-tab-panel" hidden><section id="bannerManager" style="margin-top:26px;padding-top:20px;border-top:1px solid var(--line)">
   <div class="topline"><div><h2>ניהול מודעות Popup</h2><p class="muted">העלאת תמונות שיופיעו בחלון קופץ בדף הבית ובעמוד מודעות ועדכונים.</p></div></div>
-  <div class="grid">
-    <div><label for="bannerDate">תאריך המודעה</label><input id="bannerDate" type="date"></div>
-    <div><label for="bannerAlt">תיאור התמונה (לנגישות)</label><input id="bannerAlt" maxlength="180" placeholder="לדוגמה: זמני שבת פרשת השבוע"></div>
-  </div>
+
   <div class="checks"><label><input id="bannerPopup" type="checkbox" checked> הצג גם כ-Popup בכניסה לדף הבית</label></div>
   <div class="actions"><label class="btn" for="bannerFiles" style="margin:0;cursor:pointer">＋ העלאת תמונות Popup</label><input id="bannerFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></div>
   <div id="bannerMsg" class="notice" hidden></div>
@@ -222,19 +219,20 @@ function setAdminTab(tab){
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
 document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="managers")loadManagers()}));
-const bannerDateInput=$("bannerDate");
-function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
 function renderBanners(){
   const root=$("bannerList");
-  banners.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  banners.sort((a,b)=>Number(b.publishedAt||0)-Number(a.publishedAt||0)||String(b.date||"").localeCompare(String(a.date||"")));
   if(!banners.length){root.innerHTML='<div class="empty">אין מודעות כרגע.</div>';return}
-  root.innerHTML=banners.map((b,i)=>'<div class="item" style="cursor:default;align-items:flex-start">'+
+  const renderOne=(b,i)=>'<div class="item" style="cursor:default;align-items:flex-start">'+
     (b.type==="image"?'<img class="thumb" src="'+escapeHtml(b.src||"")+'" alt="">':'<div class="thumb" style="display:grid;place-items:center">🎀</div>')+
-    '<div class="itemmain"><strong>'+escapeHtml(b.alt||"מודעה")+'</strong><small>'+escapeHtml(b.date||"")+(b.popup?" · מוצג כ-Popup":" · מופיע רק בעמוד מודעות ועדכונים")+'</small>'+
+    '<div class="itemmain"><small>'+(b.popup?"מוצג כ-Popup":"מופיע רק בעמוד מודעות ועדכונים")+'</small>'+
     '<div class="checks" style="margin:6px 0"><label><input type="checkbox" data-banner-popup="'+i+'" '+(b.popup?"checked":"")+'> הצג כ-Popup</label></div>'+
     '<label style="margin:6px 0 3px">מספר שעות להצגת Popup</label><input type="number" min="1" max="8760" step="1" value="'+Math.max(1,Math.min(8760,Number(b.popupHours)||24))+'" data-banner-hours="'+i+'" aria-label="מספר שעות להצגת Popup" style="max-width:130px"></div>'+
-    '<button type="button" class="danger" data-banner-delete="'+i+'">מחיקה</button></div>').join("");
+    '<button type="button" class="danger" data-banner-delete="'+i+'">מחיקה</button></div>';
+  const current=banners.slice(0,1).map((b)=>renderOne(b,banners.indexOf(b))).join("");
+  const previous=banners.slice(1).map((b)=>renderOne(b,banners.indexOf(b))).join("");
+  root.innerHTML=current+(previous?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:12px 0">מודעות קודמות ('+ (banners.length-1) +')</summary><div style="padding-top:8px">'+previous+'</div></details>':"");
 }
 async function loadBanners(){
   try{const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("נטענו "+banners.length+" מודעות.")}
@@ -424,7 +422,7 @@ async function saveBanners(){
 $("bannerFiles").addEventListener("change",async()=>{
   const files=Array.from($("bannerFiles").files||[]);if(!files.length)return;
   if(files.some(f=>f.size>5*1024*1024)){bannerMessage("כל תמונה חייבת להיות עד 5MB.",true);$("bannerFiles").value="";return}
-  const date=$("bannerDate").value||localDate(),alt=$("bannerAlt").value.trim(),popup=$("bannerPopup").checked;
+  const date=localDate(),popup=$("bannerPopup").checked;
   try{
     for(let i=0;i<files.length;i++){
       bannerMessage("מעלה תמונה "+(i+1)+" מתוך "+files.length+"...");
@@ -435,7 +433,7 @@ $("bannerFiles").addEventListener("change",async()=>{
       banners.push({id:"banner-"+crypto.randomUUID(),type:"image",src:data.url,date,popup,popupHours:24,publishedAt:Date.now(),w:0,h:0,alt:alt||files[i].name.replace(/\.[^.]+$/,"")});
     }
     await saveBanners();
-    $("bannerFiles").value="";$("bannerAlt").value="";
+    $("bannerFiles").value="";
   }catch(e){bannerMessage(e.message,true)}
 });
 $("bannerList").addEventListener("change",async e=>{
@@ -453,7 +451,6 @@ $("bannerList").addEventListener("click",async e=>{
   if(!confirm("למחוק את המודעה?"))return;
   const old=banners.splice(i,1)[0];renderBanners();try{await saveBanners()}catch{banners.splice(i,0,old);renderBanners()}
 });
-bannerDateInput.value=localDate();
 $("bulletinFile").addEventListener("change",()=>{
   const file=$("bulletinFile").files&&$("bulletinFile").files[0];if(!file)return;
   selectedBulletinFile=file;
