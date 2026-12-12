@@ -86,12 +86,22 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <div id="googleSignInButton" style="min-height:44px;display:flex;align-items:center"></div>
 <div id="loginMsg" class="notice" hidden></div>
 </section><section id="app" hidden>
-<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="catalogue">📖 קטלוג להדפסה</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button></nav>
+<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 ניהול מודעות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button></nav>
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול מוצרים</h1><p class="muted">ניהול המוצרים והמלאי בחנות.</p></div></div>
 <details class="panel" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">הגדרות הנחה כללית</summary><div style="padding-top:12px"><h2>הנחה כללית</h2><p class="muted">אחוז הנחה אחיד שיחול על כל המוצרים באתר, בעגלה ובהזמנות חדשות. הזן מספר בין 0 ל-99.</p><div class="grid"><div><label for="globalDiscount">הנחה כללית (%)</label><input id="globalDiscount" type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0" autocomplete="off"></div><div><label for="discountMinPrice">החל ממחיר מוצר (הרשקלים)</label><input id="discountMinPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div><div class="muted">ההנחה תחול רק על מוצרים שמחירם המקורי שווה לסכום שהוגדר או גבוה ממנו.</div><div class="actions"><button type="button" id="saveGlobalDiscount">שמירת ההנחה</button></div><div id="discountMsg" class="notice" hidden></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">📦 בקשות מוצרים</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות מוצרים</h2><p class="muted">בקשות שנשמרו בעת לחיצה על שליחה בוואטסאפ. מלאי יורד רק לאחר אישור ידני לכל מוצר.</p></div><button type="button" class="secondary" id="requestsRefresh">↻ רענון</button></div><div id="requestsMsg" class="notice" hidden></div><div id="requestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔄 בקשות חידוש מלאי</summary><div style="padding-top:12px"><div class="topline"><div><h2>בקשות חידוש מלאי</h2><p class="muted">מוצרים שחברי הקהילה ביקשו לחדש את המלאי שלהם.</p></div><button type="button" class="secondary" id="stockRequestsRefresh">↻ רענון</button></div><div id="stockRequestsMsg" class="notice" hidden></div><div id="stockRequestsList"></div></div></details><details class="panel" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">🛍️ רשימת מוצרים וניהול מלאי</summary><div style="padding-top:12px"><div><h2>רשימת מוצרים וניהול מלאי</h2><p class="muted">הוספה, עריכה, מחיקה ועדכון מלאי של מוצרי החנות.</p></div><div class="product-action-row"><button type="button" id="add">＋ מוצר חדש</button><button type="button" id="saveAll" hidden>שמירת השינויים</button></div><div id="listMsg" class="notice" hidden></div><div id="editorHome"></div><div id="products"></div><div class="product-action-row product-action-row-bottom"><button type="button" id="saveAllBottom" hidden>שמירת השינויים</button></div><div id="listMsgBottom" class="notice" hidden></div></div></details>
 
+<details class="panel" id="catalogueDetails" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">📖 קטלוג להדפסה</summary><div style="padding-top:12px"><div class="topline"><div><h2>קטלוג מוצרים להדפסה</h2><p class="muted">הקטלוג נבנה בזמן אמת מהמוצרים שהחנות מציגה באתר. מוצרים מוסתרים ומוצרים ללא מלאי שאינם מוגדרים להצגה לא ייכללו.</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0">
+    <div><label for="catalogueColumns">מוצרים לרוחב (עמודות)</label><input id="catalogueColumns" type="number" min="1" max="6" step="1" value="3"></div>
+    <div><label for="catalogueRows">מוצרים לאורך (שורות)</label><input id="catalogueRows" type="number" min="1" max="8" step="1" value="4"></div>
+  </div>
+  <p class="muted">ברירת המחדל: 3 מוצרים לרוחב ו-4 לאורך. שינוי הפריסה מתאים אוטומטית את גודל התמונות, תוך שמירה על אזור נפרד לשם ולמחיר. מוצרים שתסיר כאן יישארו בחנות ולא יימחקו מהמאגר.</p>
+  <div class="actions"><button type="button" id="catalogueRefresh" class="secondary">↻ רענון מוצרים</button><button type="button" id="cataloguePrint">🖨️ ייצוא קטלוג להדפסה</button><button type="button" id="catalogueDownload">⬇ הורדת קטלוג כ-PDF</button></div>
+  <div id="catalogueMsg" class="notice" hidden></div>
+  <div id="cataloguePreview" class="empty">לחץ על רענון כדי לטעון את המוצרים הפעילים באתר.</div>
+  <p class="muted" style="margin-top:14px">הקטלוג יוצא כקובץ PDF רגיל: כל עמוד הוא A4 לאורך, בסדר קריאה רגיל, ללא הטלת חוברת או חלוקה לשני עמודים על דף. אפשר לבחור "שמירה כ-PDF".</p></div></details>
 </div>
 </div>
 <section id="bannerTab" class="admin-tab-panel" hidden><section id="bannerManager" style="margin-top:26px;padding-top:20px;border-top:1px solid var(--line)">
@@ -140,20 +150,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <hr><h3>נהלי אבות ובנים</h3><label for="rulesTitle3">כותרת</label><input id="rulesTitle3" maxlength="120"><label for="rulesBody3">תוכן הנהלים</label><textarea id="rulesBody3" rows="10"></textarea>
 <div class="actions"><button type="button" id="rulesSave">שמירת הנהלים</button><button type="button" class="secondary" id="rulesReload">טעינה מחדש</button></div>
 </div></section>
-<section id="catalogueTab" class="admin-tab-panel" hidden>
-<div class="panel">
-  <div class="topline"><div><h2>קטלוג מוצרים להדפסה</h2><p class="muted">הקטלוג נבנה בזמן אמת מהמוצרים שהחנות מציגה באתר. מוצרים מוסתרים ומוצרים ללא מלאי שאינם מוגדרים להצגה לא ייכללו.</p></div></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0">
-    <div><label for="catalogueColumns">מוצרים לרוחב (עמודות)</label><input id="catalogueColumns" type="number" min="1" max="6" step="1" value="3"></div>
-    <div><label for="catalogueRows">מוצרים לאורך (שורות)</label><input id="catalogueRows" type="number" min="1" max="8" step="1" value="4"></div>
-  </div>
-  <p class="muted">ברירת המחדל: 3 מוצרים לרוחב ו-4 לאורך. שינוי הפריסה מתאים אוטומטית את גודל התמונות, תוך שמירה על אזור נפרד לשם ולמחיר. מוצרים שתסיר כאן יישארו בחנות ולא יימחקו מהמאגר.</p>
-  <div class="actions"><button type="button" id="catalogueRefresh" class="secondary">↻ רענון מוצרים</button><button type="button" id="cataloguePrint">🖨️ ייצוא קטלוג להדפסה</button><button type="button" id="catalogueDownload">⬇ הורדת קטלוג כ-PDF</button></div>
-  <div id="catalogueMsg" class="notice" hidden></div>
-  <div id="cataloguePreview" class="empty">לחץ על רענון כדי לטעון את המוצרים הפעילים באתר.</div>
-  <p class="muted" style="margin-top:14px">הקטלוג יוצא כקובץ PDF רגיל: כל עמוד הוא A4 לאורך, בסדר קריאה רגיל, ללא הטלת חוברת או חלוקה לשני עמודים על דף. אפשר לבחור "שמירה כ-PDF".</p>
-</div>
-</section>
+
 <section id="managersTab" class="admin-tab-panel" hidden><div class="panel">
  <div class="topline"><div><h2>מנהלי מערכת</h2><p class="muted">הוסף כתובות מייל של מנהלים חדשים. אפשר להזין כמה כתובות, כל אחת בשורה נפרדת או להפריד בפסיק.</p></div><button type="button" class="secondary" id="managersRefresh">↻ רענון</button></div>
  <form id="managerAddForm">
@@ -209,7 +206,6 @@ function setAdminTab(tab){
  $("bannerTab").hidden=tab!=="banners";
  $("bulletinTab").hidden=tab!=="bulletin";
  $("lotteryTab").hidden=tab!=="lottery";
- $("catalogueTab").hidden=tab!=="catalogue";
  $("rulesTab").hidden=tab!=="rules";
  $("managersTab").hidden=tab!=="managers";
 
@@ -218,7 +214,7 @@ function setAdminTab(tab){
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="catalogue")loadCatalogue();if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="managers")loadManagers()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{setAdminTab(b.dataset.adminTab);if(b.dataset.adminTab==="rules")loadRules();if(b.dataset.adminTab==="managers")loadManagers()}));
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
 function renderBanners(){
@@ -595,6 +591,7 @@ async function printCatalogue(){
 }
 $("catalogueColumns").addEventListener("change",()=>{catalogueSettings();catalogueMessage("הפריסה עודכנה. ההגדרות יחולו בייצוא הבא.")});
 $("catalogueRows").addEventListener("change",()=>{catalogueSettings();catalogueMessage("הפריסה עודכנה. ההגדרות יחולו בייצוא הבא.")});
+$("catalogueDetails").addEventListener("toggle",()=>{if($("catalogueDetails").open)loadCatalogue()});
 $("catalogueRefresh").addEventListener("click",loadCatalogue);
 $("cataloguePrint").addEventListener("click",()=>printCatalogue(false));
 $("catalogueDownload").addEventListener("click",()=>printCatalogue(true));
