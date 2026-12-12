@@ -18,7 +18,7 @@ label{display:block;font-weight:600;font-size:.94rem;margin:9px 0 4px}input,text
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.price-stock-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.checks{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.checks label{display:flex;align-items:center;gap:7px;margin:0}.checks input{width:auto;accent-color:#e4b94f}
 button,.btn{border:1px solid #496895;border-radius:11px;background:linear-gradient(135deg,#294b7b,#3766a4);color:#fff;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}button:hover,.btn:hover{filter:brightness(1.15)}button.secondary{background:#202e45;color:#d9e6fa;border-color:#3a4d6b}button.danger{background:#4b2029;color:#ffd9de;border-color:#8a3946}
 #loginForm .actions{display:block}#loginForm button[type="submit"]{width:100%}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.product-action-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;margin:12px 0}.product-action-row button{flex:1 1 0;min-width:0}.product-action-row-bottom{margin-top:16px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.product-action-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;margin:12px 0}.product-action-row button{flex:1 1 0;min-width:0;white-space:nowrap;font-size:clamp(12px,.88rem,14px);padding-inline:8px}.product-action-row-bottom{margin-top:16px}
 .item{display:flex;gap:12px;align-items:center;border:1px solid #344765;border-radius:14px;padding:12px;margin:9px 0;background:linear-gradient(120deg,#1b2a42,#172338);box-shadow:0 3px 12px #0002;cursor:pointer}.item:hover{border-color:#688bbd;background:#20314b}
 .thumb{width:76px;height:76px;border-radius:11px;object-fit:cover;background:#0b1424;border:1px solid #3b4d68;flex:none}.itemmain{min-width:0;flex:1}.itemmain strong{display:block;overflow-wrap:anywhere;color:#f2f5fc}.itemmain small{color:#a8b6cd}
 #editor[hidden],#login[hidden],#app[hidden],.admin-tab-panel[hidden],#deleteProduct[hidden]{display:none}.manager-email{direction:ltr;text-align:left;unicode-bidi:isolate;padding:12px;margin:8px 0;background:#0d1728;border:1px solid #344765;border-radius:10px;font-weight:700;overflow-wrap:anywhere}
@@ -172,7 +172,7 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
  <div><label for="name">שם המוצר *</label><input id="name" required maxlength="120"></div>
  <div class="price-stock-row">
  <div><label for="price">מחיר בהרשקלים *</label><input id="price" type="number" min="0" step="1" required></div>
- <div><label for="stock">מלאי (השאר ריק למלאי לא מוגדר)</label><input id="stock" type="number" min="0" step="1"></div>
+ <div><label for="stock">מלאי</label><input id="stock" type="number" min="0" step="1"></div>
  </div>
  <div class="grid">
  <div><label for="images">כתובות תמונות (כתובת אחת בכל שורה)</label><textarea id="images" placeholder="/img/... או /api/images/..."></textarea></div>
