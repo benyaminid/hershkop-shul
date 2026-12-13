@@ -393,6 +393,13 @@ h1,h2,h3{color:#f2c75c}
 .chip.on{background:#294b7b;color:#fff;border-color:#6a8fca}
 input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 .product,.product-item,.prod,.item-card{background:linear-gradient(145deg,#18243a,#121b2d);border-color:#2a3853;color:#edf2ff}
+
+/* Keep homepage text overlays stationary while only the artwork moves */
+#tiles .tile-visual{animation:none!important;transform:none!important;will-change:auto}
+#tiles .tile-visual img{animation:homeTileImageMotion 12s ease-in-out infinite alternate;transform-origin:center;will-change:transform}
+#tiles a:nth-of-type(2) .tile-visual img{animation-delay:-3s;animation-direction:alternate-reverse}
+#tiles a:nth-of-type(3) .tile-visual img{animation-delay:-6s}
+#tiles a:nth-of-type(4) .tile-visual img{animation-delay:-9s;animation-direction:alternate-reverse}
 </style>
 </head>
 <body>
