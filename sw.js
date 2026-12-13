@@ -14,6 +14,6 @@ self.addEventListener("push",event=>{event.waitUntil((async()=>{
   }catch(e){}
   if(!messages.length)messages=[{cat:"general",title:"הרשקופ-שול",body:"יש עדכון חדש באתר",url:"/"}];
   if(messages.length>3)messages=[{cat:"general",title:"הרשקופ-שול",body:"יש "+messages.length+" עדכונים חדשים באתר",url:"/"}];
-  await Promise.all(messages.map((m,i)=>self.registration.showNotification(String(m.title||"הרשקופ-שול"),{body:String(m.body||""),tag:(m.cat||"general")+"-"+i,dir:"rtl",lang:"he",data:{url:m.url||"/"}})));
+  await Promise.all(messages.map((m,i)=>self.registration.showNotification(String(m.title||"הרשקופ-שול"),{body:String(m.body||""),tag:(m.cat||"general")+"-"+i,dir:"rtl",lang:"he",vibrate:[200,100,200],data:{url:m.url||"/"}})));
 })())});
 self.addEventListener("notificationclick",event=>{event.notification.close();const target=new URL((event.notification.data&&event.notification.data.url)||"/",self.location.origin).href;event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{for(const client of list){if(client.url.startsWith(self.location.origin)&&"focus"in client){return client.focus().then(()=>"navigate"in client?client.navigate(target):null)}}return self.clients.openWindow(target)}))});
