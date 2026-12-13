@@ -112,6 +112,14 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
   <div class="actions"><label class="btn" for="bannerFiles" style="margin:0;cursor:pointer">＋ העלאת תמונות Popup</label><input id="bannerFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></div>
   <div id="bannerMsg" class="notice" hidden></div>
   <div id="bannerList"></div>
+  <div class="panel" style="margin:18px 0 0;padding:16px;background:#101a2b;border-color:#3d5273">
+    <h2>🔔 שליחת התראות</h2>
+    <p class="muted">שליחת הודעת Push לכל חברי הקהילה שהפעילו התראות באתר. ההודעה תופיע כהתראה בטלפון ותפעיל רטט במכשירים תומכים.</p>
+    <label for="globalPushText">תוכן ההתראה</label>
+    <textarea id="globalPushText" rows="3" maxlength="500" placeholder="כתוב כאן את ההודעה שתופיע לכולם..."></textarea>
+    <div class="actions"><button type="button" id="globalPushSend">🔔 שליחת התראה לכולם</button></div>
+    <div id="globalPushMsg" class="notice" hidden></div>
+  </div>
 </section></section>
 <section id="bulletinTab" class="admin-tab-panel" hidden>
 <div class="panel">
@@ -424,6 +432,18 @@ async function saveBanners(){
   try{await api("/api/banners",{method:"PUT",body:JSON.stringify({banners})});bannerMessage("המודעות נשמרו בהצלחה.");renderBanners()}
   catch(e){bannerMessage("שמירת המודעות נכשלה: "+e.message,true);throw e}
 }
+
+$("globalPushSend").addEventListener("click",async()=>{
+  const text=$("globalPushText").value.trim();
+  if(!text){message($("globalPushMsg"),"יש לכתוב את תוכן ההתראה.",true);return}
+  if(!confirm("לשלוח את ההודעה לכל חברי הקהילה שהפעילו התראות?"))return;
+  const button=$("globalPushSend");button.disabled=true;message($("globalPushMsg"),"שולח התראה לכל המנויים...");
+  try{
+    await api("/api/admin/push-broadcast",{method:"POST",body:JSON.stringify({body:text})});
+    $("globalPushText").value="";message($("globalPushMsg"),"ההתראה התקבלה לשליחה לכל המנויים שהפעילו התראות. אם השליחה נעשתה בשבת או בחג, היא תישלח בצאתם.");
+  }catch(e){message($("globalPushMsg"),"שליחת ההתראה נכשלה: "+e.message,true)}
+  finally{button.disabled=false}
+});
 $("bannerFiles").addEventListener("change",async()=>{
   const files=Array.from($("bannerFiles").files||[]);if(!files.length)return;
   if(files.some(f=>f.size>5*1024*1024)){bannerMessage("כל תמונה חייבת להיות עד 5MB.",true);$("bannerFiles").value="";return}
