@@ -183,6 +183,7 @@
           renotify:true,
           dir:'rtl',
           lang:'he',
+          vibrate:[200,100,200],
           data:{url:'/'}
         });
       }).then(function(){
