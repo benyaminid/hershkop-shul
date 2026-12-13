@@ -352,3 +352,27 @@ export async function flushDue(env) {
   out.pings = targets.length;
   return out;
 }
+
+
+// Admin broadcast: send one manual message to every active Push subscriber, independent of category preferences.
+export async function broadcastEvent(env, body) {
+  if (!env.PRODUCT_IMAGES) throw new Error("PushStorageUnavailable");
+  const data = await loadSubs(env);
+  const now = Date.now();
+  const hold = quietEndIfActive(now);
+  const msg = { cat: "broadcast", title: "הרשקופ-שול", body, url: "/", at: now };
+  const targets = [];
+  let queued = 0;
+  for (const [id, sub] of Object.entries(data.subs)) {
+    if (hold) {
+      sub.pending = (sub.pending || []).concat({ ...msg, dueAt: hold }).slice(-20);
+      queued++;
+    } else {
+      sub.outbox = (sub.outbox || []).concat(msg).slice(-MAX_OUTBOX);
+      targets.push(id);
+    }
+  }
+  await saveSubs(env, data);
+  await deliver(env, data, targets);
+  return { recipients: targets.length, queued };
+}
