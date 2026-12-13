@@ -108,18 +108,25 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 <section id="bannerTab" class="admin-tab-panel" hidden><section id="bannerManager" style="margin-top:26px;padding-top:20px;border-top:1px solid var(--line)">
   <div class="topline"><div><h2>ניהול מודעות Popup</h2><p class="muted">העלאת תמונות שיופיעו בחלון קופץ בדף הבית ובעמוד מודעות ועדכונים.</p></div></div>
 
-  <div class="checks"><label><input id="bannerPopup" type="checkbox" checked> הצג גם כ-Popup בכניסה לדף הבית</label></div>
-  <div class="actions"><label class="btn" for="bannerFiles" style="margin:0;cursor:pointer">＋ העלאת תמונות Popup</label><input id="bannerFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></div>
+  <details class="panel" style="margin:0 0 12px;padding:14px;background:#101a2b;border-color:#3d5273">
+    <summary style="cursor:pointer;font-weight:800;color:#f2c75c">＋ העלאת מודעה</summary>
+    <div style="padding-top:12px">
+      <div class="checks"><label><input id="bannerPopup" type="checkbox" checked> הצג גם כ-Popup בכניסה לדף הבית</label></div>
+      <div class="actions"><label class="btn" for="bannerFiles" style="margin:0;cursor:pointer">＋ בחירת תמונות למודעה</label><input id="bannerFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></div>
+    </div>
+  </details>
   <div id="bannerMsg" class="notice" hidden></div>
   <div id="bannerList"></div>
-  <div class="panel" style="margin:18px 0 0;padding:16px;background:#101a2b;border-color:#3d5273">
-    <h2>🔔 שליחת התראות</h2>
-    <p class="muted">שליחת הודעת Push לכל חברי הקהילה שהפעילו התראות באתר. ההודעה תופיע כהתראה בטלפון ותפעיל רטט במכשירים תומכים.</p>
-    <label for="globalPushText">תוכן ההתראה</label>
-    <textarea id="globalPushText" rows="3" maxlength="500" placeholder="כתוב כאן את ההודעה שתופיע לכולם..."></textarea>
-    <div class="actions"><button type="button" id="globalPushSend">🔔 שליחת התראה לכולם</button></div>
-    <div id="globalPushMsg" class="notice" hidden></div>
-  </div>
+  <details class="panel" style="margin:18px 0 0;padding:14px;background:#101a2b;border-color:#3d5273">
+    <summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔔 שליחת התראה</summary>
+    <div style="padding-top:12px">
+      <p class="muted">שליחת הודעת Push לכל חברי הקהילה שהפעילו התראות באתר. ההודעה תופיע כהתראה בטלפון ותפעיל רטט במכשירים תומכים.</p>
+      <label for="globalPushText">תוכן ההתראה</label>
+      <textarea id="globalPushText" rows="3" maxlength="500" placeholder="כתוב כאן את ההודעה שתופיע לכולם..."></textarea>
+      <div class="actions"><button type="button" id="globalPushSend">🔔 שליחת התראה לכולם</button></div>
+      <div id="globalPushMsg" class="notice" hidden></div>
+    </div>
+  </details>
 </section></section>
 <section id="bulletinTab" class="admin-tab-panel" hidden>
 <div class="panel">
