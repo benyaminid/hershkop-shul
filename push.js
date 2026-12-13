@@ -164,6 +164,33 @@
       }).catch(function(){});
     }
 
+    var test=ov.querySelector('#hs-test');
+    test.addEventListener('click',function(){
+      if(!supported){say(warn||'הדפדפן הזה אינו תומך בהתראות מהאתר.',true);return}
+      test.disabled=true;say('בודק הרשאות ושולח התראת בדיקה...');
+      var permission=Notification.permission;
+      var permissionPromise=permission==='default'?Notification.requestPermission():Promise.resolve(permission);
+      permissionPromise.then(function(perm){
+        if(perm!=='granted'){
+          if(perm==='denied')throw new Error('ההתראות חסומות לאתר. יש לפתוח את הגדרות האתר בדפדפן, לשנות הרשאת התראות ל"אפשר", ואז ללחוץ שוב על בדיקת התראות.');
+          throw new Error('לא ניתנה הרשאה להתראות. אפשר ללחוץ שוב ולבחור "אפשר".');
+        }
+        return getReg();
+      }).then(function(reg){
+        return reg.showNotification('בדיקת התראות',{
+          body:'ההתראות באתר הרשקופ-שול פועלות בהצלחה.',
+          tag:'hs-push-test',
+          renotify:true,
+          dir:'rtl',
+          lang:'he',
+          data:{url:'/'}
+        });
+      }).then(function(){
+        say('התראת בדיקה נשלחה. אם לא הופיעה, בדקו גם את הגדרות ההתראות במכשיר.',false);
+      }).catch(function(e){
+        say((e&&e.message)||'לא ניתן לשלוח התראת בדיקה כרגע.',true);
+      }).then(function(){test.disabled=false});
+    });
     var save=ov.querySelector('#hs-save'),off=ov.querySelector('#hs-off');
     save.addEventListener('click',function(){
       if(!supported){say(warn,true);return}
