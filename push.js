@@ -235,7 +235,7 @@
     if(!nb||document.getElementById('pushbtn'))return;
     var b=document.createElement('a');
     b.id='pushbtn';b.className='newsbtn';b.href='#';
-    b.textContent='🔔 התראות';
+    b.textContent='🔔 התראות מהאתר';
     b.style.marginTop='28px';
     b.addEventListener('click',function(e){e.preventDefault();openModal()});
     nb.insertAdjacentElement('afterend',b);
