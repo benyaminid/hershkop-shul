@@ -1,0 +1,26 @@
+import { json, sameOrigin, isAdmin } from "../../_lib/admin-auth.js";
+import { broadcastEvent } from "../../_lib/push.js";
+
+// Admin-only broadcast to all active Push subscribers, regardless of notification category preferences.
+export async function onRequest({ request, env, waitUntil }) {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!(await isAdmin(request, env))) return json({ error: "נדרשת התחברות" }, 401);
+  if (!sameOrigin(request)) return json({ error: "Request rejected" }, 403);
+  if (!env.PRODUCT_IMAGES) return json({ error: "אחסון ההתראות עדיין לא חובר" }, 503);
+  try {
+    const raw = await request.text();
+    if (raw.length > 3000) return json({ error: "ההודעה ארוכה מדי" }, 413);
+    const input = JSON.parse(raw);
+    const body = typeof input?.body === "string" ? input.body.trim() : "";
+    if (!body || body.length > 500) return json({ error: "יש להזין הודעה באורך של עד 500 תווים" }, 400);
+    if (waitUntil) {
+      waitUntil(broadcastEvent(env, body));
+      return json({ success: true, accepted: true });
+    }
+    const result = await broadcastEvent(env, body);
+    return json({ success: true, ...result });
+  } catch (error) {
+    console.error("Push broadcast failed:", error?.message || "UnknownError");
+    return json({ error: "לא ניתן לשלוח את ההתראה כרגע" }, 502);
+  }
+}
