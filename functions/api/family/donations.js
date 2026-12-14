@@ -3,7 +3,7 @@ import{principal,emailFor}from "../../_family/google_auth.js";
 const enc=new TextEncoder();
 function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
-function norm(v){return String(v??"").normalize("NFC").trim().replace(/\s+/g," ")}
+function norm(v){return String(v??"").normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("he")}
 function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
 function dateText(v){return String(v??"").trim()}
 export async function onRequest({request,env}){
@@ -22,7 +22,12 @@ export async function onRequest({request,env}){
   if(!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
   const people=await env.FAMILY_DB.prepare("SELECT person_id,family_id,first_name,last_name FROM persons WHERE is_active=1").all();
   const byName=new Map();
-  for(const person of people.results||[]){const key=norm(person.first_name+" "+person.last_name);if(!byName.has(key))byName.set(key,[]);byName.get(key).push(person)}
+  function addName(key,person){if(!key)return;const list=byName.get(key)||[];if(!list.some(x=>x.person_id===person.person_id))list.push(person);byName.set(key,list)}
+  for(const person of people.results||[]){
+   const first=norm(person.first_name),last=norm(person.last_name);
+   addName(norm(first+" "+last),person);
+   addName(norm(last+" "+first),person);
+  }
   function matchRows(rows){const out=[];for(const row of rows){const name=norm(row.name),matches=byName.get(name)||[];if(matches.length!==1||matches[0].family_id!==head.familyId)continue;out.push({...row,name,amount:amount(row.amount),date:dateText(row.date)})}return out}
   const donations=matchRows(source.donations),pledges=matchRows(source.pledges);
   const donationTotal=donations.reduce((s,x)=>s+x.amount,0),pledgeTotal=pledges.reduce((s,x)=>s+x.amount,0),balance=pledgeTotal-donationTotal;
