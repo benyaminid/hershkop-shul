@@ -10,7 +10,7 @@ function parseChildList(raw){
  const out=[],bad=[];
  for(const part of clean(raw).split(",").map(x=>x.trim()).filter(Boolean)){
   const stripped=part.replace(/^הבחור\s*/,"").trim(),tokens=stripped.split(/\s+/).filter(Boolean);
-  if(!stripped||tokens.length<2||/[^\u0590-\u05FF\s\-']/u.test(stripped)){bad.push(part);continue}
+  if(!stripped||tokens.length<2){bad.push(part);continue}
   out.push({firstName:tokens.slice(0,-1).join(" "),lastName:tokens.at(-1)});
  }
  return{children:out,bad};
@@ -53,6 +53,7 @@ async function buildPlan(env,rows){
   for(const child of parsed.children){
    const childKey=norm(child.firstName)+"|"+norm(child.lastName);
    if(plannedChildren.has(childKey))continue;
+   if(/[^\u0590-\u05FF\s\-']/u.test(child.firstName+" "+child.lastName)){uncertain.push({name:display,reason:"שם ילד חדש כולל תווים לא צפויים",details:[child.firstName+" "+child.lastName]});continue}
    const similar=currentChildren.find(p=>norm(p.last_name)===norm(child.lastName)&&norm(p.first_name).includes(norm(child.firstName).slice(0,3)));
    if(similar){uncertain.push({name:display,reason:"שם ילד דומה לרשומה קיימת אך אינו זהה",details:[child.firstName+" "+child.lastName,"קיים: "+similar.first_name+" "+similar.last_name]});continue}
    if(nextIndex>=9){uncertain.push({name:display,reason:"יותר מ-9 ילדים במשפחה; לא ניתן להוסיף את כולם",details:[child.firstName+" "+child.lastName]});continue}
