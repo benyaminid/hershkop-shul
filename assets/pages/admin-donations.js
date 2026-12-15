@@ -12,7 +12,7 @@ function parseDate(value){
  if((m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$/))){let y=+m[3];if(y<100)y+=y<50?2000:1900;const d=new Date(y,+m[2]-1,+m[1]);return isNaN(d)||d.getFullYear()!==y||d.getMonth()!==+m[2]-1?null:d}
  const t=Date.parse(s);if(!Number.isFinite(t))return null;const d=new Date(t);return isNaN(d)?null:d;
 }
-function rowDate(row){for(const k of ["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות"]){if(row[k]!==undefined){const d=parseDate(row[k]);if(d)return d}}return null}
+function rowDate(row){for(const k of ["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות","_displayDate"]){if(row[k]!==undefined){const d=parseDate(row[k]);if(d)return d}}return null}
 function detailRows(row){return Object.entries(row).filter(([k])=>!k.startsWith("_")).map(([k,v])=>{const value=typeof v==="object"&&v!==null?JSON.stringify(v):String(v??"");return "<dt>"+esc(labels[k]||k)+"</dt><dd>"+esc(value||"לא צוין")+"</dd>"}).join("")}
 function recordHtml(row){return '<details class="record"><summary><span class="record-name">'+esc(row._displayName||"ללא שם")+'</span><span class="record-amount">'+money(row._displayAmount)+'</span><span class="record-meta">'+esc(row._displayDate||"ללא תאריך")+'</span></summary><div class="record-body"><dl>'+detailRows(row)+'</dl></div></details>'}
 function renderList(rows,target){
@@ -20,7 +20,7 @@ function renderList(rows,target){
  const filtered=rows.filter(row=>!q||Object.entries(row).some(([k,v])=>!k.startsWith("_")&&String(v??"").toLocaleLowerCase("he").includes(q)));
  const groups=new Map();
  filtered.forEach(row=>{const d=rowDate(row),year=d?String(d.getFullYear()):"ללא תאריך",month=d?String(d.getMonth()+1).padStart(2,"0"):"00",key=year+"-"+month;if(!groups.has(key))groups.set(key,{year,month,rows:[]});groups.get(key).rows.push(row)});
- const ordered=Array.from(groups.values()).sort((a,b)=>{if(a.year==="ללא תאריך")return 1;if(b.year==="ללא תאריך")return -1;return Number(b.year)-Number(a.year)||Number(b.month)-Number(a.month)});
+ groups.forEach(g=>g.rows.sort((a,b)=>(rowDate(b)?.getTime()||0)-(rowDate(a)?.getTime()||0)));\n const ordered=Array.from(groups.values()).sort((a,b)=>{if(a.year==="ללא תאריך")return 1;if(b.year==="ללא תאריך")return -1;return Number(b.year)-Number(a.year)||Number(b.month)-Number(a.month)});
  const years=new Map();ordered.forEach(g=>{if(!years.has(g.year))years.set(g.year,[]);years.get(g.year).push(g)});
  const html=Array.from(years.entries()).map(([year,months])=>'<details class="year-group"><summary><span>'+esc(year==="ללא תאריך"?year:"שנת "+year)+'</span><span>'+months.reduce((n,m)=>n+m.rows.length,0)+' רשומות</span></summary><div class="month-list">'+months.map(g=>'<details class="month-group"><summary><span>'+esc(g.month==="00"?"ללא חודש":monthNames[Number(g.month)-1])+'</span><span>'+g.rows.length+' רשומות</span></summary><div class="record-list">'+g.rows.map(recordHtml).join("")+'</div></details>').join("")+'</div></details>').join("");
  $(target).innerHTML=html||'<p class="status">לא נמצאו רשומות מתאימות.</p>';
