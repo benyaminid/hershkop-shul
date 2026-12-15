@@ -1,6 +1,6 @@
 # הרשקופ-שול | מדריך הפרויקט
 
-עודכן: 15.12.2026 08:40 (שעון ישראל)  
+עודכן: 15.12.2026 15:58 (שעון ישראל)  
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 Production: [hershkop-shul.pages.dev](https://hershkop-shul.pages.dev/)  
 ניהול: [admin.html](https://hershkop-shul.pages.dev/admin.html)
@@ -35,11 +35,11 @@ Production: [hershkop-shul.pages.dev](https://hershkop-shul.pages.dev/)
 | [DATABASE.md](DATABASE.md) | מקורות אמת, D1, R2, מבנה נתונים, API וארכיון Airtable |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | GitHub, Cloudflare Pages, סביבות, פריסה, PWA, גיבויים ובדיקות |
 | [CHANGELOG.md](CHANGELOG.md) | יומן שינויים היסטורי. פריטים ישנים אינם תיאור של המצב הנוכחי |
-| [PUSH.md](PUSH.md) | תיעוד טכני מפורט של מערכת התראות Push |
+| [PUSH.md](PUSH.md) | תיעוד טכני מפורט של מערכת התראות Push |\n| [CHANGELOG-2026-12-15-family-enrichment.md](CHANGELOG-2026-12-15-family-enrichment.md) | תיעוד מסלול העשרת נתוני המשפחות |
 
 ## קבצי כניסה חשובים
 - `index.html`: שלד דף הבית, חיבור נכסים וחותמת עדכון.
-- `admin.html`: שלד ממשק הניהול.
+- `admin.html`: שלד ממשק הניהול.\n- `family-admin.html`: ניהול משפחות והרשאות.\n- `family-enrich.html` ו-`functions/api/family/admin/enrich.js`: מסלול ייבוא מוגן להעשרת פרטי ראשי בתי אב ולהוספת ילדים חסרים מקובץ CSV.
 - `assets/pages/`: JavaScript ו-CSS של העמודים העצמאיים ושל דף הבית והניהול.
 - `assets/modules/`: מודולים ייעודיים ללוגיקת החנות ולחלקים בממשק הניהול.
 - `assets/site-shell.js` ו-`assets/site-shell.css`: מעטפת ניווט ועיצוב משותפת.
@@ -52,7 +52,7 @@ Production: [hershkop-shul.pages.dev](https://hershkop-shul.pages.dev/)
 - Airtable מנותק מ-Production. נתונים היסטוריים שנשמרו ממנו הם ארכיון בלבד.
 - ממשק הבית והעמודים העצמאיים משתמשים במעטפת משותפת ובקובצי CSS/JavaScript נפרדים. ממשק הניהול פוצל למודולים, בין היתר לחנות/קטלוג, מודעות והתראות, נהלים, עלון והגרלה, הזמנות, הנחות ואימות מנהלים.
 - עמוד התרומות וההתחייבויות למנהלים והדף המשפחתי משתמשים בשירות תאריכים משותף, לרבות תמיכה במספרים סידוריים של Google Sheets, תאריכים בפורמטים שונים ושעה כאשר היא קיימת.
-- כרטיסי ברכה מובנים בבאנרים מוגדרים בקוד `popup.js`; אין להניח שכל כרטיס נשמר ב-R2.
+- כרטיסי ברכה מובנים בבאנרים מוגדרים בקוד `popup.js`; אין להניח שכל כרטיס נשמר ב-R2.\n- מסלול העשרת המשפחות פועל רק למנהל מאומת, משתמש ב-`writeFamilyBatch`, מציג תצוגה מקדימה ומונע ייבוא כשיש התאמות לא ודאיות. עצם פריסת המסלול אינה מייבאת נתונים; הייבוא מתבצע רק לאחר העלאת הקובץ, בדיקת ההתאמות ואישור מפורש בממשק.
 
 ## כלל הכרעה
 כאשר מסמך תיעוד סותר את הקוד, ההגדרות או הנתונים הפעילים, יש לבדוק את המצב בפועל ולתקן את התיעוד. מסמכי התיעוד מסבירים את המערכת אך אינם מחליפים בדיקת קוד, נתונים והרשאות.
