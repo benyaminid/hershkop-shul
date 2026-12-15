@@ -15,6 +15,12 @@ function normalizeRows(rows){
  }
  return rows.filter(row=>row&&typeof row==="object"&&!Array.isArray(row));
 }
+function isChecked(value){const s=String(value??"").normalize("NFC").trim().toLocaleLowerCase("he");return value===true||["true","1","כן","✓","✔","x","yes"].includes(s)}
+function isGeneralDonation(row){
+ const flag=first(row,["generalDonation","isGeneralDonation","general","תרומה כללית"]);
+ const category=String(first(row,["category","קטגוריה"])).normalize("NFC").trim().toLocaleLowerCase("he");
+ return isChecked(flag)||["תרומה כללית","כללית"].includes(category);
+}
 function cleanRows(rows,isPledge=false){
  return normalizeRows(rows).map((row,index)=>{
   const name=first(row,["name","fullName","person","שם מלא","שם"]);
@@ -42,7 +48,13 @@ export async function onRequest({request,env}){
   if(!response.ok)throw new Error("SHEETS_FETCH_FAILED");
   const source=await response.json();
   if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
-  const donations=cleanRows(source.donations,false),pledges=await addDerivedPledgeMonths(cleanRows(source.pledges,true));
-  return json({donations,pledges,summary:{donationCount:donations.length,pledgeCount:pledges.length,donationTotal:donations.reduce((s,x)=>s+x._displayAmount,0),pledgeTotal:pledges.reduce((s,x)=>s+x._displayAmount,0)},updatedAt:new Date().toISOString()});
+  const donations=cleanRows(source.donations,false).map(row=>({...row,isGeneralDonation:isGeneralDonation(row)}));
+  const pledges=await addDerivedPledgeMonths(cleanRows(source.pledges,true));
+  const donationTotal=donations.reduce((s,x)=>s+x._displayAmount,0);
+  const creditedDonations=donations.filter(x=>!x.isGeneralDonation).reduce((s,x)=>s+x._displayAmount,0);
+  const pledgeTotalRaw=pledges.reduce((s,x)=>s+x._displayAmount,0);
+  const balance=pledgeTotalRaw-creditedDonations;
+  const outstandingPledgeTotal=Math.max(0,balance);
+  return json({donations,pledges,summary:{donationCount:donations.length,pledgeCount:pledges.length,donationTotal,pledgeTotal:outstandingPledgeTotal,pledgeTotalRaw,creditedDonations,balance,isDebt:balance>0},updatedAt:new Date().toISOString()});
  }catch(e){console.error("Admin donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את כלל התרומות וההתחייבויות"},503)}
 }
