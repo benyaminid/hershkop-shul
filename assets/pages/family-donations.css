@@ -23,3 +23,5 @@ html.site-menu-open,html.site-menu-open body{overflow:hidden;height:100%;overscr
 body{padding:0!important}
 main{padding:18px 12px 48px}
 @media(min-width:760px){.site-nav{left:auto;right:max(16px,calc((100vw - 1000px)/2));width:min(320px,calc(100vw - 32px));border:1px solid #263652}}
+
+.pledge-payment-button{display:block;width:100%;max-width:360px;margin:16px auto 2px;padding:13px 18px;border:1px solid #d7b34f;border-radius:12px;background:linear-gradient(135deg,#f3d58a,#c9971c);color:#17130a;text-align:center;text-decoration:none;font-weight:800;font-size:1.05rem;box-shadow:0 5px 16px #0003;transition:filter .15s,transform .15s}.pledge-payment-button:hover{filter:brightness(1.07)}.pledge-payment-button:active{transform:scale(.98)}
