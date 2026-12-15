@@ -5,6 +5,7 @@ const clean=v=>String(v??"").trim();
 const norm=v=>clean(v).replace(/^הרב\s+/,"").replace(/[׳״'"\`]/g,"").replace(/\s+/g," ").replace(/^אהרון$/,"אהרן").toLocaleLowerCase("he");
 const tribe=v=>({"כהן":"COHEN","לוי":"LEVI","ישראל":"ISRAEL"}[clean(v)]||null);
 const phone=v=>{let s=clean(v).replace(/\.0$/,"");const digits=(s.match(/\d/g)||[]).length;if(digits===9&&/^5/.test(s))s="0"+s;return /^[+0-9().\s-]+$/.test(s)&&(s.match(/\d/g)||[]).length>=7&&(s.match(/\d/g)||[]).length<=15?s:null};
+async function stablePersonId(value){const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))).slice(0,16);bytes[6]=(bytes[6]&15)|80;bytes[8]=(bytes[8]&63)|128;const h=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20)}
 function parseChildList(raw){
  const out=[],bad=[];
  for(const part of clean(raw).split(",").map(x=>x.trim()).filter(Boolean)){
@@ -56,7 +57,7 @@ async function buildPlan(env,rows){
    if(similar){uncertain.push({name:display,reason:"שם ילד דומה לרשומה קיימת אך אינו זהה",details:[child.firstName+" "+child.lastName,"קיים: "+similar.first_name+" "+similar.last_name]});continue}
    if(nextIndex>=9){uncertain.push({name:display,reason:"יותר מ-9 ילדים במשפחה; לא ניתן להוסיף את כולם",details:[child.firstName+" "+child.lastName]});continue}
    nextIndex++;plannedChildren.add(childKey);
-   opsForFamily.push({table:"persons",action:"INSERT",payload:{person_id:crypto.randomUUID(),family_id:head.family_id,role:"CHILD",child_index:nextIndex,first_name:child.firstName,last_name:child.lastName,nickname:null,phone_number:null,gender:"UNKNOWN",tribal_status:"UNKNOWN",publish_birthday:0,is_active:1}});
+   opsForFamily.push({table:"persons",action:"INSERT",payload:{person_id:await stablePersonId(head.family_id+"|"+childKey),family_id:head.family_id,role:"CHILD",child_index:nextIndex,first_name:child.firstName,last_name:child.lastName,nickname:null,phone_number:null,gender:"UNKNOWN",tribal_status:"UNKNOWN",publish_birthday:0,is_active:1}});
   }
   if(opsForFamily.length)operations.push(...opsForFamily);
   matched.push({source:display,family:head.first_name+" "+head.family_name,updates:opsForFamily.filter(x=>x.action==="UPDATE").length,childrenToAdd:opsForFamily.filter(x=>x.action==="INSERT").length});
