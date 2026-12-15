@@ -10,13 +10,13 @@ function dateParts(value){
  if(typeof value==="number"&&value>20000&&value<100000){d=new Date(Date.UTC(1899,11,30)+value*86400000)}
  else{
   const s=String(value).trim();let m;
-  if(/^\\d{5}(?:\\.0+)?$/.test(s)){const serial=Number(s);if(serial>20000&&serial<100000)d=new Date(Date.UTC(1899,11,30)+serial*86400000)}
-  if(!d&&(m=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})(?:[T\\s](\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?.*$/))){d=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));if(d.getFullYear()!==+m[1]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3])d=null}
-  if(!d&&(m=s.match(/^(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{2,4})(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?$/))){let y=+m[3];if(y<100)y+=y<50?2000:1900;const first=+m[1],second=+m[2],mo=first>12?second:first,day=first>12?first:second;d=new Date(y,mo-1,day,+(m[4]||0),+(m[5]||0),+(m[6]||0));if(d.getFullYear()!==y||d.getMonth()!==mo-1||d.getDate()!==day)d=null}
+  if(/^\d{5}(?:\.0+)?$/.test(s)){const serial=Number(s);if(serial>20000&&serial<100000)d=new Date(Date.UTC(1899,11,30)+serial*86400000)}
+  if(!d&&(m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?.*$/))){d=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));if(d.getFullYear()!==+m[1]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3])d=null}
+  if(!d&&(m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/))){let y=+m[3];if(y<100)y+=y<50?2000:1900;const first=+m[1],second=+m[2],mo=first>12?second:first,day=first>12?first:second;d=new Date(y,mo-1,day,+(m[4]||0),+(m[5]||0),+(m[6]||0));if(d.getFullYear()!==y||d.getMonth()!==mo-1||d.getDate()!==day)d=null}
   if(!d){const t=Date.parse(s);if(Number.isFinite(t))d=new Date(t)}
  }
  if(!d||Number.isNaN(d.getTime()))return null;
- return {y:d.getFullYear(),mo:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes(),s:d.getSeconds(),hasTime:/[T ]\\d{1,2}:\\d{2}/.test(String(value))};
+ return {y:d.getFullYear(),mo:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes(),s:d.getSeconds(),hasTime:/[T ]\d{1,2}:\d{2}/.test(String(value))};
 }
 function validDate(p){if(!p||!Number.isInteger(p.y)||!Number.isInteger(p.mo)||!Number.isInteger(p.d))return false;const d=new Date(Date.UTC(p.y,p.mo-1,p.d));return p.mo>=1&&p.mo<=12&&p.d>=1&&d.getUTCFullYear()===p.y&&d.getUTCMonth()+1===p.mo&&d.getUTCDate()===p.d}
 function dateKey(value){const p=dateParts(value);return p?Date.UTC(p.y,p.mo-1,p.d):0}
