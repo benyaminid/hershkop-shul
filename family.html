@@ -93,7 +93,7 @@ main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.3
  margin-inline:calc(50% - 50vw)!important;
 }
 </style>
-<link rel="stylesheet" href="./assets/site-shell.css?v=1"><script src="./assets/site-shell.js?v=1" defer></script></head><body><div id="app-loader" role="status" aria-live="polite"><div class="loader-orbit" aria-hidden="true"></div><div class="loader-mark">הרשקופ שול</div><div class="loader-caption">טוען את האתר...</div></div>
+<link rel="stylesheet" href="./assets/site-shell.css?v=2"><script src="./assets/site-shell.js?v=2" defer></script></head><body><div id="app-loader" role="status" aria-live="polite"><div class="loader-orbit" aria-hidden="true"></div><div class="loader-mark">הרשקופ שול</div><div class="loader-caption">טוען את האתר...</div></div>
 <header class="site-header">
   <div class="site-bar">
     <a class="site-brand" href="./#home">הרשקופ שול</a>
@@ -192,17 +192,5 @@ $("save-family-access").onclick=async()=>{const button=$("save-family-access"),s
 $("add-child").onclick=()=>{const n=data.people.filter(x=>x.role==="CHILD").length;if(n>=9){$("child-status").textContent="ניתן להוסיף עד 9 ילדים.";return}data.people.push({id:crypto.randomUUID(),role:"CHILD",childIndex:n+1,firstName:"",lastName:data.family.name,nickname:"",gender:"UNKNOWN",tribalStatus:"UNKNOWN",publishBirthday:0,personVersion:0,birthVersion:null});render();const last=$("people").lastElementChild;last.scrollIntoView({behavior:"smooth",block:"center"});last.querySelector('[name="firstName"]').focus()};$("add-deceased").onclick=()=>{const d={id:crypto.randomUUID(),isNew:true,role:"FATHER",fullName:"",afterSunset:"UNKNOWN"};data.deceasedParents.push(d);render();$("deceased").lastElementChild.scrollIntoView({behavior:"smooth",block:"center"})};
 async function init(){try{const s=await api("/api/family/auth/session");if(!s.authenticated||!["FAMILY_USER","ADMIN"].includes(s.role))throw Error("לא מורשה");await load()}catch{$("denied").hidden=false}}
 init();
-</script><script>
-(function(){
-  var header=document.querySelector(".site-header");
-  if(!header)return;
-  var burger=header.querySelector(".site-burger");
-  var backdrop=document.querySelector(".site-menu-backdrop");
-  function close(){header.classList.remove("open");backdrop.classList.remove("show");document.documentElement.classList.remove("site-menu-open");burger.setAttribute("aria-expanded","false")}
-  burger.addEventListener("click",function(){var open=!header.classList.contains("open");header.classList.toggle("open",open);backdrop.classList.toggle("show",open);document.documentElement.classList.toggle("site-menu-open",open);burger.setAttribute("aria-expanded",open?"true":"false")});
-  backdrop.addEventListener("click",close);
-  header.querySelectorAll(".site-nav a").forEach(function(a){a.addEventListener("click",close)});
-  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
-})();
 </script>
 </body></html>
