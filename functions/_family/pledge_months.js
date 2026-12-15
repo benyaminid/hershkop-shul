@@ -121,8 +121,8 @@ function verifiedDate(year,event){
  if(!map)return "";
  if(map[event])return map[event];
  // These labels were entered with minor punctuation/spelling differences.
- const compact=event.replace(/\\s+/g,"");
- const key=Object.keys(map).find(k=>k.replace(/\\s+/g,"")===compact);
+ const compact=event.replace(/\s+/g,"");
+ const key=Object.keys(map).find(k=>k.replace(/\s+/g,"")===compact);
  return key?map[key]:"";
 }
 async function calendarForYear(year){
