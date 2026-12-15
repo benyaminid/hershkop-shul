@@ -3,7 +3,6 @@
 const {detectParsha,canvasBlob,parseLotteryInput,parshaFromTitle}=window.HershkopAdminUtils;
 const $=id=>document.getElementById(id);
 let products=[], editing=null, editorOpen=false, pending=new Map(), pendingNew=[];
-let globalDiscount=0;
 let activeAdminTab="products";
 function setAdminTab(tab){
  activeAdminTab=tab;
@@ -28,6 +27,7 @@ function splitRuleSections(site){
  const bodies=Array.isArray(news.ruleBodies)?news.ruleBodies:[];return {pageTitle:news.t||"",title1:titles[0]||one.heading||"נהלי חלוקת הרשקלים",body1:bodies[0]??one.body,title2:titles[1]||two.heading||"נהלי מכירת המתנות",body2:bodies[1]??two.body,title3:titles[2]||"נהלי אבות ובנים",body3:site.pages&&site.pages.fathers&&site.pages.fathers.b||""};
 }
 const catalogue=window.HershkopAdminCatalogue.create({$,escapeHtml,splitRuleSections,message});
+const discountManager=window.HershkopAdminDiscount.create({$,api,message});
 const orderManager=window.HershkopAdminOrders.create({$,api,message,escapeHtml});
 const bulletinLottery=window.HershkopAdminBulletinLottery.create({$,api,message,showLogin,escapeHtml,detectParsha,canvasBlob,parseLotteryInput,parshaFromTitle});
 const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
@@ -69,10 +69,7 @@ function render(){
   }
   updateSaveButtons();
 }
-async function loadDiscount(){const data=await api("/api/admin/discount");globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0);$("discountDurationHours").value=String(Number(data.durationHours)||24)}
-async function saveDiscount(){const raw=$("globalDiscount").value.trim(),minRaw=$("discountMinPrice").value.trim(),hoursRaw=$("discountDurationHours").value.trim(),minProductPrice=minRaw===""?0:Number(minRaw),durationHours=Number(hoursRaw);if(!/^\d{1,2}$/.test(raw)||Number(raw)>99){message($("discountMsg"),"יש להזין אחוז הנחה שלם בין 0 ל-99.",true);return}if(!Number.isFinite(minProductPrice)||minProductPrice<0||minProductPrice>100000){message($("discountMsg"),"יש להזין מחיר מינימום תקין שאינו שלילי.",true);return}if(!Number.isInteger(durationHours)||durationHours<1||durationHours>8760){message($("discountMsg"),"יש להזין משך הנחה שלם בין 1 ל-8760 שעות.",true);return}const button=$("saveGlobalDiscount");button.disabled=true;message($("discountMsg"),"שומר את ההגדרות...");try{const data=await api("/api/admin/discount",{method:"PUT",body:JSON.stringify({discount:Number(raw),minProductPrice,durationHours})});globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0);$("discountDurationHours").value=String(Number(data.durationHours)||durationHours);message($("discountMsg"),"נשמרו ההגדרות. ההנחה תסתיים אוטומטית בעוד "+durationHours+" שעות.")}catch(error){message($("discountMsg"),"שמירת ההגדרות נכשלה: "+error.message,true)}finally{button.disabled=false}}
-$("saveGlobalDiscount").addEventListener("click",saveDiscount);
-async function load(){message($("listMsg"),"טוען מוצרים...");try{await loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await announcementManager.loadBanners();await bulletinLottery.loadBulletin();await bulletinLottery.loadLottery();await orderManager.loadRequests();await orderManager.loadStockRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
+async function load(){message($("listMsg"),"טוען מוצרים...");try{await discountManager.loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await announcementManager.loadBanners();await bulletinLottery.loadBulletin();await bulletinLottery.loadLottery();await orderManager.loadRequests();await orderManager.loadStockRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
 function resetForm(){
   editing=null;editorOpen=false;$("productForm").reset();
   $("editorTitle").textContent="מוצר חדש";$("save").textContent="הוסף לרשימת השמירה";
