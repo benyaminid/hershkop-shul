@@ -33,7 +33,7 @@ function renderList(rows,target){
 }
 function outstandingDebtors(){
  const people=new Map();
- const add=(row,type)=>{const name=String(row.name||row._displayName||"").normalize("NFC").trim().replace(/\\s+/g," ");if(!name||name==="לא צוין")return;const key=name.toLocaleLowerCase("he");if(!people.has(key))people.set(key,{name,pledges:0,donations:0,pledgeRows:[],donationRows:[]});const p=people.get(key);if(type==="pledge"){p.pledges+=Number(row._displayAmount??row.amount)||0;p.pledgeRows.push(row)}else if(!row.isGeneralDonation){p.donations+=Number(row._displayAmount??row.amount)||0;p.donationRows.push(row)}};
+ const add=(row,type)=>{const name=String(row.name||row._displayName||"").normalize("NFC").trim().replace(/\\s+/g," ");if(!name||name==="לא צוין")return;const key=name.toLocaleLowerCase("he");if(!people.has(key))people.set(key,{name,pledges:0,donations:0,pledgeRows:[],donationRows:[]});const p=people.get(key);if(type==="pledge"){p.pledges+=Number(row._displayAmount??row.amount)||0;p.pledgeRows.push(row)}else{p.donations+=Number(row._displayAmount??row.amount)||0;p.donationRows.push(row)}};
  data.pledges.forEach(row=>add(row,"pledge"));data.donations.forEach(row=>add(row,"donation"));
  return Array.from(people.values()).map(p=>({...p,debt:p.pledges-p.donations})).filter(p=>p.debt>0.009).sort((a,b)=>b.debt-a.debt||a.name.localeCompare(b.name,"he"));
 }
