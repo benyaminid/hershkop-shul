@@ -8,17 +8,17 @@ function normalizePledgeRow(row){
  };
 }
 function hebrewYear(value){
- let s=String(value??"").trim().replace(/[׳״'".\\s]/g,"");
+ let s=String(value??"").trim().replace(/[׳״'".\s]/g,"");
  if(/^ה[א-תךםןףץ]{2,}$/.test(s))s=s.slice(1);
- if(/^\\d{4}$/.test(s)){const n=Number(s);return n>=5000&&n<=6500?n:null}
+ if(/^\d{4}$/.test(s)){const n=Number(s);return n>=5000&&n<=6500?n:null}
  if(!s||!/^[א-תךםןףץ]+$/.test(s))return null;
  const n=[...s].reduce((sum,c)=>sum+(HEBREW_VALUES[c]||0),0);
  return n>0&&n<1000?5000+n:null;
 }
 function normalizeEvent(value){
  let event=String(value??"").normalize("NFC").toLocaleLowerCase("he")
-  .replace(/[׳״'".,:;()\\[\\]{}]/g,"").replace(/[־–—-]/g," ")
-  .replace(/^פרשת\\s*/,"").replace(/\\s+/g," ").trim();
+  .replace(/[׳״'".,:;()\[\]{}]/g,"").replace(/[־–—-]/g," ")
+  .replace(/^פרשת\s*/,"").replace(/\s+/g," ").trim();
  if(event==="פנחס")event="פינחס";
  return event;
 }
@@ -26,7 +26,7 @@ function hasRealDate(row){
  const candidates=[row?.date,row?.pledgeDate,row?.dueDate,row?._displayDate,row?.["תאריך"],row?.["תאריך התחייבות"]];
  return candidates.some(value=>{
   const text=String(value??"").trim().toLocaleLowerCase("he");
-  return text!==""&&!/^(לא\\s*צוין|ללא\\s*תאריך|לא\\s*ידוע|אין\\s*תאריך|לא\\s*נמסר|לא\\s*צוין\\s*תאריך|n\\/?a|null|undefined|-)$/i.test(text);
+  return text!==""&&!/^(לא\s*צוין|ללא\s*תאריך|לא\s*ידוע|אין\s*תאריך|לא\s*נמסר|לא\s*צוין\s*תאריך|n\/?a|null|undefined|-)$/i.test(text);
  });
 }
 async function calendarForYear(year){
@@ -59,7 +59,7 @@ export async function addDerivedPledgeMonths(pledges){
    const title=normalizeEvent(item.title);
    return title===event||title.startsWith(event+" ")||event.startsWith(title+" ");
   });
-  const dates=[...new Set(matches.map(item=>String(item.date).slice(0,10)).filter(s=>/^\\d{4}-\\d{2}-\\d{2}$/.test(s)))].sort();
+  const dates=[...new Set(matches.map(item=>String(item.date).slice(0,10)).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
   if(!dates.length)return row;
   const first=dates[0],parts=first.split("-"),gregorianYear=Number(parts[0]),month=Number(parts[1]),day=Number(parts[2]);
   if(dates.some(date=>{const p=date.split("-");return Number(p[0])!==gregorianYear||Number(p[1])!==month}))return row;
