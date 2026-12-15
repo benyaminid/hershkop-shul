@@ -1,0 +1,2 @@
+/* Shared Hebrew numeral formatter used by calendar and birthday views. */
+window.HershkopHebrewNumeral=function(value){let n=Number(value),out="";if(n===15)return "טו";if(n===16)return "טז";while(n>=400){out+="ת";n-=400}for(const [v,l] of [[300,"ש"],[200,"ר"],[100,"ק"],[90,"צ"],[80,"פ"],[70,"ע"],[60,"ס"],[50,"נ"],[40,"מ"],[30,"ל"],[20,"כ"],[10,"י"],[9,"ט"],[8,"ח"],[7,"ז"],[6,"ו"],[5,"ה"],[4,"ד"],[3,"ג"],[2,"ב"],[1,"א"]])if(n>=v){out+=l;n-=v}return out};
