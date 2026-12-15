@@ -26,7 +26,15 @@ function normalizeEvent(value){
   "פנחס":"פינחס","פינחס":"פינחס",
   "אתחנן":"ואתחנן","ואתחנן":"ואתחנן",
   "חוקת":"חקת","חקת":"חקת",
-  "שלח":"שלח לך","שלח לך":"שלח לך"
+  "שלח":"שלח לך","שלח לך":"שלח לך",
+  "בהלותך":"בהעלותך","בהעלותך":"בהעלותך",
+  "שבועת":"שבועות","שבועות":"שבועות",
+  "כי תבא":"כי תבוא","כי תבוא":"כי תבוא",
+  "בחוקתי":"בחוקותי","בחוקותי":"בחוקותי",
+  "אחרי קדושים":"אחרי מות קדושים","אחרי מות קדושים":"אחרי מות קדושים",
+  "פרשת וזאת הברכה":"וזאת הברכה","וזאת הברכה":"וזאת הברכה",
+  "שמחת תורה פב":"שמחת תורה פב",
+  "שת בוקר":"שמחת תורה בוקר"
  };
  return aliases[event]||event;
 }
@@ -51,6 +59,68 @@ function isValidGregorianDate(value){
 function hasRealDate(row){
  const candidates=[row?.date,row?.pledgeDate,row?.dueDate,row?._displayDate,row?.["תאריך"],row?.["תאריך התחייבות"],row?.["תאריך תרומה"]];
  return candidates.some(isValidGregorianDate);
+}
+// Verified one-off mappings for the exact years and labels present in the
+// historical export. These take precedence over the generic Hebcal lookup.
+// Values are Gregorian civil dates (daytime date for daytime services;
+// previous civil date for evening services).
+const VERIFIED_DATES={
+  5782:{
+    "שלח":"2022-06-25",
+    "בהעלותך":"2022-06-18",
+    "שבועות":"2022-06-05",
+    "בחוקותי":"2022-05-28",
+    "קדושים":"2022-05-07",
+    "כי תצא":"2022-09-10",
+    "כי תבוא":"2022-09-17",
+    "שמחת תורה פב":"2021-09-28",
+    "ראש השנה":"2021-09-07"
+  },
+  5783:{
+    "ראש השנה":"2022-09-26",
+    "יום כיפור":"2022-10-05",
+    "יום כיפור שחרית":"2022-10-05",
+    "יום כיפור לילה":"2022-10-04",
+    "חג הסוכות":"2022-10-10",
+    "וזאת הברכה":"2022-10-17",
+    "שמחת תורה לילה":"2022-10-16",
+    "שמחת תורה בוקר":"2022-10-17",
+    "שבת בראשית":"2022-10-22",
+    "לך לך":"2022-11-05",
+    "ויקהל פקודי":"2023-03-18",
+    "פסח חג ראשון":"2023-04-06",
+    "שבת פסח":"2023-04-08",
+    "שביעי של פסח":"2023-04-12",
+    "תזריע מצורע":"2023-04-22",
+    "תזריע":"2023-04-22",
+    "אחרי קדושים":"2023-04-29",
+    "אחרי מות קדושים":"2023-04-29",
+    "בהר בחוקותי":"2023-05-13",
+    "שבועות":"2023-05-26",
+    "בהעלותך":"2023-06-03",
+    "שלח":"2023-06-10",
+    "קורח":"2023-06-17"
+  },
+  5784:{
+    "בחוקותי":"2024-06-01",
+    "שבועות":"2024-06-12",
+    "בהעלותך":"2024-06-22",
+    "שלח":"2024-06-29"
+  }
+};
+function derivedDate(row,date){
+ const [gregorianYear,month,day]=date.split("-").map(Number);
+ return {...row,_derivedYear:gregorianYear,_derivedMonth:month,_derivedDay:day,
+  _derivedDateLabel:[String(day).padStart(2,"0"),String(month).padStart(2,"0"),gregorianYear].join("/")};
+}
+function verifiedDate(year,event){
+ const map=VERIFIED_DATES[year];
+ if(!map)return "";
+ if(map[event])return map[event];
+ // These labels were entered with minor punctuation/spelling differences.
+ const compact=event.replace(/\\s+/g,"");
+ const key=Object.keys(map).find(k=>k.replace(/\\s+/g,"")===compact);
+ return key?map[key]:"";
 }
 async function calendarForYear(year){
  // Use an explicit Gregorian range for the Hebrew year. Hebcal's month=x
@@ -80,7 +150,10 @@ export async function addDerivedPledgeMonths(pledges){
  }));
  return normalized.map(row=>{
   if(hasRealDate(row))return row;
-  const year=hebrewYear(row.year),event=normalizeEvent(row.parsha),items=year&&event?calendars.get(year):null;
+  const year=hebrewYear(row.year),event=normalizeEvent(row.parsha);
+  const verified=year&&event?verifiedDate(year,event):"";
+  if(verified)return derivedDate(row,verified);
+  const items=year&&event?calendars.get(year):null;
   if(!items)return row;
   const matches=items.filter(item=>{
    if(!item||!item.date||!item.title)return false;
