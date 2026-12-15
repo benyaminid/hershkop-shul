@@ -45,10 +45,15 @@ function hasRealDate(row){
  return candidates.some(isValidGregorianDate);
 }
 async function calendarForYear(year){
+ // Use an explicit Gregorian range for the Hebrew year. Hebcal's month=x
+ // is a Gregorian-year selector, so combining it with yt=H can omit readings.
+ const gregorianStart=year-3761;
+ const start=String(gregorianStart)+"-09-01";
+ const end=String(gregorianStart+1)+"-10-01";
  const url=new URL("https://www.hebcal.com/hebcal");
- for(const [k,v] of Object.entries({v:"1",cfg:"json",year:String(year),yt:"H",month:"x",maj:"on",min:"on",ss:"on",s:"on",lg:"he",i:"on",leyning:"off"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({v:"1",cfg:"json",start,end,s:"on",leyning:"off",lg:"he",i:"on"}))url.searchParams.set(k,v);
  const response=await fetch(url.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:86400,cacheEverything:true}});
- if(!response.ok)throw new Error("HEBCAL_LOOKUP_FAILED");
+ if(!response.ok)throw new Error("HEBCAL_LOOKUP_FAILED_"+response.status);
  const payload=await response.json();
  if(!Array.isArray(payload.items))throw new Error("HEBCAL_INVALID_RESPONSE");
  return payload.items;
@@ -71,9 +76,8 @@ export async function addDerivedPledgeMonths(pledges){
   if(!items)return row;
   const matches=items.filter(item=>{
    if(!item||!item.date||!item.title)return false;
-   const category=String(item.category||"").toLocaleLowerCase("he");
-   if(category&&!["parashat","parasha","parsha","holiday"].includes(category))return false;
    const title=normalizeEvent(item.title);
+   // Match the actual parsha title; do not reject events based on API category labels.
    return title===event||title.startsWith(event+" ")||event.startsWith(title+" ");
   });
   const dates=[...new Set(matches.map(item=>String(item.date).slice(0,10)).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
