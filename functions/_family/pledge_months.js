@@ -1,18 +1,18 @@
 const HEBREW_VALUES={א:1,ב:2,ג:3,ד:4,ה:5,ו:6,ז:7,ח:8,ט:9,י:10,כ:20,ך:20,ל:30,מ:40,ם:40,נ:50,ן:50,ס:60,ע:70,פ:80,ף:80,צ:90,ץ:90,ק:100,ר:200,ש:300,ת:400};
 const MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 function hebrewYear(value){
- let s=String(value??"").trim().replace(/[׳״'".\\s]/g,"");
+ let s=String(value??"").trim().replace(/[׳״'".\s]/g,"");
  const prefixed=s.startsWith("ה")&&s.length>4;
  if(prefixed)s=s.slice(1);
- if(/^\\d{4}$/.test(s)){const n=Number(s);return n>=5000&&n<=6500?n:null}
+ if(/^\d{4}$/.test(s)){const n=Number(s);return n>=5000&&n<=6500?n:null}
  if(!s||!/^[א-תךםןףץ]+$/.test(s))return null;
  const n=[...s].reduce((sum,c)=>sum+(HEBREW_VALUES[c]||0),0);
  return n>0&&n<1000?5000+n:null;
 }
 function normalizeEvent(value){
  return String(value??"").normalize("NFC").toLocaleLowerCase("he")
-  .replace(/[׳״'".,:;()\\[\\]{}]/g,"").replace(/[־–—-]/g," ")
-  .replace(/^פרשת\\s*/,"").replace(/\\s+/g," ").trim();
+  .replace(/[׳״'".,:;()\[\]{}]/g,"").replace(/[־–—-]/g," ")
+  .replace(/^פרשת\s*/,"").replace(/\s+/g," ").trim();
 }
 async function calendarForYear(year){
  const url=new URL("https://www.hebcal.com/hebcal");
@@ -44,7 +44,7 @@ export async function addDerivedPledgeMonths(pledges){
    const title=normalizeEvent(item.title);
    return title===event||title.startsWith(event+" ")||event.startsWith(title+" ");
   });
-  const dates=[...new Set(matches.map(item=>String(item.date).slice(0,10)).filter(s=>/^\\d{4}-\\d{2}-\\d{2}$/.test(s)))].sort();
+  const dates=[...new Set(matches.map(item=>String(item.date).slice(0,10)).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
   if(!dates.length)return row;
   const first=dates[0],parts=first.split("-"),gregorianYear=Number(parts[0]),month=Number(parts[1]);
   if(dates.some(date=>{const p=date.split("-");return Number(p[0])!==gregorianYear||Number(p[1])!==month}))return row;
