@@ -22,12 +22,27 @@ function normalizeEvent(value){
  if(event==="פנחס")event="פינחס";
  return event;
 }
+function isValidGregorianDate(value){
+ if(value===null||value===undefined||value==="")return false;
+ if(value instanceof Date)return Number.isFinite(value.getTime());
+ if(typeof value==="number")return value>20000&&value<100000;
+ const text=String(value).trim();
+ if(!text||/^(לא\s*צוין|ללא\s*תאריך|לא\s*ידוע|אין\s*תאריך|לא\s*נמסר|לא\s*צוין\s*תאריך|n\/?a|null|undefined|-)$/i.test(text))return false;
+ let m;
+ if((m=text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/))){
+  const y=+m[1],mo=+m[2],d=+m[3],date=new Date(y,mo-1,d);
+  return date.getFullYear()===y&&date.getMonth()===mo-1&&date.getDate()===d;
+ }
+ if((m=text.match(/^(\d{1,2})[/. \-](\d{1,2})[/. \-](\d{2,4})(?:[ T].*)?$/))){
+  let y=+m[3];if(y<100)y+=y<50?2000:1900;
+  const a=+m[1],b=+m[2],mo=a>12?b:a,d=a>12?a:b,date=new Date(y,mo-1,d);
+  return date.getFullYear()===y&&date.getMonth()===mo-1&&date.getDate()===d;
+ }
+ return false;
+}
 function hasRealDate(row){
- const candidates=[row?.date,row?.pledgeDate,row?.dueDate,row?._displayDate,row?.["תאריך"],row?.["תאריך התחייבות"]];
- return candidates.some(value=>{
-  const text=String(value??"").trim().toLocaleLowerCase("he");
-  return text!==""&&!/^(לא\s*צוין|ללא\s*תאריך|לא\s*ידוע|אין\s*תאריך|לא\s*נמסר|לא\s*צוין\s*תאריך|n\/?a|null|undefined|-)$/i.test(text);
- });
+ const candidates=[row?.date,row?.pledgeDate,row?.dueDate,row?._displayDate,row?.["תאריך"],row?.["תאריך התחייבות"],row?.["תאריך תרומה"]];
+ return candidates.some(isValidGregorianDate);
 }
 async function calendarForYear(year){
  const url=new URL("https://www.hebcal.com/hebcal");
