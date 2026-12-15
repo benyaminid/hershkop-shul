@@ -2,7 +2,7 @@
 
 > **מסמך זה הוא מקור ההנחיות התפעוליות של הפרויקט. חובה לעדכן אותו בכל שינוי עתידי באתר, בקוד, בנתונים, בתשתיות, בממשקי הניהול או בתהליכי העבודה.** ההוראה חלה על כל מנוע AI, מפתח או אדם שמבצע שינוי, בלי קשר לכלי שבו השתמש. אין לסיים שינוי בלי לעדכן את המדריך, לבדוק שהמידע בו תואם למצב בפועל ולכלול את עדכון התיעוד באותו commit ככל האפשר.
 
-עודכן לאחרונה: 2026-12-15, 15/12/26 03:15
+עודכן לאחרונה: 2026-12-15, 15/12/26 03:16
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 ענף ברירת מחדל לשינויים: `main` (Production), עד להודעה אחרת מבעל האתר; `preview` הוא ענף הבדיקה ואינו משתנה אלא לפי בקשה מפורשת.
 
@@ -97,7 +97,7 @@ Cloudflare Pages project: `hershkop-shul`. הפרויקט מחובר למאגר 
 - **Frontend:** עמוד הבית ועמודי הקהילה הם מסמכי HTML נפרדים. `index.html` ועמודי ה-HTML מכילים מבנה ותוכן, בעוד CSS ו-JavaScript נטענים מקבצים חיצוניים.
 - **עיצוב עמודים:** `assets/pages/*.css` מכיל גיליונות עיצוב ייעודיים לכל עמוד; `assets/site-shell.css` מכיל את מעטפת הטעינה והניווט המשותפת.
 - **לוגיקת עמודים:** `assets/pages/*.js` מכיל את קוד ההתנהגות של כל עמוד. `assets/pages/home.js` הוא מתאם הבית; `assets/modules/home-shop.js` מכיל את מנגנון החנות והעגלה; `assets/pages/admin.js` הוא קוד ממשק הניהול.
-- **שירותי Frontend משותפים:** `assets/site-shell.js` לניהול טעינה/ניווט, `assets/site-api.js` לבקשות JSON, `assets/donations-common.js` לעזרי תצוגת תרומות, `assets/hebrew-numeral.js` להמרת מספרים עבריים. `assets/modules/home-shop.js` מרכז את לוגיקת החנות; `assets/modules/admin-utils.js` מרכז פונקציות עזר טהורות של ההגרלה והעלון בממשק הניהול; `assets/modules/admin-catalogue.js` מרכז את טעינת הקטלוג, סינון המוצרים ויצירת קובץ ההדפסה; `assets/modules/admin-announcements.js` מרכז מודעות, העלאת תמונות ושליחת התראות לכלל המנויים; `assets/modules/admin-rules.js` מנהל טעינה, עריכה ושמירה של נהלי האתר; `assets/modules/admin-bulletin-lottery.js` מנהל את העלון השבועי, העלאת PDF, נתוני ההגרלה והקשר בין הפרשה בעלון להגרלה; `assets/modules/admin-orders.js` מנהל הזמנות מוצרים, בקשות חידוש מלאי ורשימת מנהלים; `assets/modules/admin-discount.js` מנהל את הגדרות ההנחה הכללית.
+- **שירותי Frontend משותפים:** `assets/site-shell.js` לניהול טעינה/ניווט, `assets/site-api.js` לבקשות JSON, `assets/donations-common.js` לעזרי תצוגת תרומות, `assets/hebrew-numeral.js` להמרת מספרים עבריים. `assets/modules/home-shop.js` מרכז את לוגיקת החנות; `assets/modules/admin-utils.js` מרכז פונקציות עזר טהורות של ההגרלה והעלון בממשק הניהול; `assets/modules/admin-catalogue.js` מרכז את טעינת הקטלוג, סינון המוצרים ויצירת קובץ ההדפסה; `assets/modules/admin-announcements.js` מרכז מודעות, העלאת תמונות ושליחת התראות לכלל המנויים; `assets/modules/admin-rules.js` מנהל טעינה, עריכה ושמירה של נהלי האתר; `assets/modules/admin-bulletin-lottery.js` מנהל את העלון השבועי, העלאת PDF, נתוני ההגרלה והקשר בין הפרשה בעלון להגרלה; `assets/modules/admin-orders.js` מנהל הזמנות מוצרים, בקשות חידוש מלאי ורשימת מנהלים; `assets/modules/admin-discount.js` מנהל את הגדרות ההנחה הכללית; `assets/modules/admin-auth.js` מנהל בדיקת session, התחברות Google ויציאה מחשבון מנהל.
 - **נתוני fallback:** `assets/data/home-fallback.js` מכיל את נתוני הגיבוי המוטמעים של דף הבית; נתוני ה-API החיים נשארים מקור האמת.
 - **ממשק ניהול:** `admin.html` מספק מבנה HTML; ההתנהגות נמצאת ב-`assets/pages/admin.js`.
 - **Backend:** Cloudflare Pages Functions בתיקייה `functions/`.
@@ -2954,4 +2954,13 @@ Cloudflare Pages מחובר ל-GitHub. כל commit ל-main מפעיל deployment
 - לא שונו מגבלות הערכים, נוסחת ההנחה, כתובות API או התנהגות החנות.
 - `sw.js`: גרסת המטמון עודכנה מ-v277 ל-v278; חותמת הזמן עודכנה ל-15/12/26 03:15.
 - אימות סטטי: תחביר JavaScript, סדר טעינה, קיום נכסים והסרת קוד ההנחה מ-`admin.js` נבדקים לאחר הכתיבה.
+- יעד: Production בלבד (`main`); ענף `preview` לא שונה.
+
+
+### 15/12/26 03:16 – הפרדת אימות מנהלים (v278 → v279)
+- נוסף `assets/modules/admin-auth.js` ובו בדיקת session ראשונית, טעינת Google Identity, אימות תפקיד ADMIN וטיפול ביציאה.
+- מודול האימות מקבל callbacks לממשק הראשי: הצגת מסך התחברות/ניהול, טעינת הנתונים וניקוי שינויים ממתינים בעת יציאה.
+- לא שונו endpoints, פרטי OAuth, nonce, בדיקת תפקיד או תנאי ההרשאה.
+- `sw.js`: גרסת המטמון עודכנה מ-v278 ל-v279; חותמת הזמן עודכנה ל-15/12/26 03:16.
+- אימות סטטי: תחביר JavaScript, סדר טעינה, קיום נכסים והיעדר קוד התחברות/יציאה כפול ב-`admin.js` נבדקים לאחר הכתיבה.
 - יעד: Production בלבד (`main`); ענף `preview` לא שונה.
