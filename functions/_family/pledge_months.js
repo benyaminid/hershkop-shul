@@ -16,10 +16,13 @@ function hebrewYear(value){
  return n>0&&n<1000?5000+n:null;
 }
 function normalizeEvent(value){
- let event=String(value??"").normalize("NFC").toLocaleLowerCase("he")
+ // Hebcal may return Hebrew titles with niqqud, while the Sheet stores
+ // unvocalized spellings and sometimes uses פנחס instead of פינחס.
+ let event=String(value??"").normalize("NFD").toLocaleLowerCase("he")
+  .replace(/[\u0591-\u05C7]/g,"")
   .replace(/[׳״'".,:;()\[\]{}]/g,"").replace(/[־–—-]/g," ")
   .replace(/^פרשת\s*/,"").replace(/\s+/g," ").trim();
- if(event==="פנחס")event="פינחס";
+ if(event==="פנחס"||event==="פינחס")event="פינחס";
  return event;
 }
 function isValidGregorianDate(value){
