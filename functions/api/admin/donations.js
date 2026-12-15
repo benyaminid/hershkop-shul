@@ -4,7 +4,33 @@ const enc=new TextEncoder();
 function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
 function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^0-9.+-]/g,""));return Number.isFinite(n)?n:0}
-function cleanRows(rows){return rows.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map((row,index)=>{const dateKey=["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות"].find(k=>row[k]!==undefined&&String(row[k]??"").trim())||Object.keys(row).find(k=>(k.toLowerCase().includes("date")||k.toLowerCase().includes("time")||k.includes("תאריך"))&&String(row[k]??"").trim());return {...row,_adminRowId:String(row.id??row.rowId??index),_displayName:String(row.name??row.fullName??row.person??"לא צוין"),_displayAmount:amount(row.amount??row.sum??row.value),_displayDate:String(dateKey?row[dateKey]:"").trim()}})}
+function first(row,keys){for(const key of keys){const value=row?.[key];if(value!==undefined&&value!==null&&String(value).trim()!=="")return value}return ""}
+function normalizeRows(rows){
+ if(!Array.isArray(rows)||!rows.length)return [];
+ if(Array.isArray(rows[0])){
+  const headers=rows[0].map(value=>String(value??"").trim());
+  return rows.slice(1).filter(values=>Array.isArray(values)&&values.some(value=>value!==""&&value!==null&&value!==undefined)).map(values=>{
+   const row={};headers.forEach((header,index)=>{if(header)row[header]=values[index]??""});return row;
+  });
+ }
+ return rows.filter(row=>row&&typeof row==="object"&&!Array.isArray(row));
+}
+function cleanRows(rows,isPledge=false){
+ return normalizeRows(rows).map((row,index)=>{
+  const name=first(row,["name","fullName","person","שם מלא","שם"]);
+  const rawAmount=first(row,["amount","sum","value","סכום"]);
+  const date=first(row,["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות"]);
+  const year=first(row,["year","hebrewYear","שנה","שנה עברית"]);
+  const parsha=first(row,["parsha","holiday","parasha","פרשה/חג","פרשה","חג"]);
+  return {...row,name:String(name||""),amount:amount(rawAmount),date:String(date||"").trim(),
+   ...(isPledge?{year,parsha}:{}),
+   _adminRowId:String(row.id??row.rowId??index),
+   _displayName:String(name||"לא צוין"),
+   _displayAmount:amount(rawAmount),
+   _displayDate:String(date||"").trim()
+  };
+ });
+}
 export async function onRequest({request,env}){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  if(!await isAdmin(request,env))return json({error:"נדרשת הרשאת מנהל"},403);
@@ -15,8 +41,8 @@ export async function onRequest({request,env}){
   const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},cf:{cacheTtl:0}});
   if(!response.ok)throw new Error("SHEETS_FETCH_FAILED");
   const source=await response.json();
-  if(!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
-  const donations=cleanRows(source.donations),pledges=await addDerivedPledgeMonths(cleanRows(source.pledges));
+  if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
+  const donations=cleanRows(source.donations,false),pledges=await addDerivedPledgeMonths(cleanRows(source.pledges,true));
   return json({donations,pledges,summary:{donationCount:donations.length,pledgeCount:pledges.length,donationTotal:donations.reduce((s,x)=>s+x._displayAmount,0),pledgeTotal:pledges.reduce((s,x)=>s+x._displayAmount,0)},updatedAt:new Date().toISOString()});
  }catch(e){console.error("Admin donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את כלל התרומות וההתחייבויות"},503)}
 }
