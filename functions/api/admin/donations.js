@@ -51,7 +51,8 @@ export async function onRequest({request,env}){
   const donations=cleanRows(source.donations,false).map(row=>({...row,isGeneralDonation:isGeneralDonation(row)}));
   const pledges=await addDerivedPledgeMonths(cleanRows(source.pledges,true));
   const donationTotal=donations.reduce((s,x)=>s+x._displayAmount,0);
-  const creditedDonations=donations.filter(x=>!x.isGeneralDonation).reduce((s,x)=>s+x._displayAmount,0);
+  // Every family donation, including general donations, reduces the family's outstanding pledges.
+  const creditedDonations=donationTotal;
   const pledgeTotalRaw=pledges.reduce((s,x)=>s+x._displayAmount,0);
   const balance=pledgeTotalRaw-creditedDonations;
   const outstandingPledgeTotal=Math.max(0,balance);
