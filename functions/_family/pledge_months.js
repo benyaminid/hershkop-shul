@@ -55,14 +55,15 @@ export async function addDerivedPledgeMonths(pledges){
   const year=hebrewYear(row.year),event=normalizeEvent(row.parsha),items=year&&event?calendars.get(year):null;
   if(!items)return row;
   const matches=items.filter(item=>{
-   if(!item||!item.date||!item.title||!["parashat","holiday"].includes(item.category))return false;
+   if(!item||!item.date||!item.title)return false;
+   const category=String(item.category||"").toLocaleLowerCase("he");
+   if(category&&!["parashat","parasha","holiday"].includes(category))return false;
    const title=normalizeEvent(item.title);
    return title===event||title.startsWith(event+" ")||event.startsWith(title+" ");
   });
   const dates=[...new Set(matches.map(item=>String(item.date).slice(0,10)).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
   if(!dates.length)return row;
   const first=dates[0],parts=first.split("-"),gregorianYear=Number(parts[0]),month=Number(parts[1]),day=Number(parts[2]);
-  if(dates.some(date=>{const p=date.split("-");return Number(p[0])!==gregorianYear||Number(p[1])!==month}))return row;
   const label=[String(day).padStart(2,"0"),String(month).padStart(2,"0"),gregorianYear].join("/");
   return {...row,_derivedYear:gregorianYear,_derivedMonth:month,_derivedDay:day,_derivedDateLabel:label};
  });
