@@ -21,9 +21,11 @@ function renderList(rows,target){
  const q=$("search").value.trim().toLocaleLowerCase("he");
  const filtered=rows.filter(row=>!q||Object.entries(row).some(([k,v])=>!k.startsWith("_")&&String(v??"").toLocaleLowerCase("he").includes(q)));
  const groups=new Map();
- filtered.forEach(row=>{const p=rowPeriod(row),key=p.year+"-"+p.month;if(!groups.has(key))groups.set(key,{year:p.year,month:p.month,rows:[]});groups.get(key).rows.push(row)});
+ filtered.forEach(row=>{const p=rowPeriod(row),key=p.year+"-"+p.month;if(!groups.has(key))groups.set(key,{year:p.year,month:p.month,rows:[],latestSort:p.sort});const group=groups.get(key);group.rows.push(row);group.latestSort=Math.max(group.latestSort,p.sort)});
+ // Sort every record by its actual Gregorian date (including the derived day),
+ // then order month groups by the newest exact date they contain.
  groups.forEach(g=>g.rows.sort((a,b)=>rowPeriod(b).sort-rowPeriod(a).sort));
- const ordered=Array.from(groups.values()).sort((a,b)=>{if(a.year==="ללא תאריך")return 1;if(b.year==="ללא תאריך")return -1;return Number(b.year)-Number(a.year)||Number(b.month)-Number(a.month)});
+ const ordered=Array.from(groups.values()).sort((a,b)=>b.latestSort-a.latestSort);
  const years=new Map();ordered.forEach(g=>{if(!years.has(g.year))years.set(g.year,[]);years.get(g.year).push(g)});
  const html=Array.from(years.entries()).map(([year,months])=>'<details class="year-group"><summary><span>'+esc(year==="ללא תאריך"?year:"שנת "+year)+'</span><span>'+months.reduce((n,m)=>n+m.rows.length,0)+' רשומות</span></summary><div class="month-list">'+months.map(g=>'<details class="month-group"><summary><span>'+esc(g.month==="00"?"ללא חודש":monthNames[Number(g.month)-1])+'</span><span>'+g.rows.length+' רשומות</span></summary><div class="record-list">'+g.rows.map(recordHtml).join("")+'</div></details>').join("")+'</div></details>').join("");
  $(target).innerHTML=html||'<p class="status">לא נמצאו רשומות מתאימות.</p>';
