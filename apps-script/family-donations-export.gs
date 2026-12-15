@@ -1,0 +1,113 @@
+/**
+ * Hershkop Shul - secure read-only export for the family donations page.
+ *
+ * Apps Script deployment:
+ *   Execute as: Me
+ *   Who has access: Anyone
+ *
+ * Required Script Property:
+ *   SHEETS_SYNC_HMAC_SECRET
+ * Keep the existing value. It must match the Cloudflare Production secret.
+ */
+const SPREADSHEET_ID = "1Z9XiUOGSUB8zEEiyuAJHXgcTEg9f_hAq06-kR9vPWCE";
+const DONATIONS_TAB = "תרומות";
+const PLEDGES_TAB = "התחיבויות";
+const MAX_CLOCK_SKEW_SECONDS = 300;
+
+function doGet(e) {
+  try {
+    verifyRequest_(e);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const donations = readSheet_(ss, DONATIONS_TAB);
+    const pledges = readSheet_(ss, PLEDGES_TAB);
+    return jsonOutput_({
+      ok: true,
+      donations: donations,
+      pledges: pledges,
+      generatedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error("Family donations export failed: " + String(err && err.message || err));
+    return jsonOutput_({ ok: false, error: "UNAUTHORIZED_OR_EXPORT_FAILED" });
+  }
+}
+
+function verifyRequest_(e) {
+  const params = e && e.parameter || {};
+  const timestamp = String(params.ts || "");
+  const nonce = String(params.nonce || "");
+  const supplied = String(params.sig || "");
+  if (!/^\d{10}$/.test(timestamp) || !/^[A-Za-z0-9_-]{16,80}$/.test(nonce) || !supplied) {
+    throw new Error("Missing or malformed signature parameters");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (Math.abs(now - Number(timestamp)) > MAX_CLOCK_SKEW_SECONDS) {
+    throw new Error("Request timestamp expired");
+  }
+  const secret = PropertiesService.getScriptProperties().getProperty("SHEETS_SYNC_HMAC_SECRET");
+  if (!secret) throw new Error("Missing SHEETS_SYNC_HMAC_SECRET Script Property");
+
+  const bytes = Utilities.computeHmacSha256Signature(timestamp + "." + nonce, secret);
+  const expected = Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, "");
+  if (!constantTimeEquals_(expected, supplied)) throw new Error("Invalid request signature");
+
+  const cache = CacheService.getScriptCache();
+  const nonceKey = "family_sync_nonce_" + nonce;
+  if (cache.get(nonceKey)) throw new Error("Request nonce already used");
+  cache.put(nonceKey, "1", 600);
+}
+
+function constantTimeEquals_(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function readSheet_(ss, tabName) {
+  const sheet = ss.getSheetByName(tabName);
+  if (!sheet) throw new Error("Missing sheet tab: " + tabName);
+  const values = sheet.getDataRange().getValues();
+  if (!values || values.length < 2) return [];
+  const headers = values[0].map(function (h) { return String(h == null ? "" : h).trim(); });
+  if (!headers.some(Boolean)) throw new Error("Missing headers in tab: " + tabName);
+  const timezone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || "Asia/Jerusalem";
+  const rows = [];
+  for (let r = 1; r < values.length; r++) {
+    const cells = values[r];
+    if (cells.every(function (v) { return v === "" || v === null; })) continue;
+    const row = {};
+    for (let c = 0; c < headers.length; c++) {
+      if (!headers[c]) continue;
+      const value = cells[c];
+      row[headers[c]] = value instanceof Date
+        ? Utilities.formatDate(value, timezone, "dd.MM.yyyy")
+        : value;
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+function jsonOutput_(value) {
+  return ContentService.createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Run this once from the editor to verify spreadsheet access and tab names.
+ * It does not read or print personal row data.
+ */
+function testDonationsExportSetup() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const result = {
+    spreadsheet: ss.getName(),
+    donationsTabExists: !!ss.getSheetByName(DONATIONS_TAB),
+    pledgesTabExists: !!ss.getSheetByName(PLEDGES_TAB),
+    donationsRows: ss.getSheetByName(DONATIONS_TAB).getLastRow(),
+    pledgesRows: ss.getSheetByName(PLEDGES_TAB).getLastRow(),
+    hasSyncSecret: !!PropertiesService.getScriptProperties().getProperty("SHEETS_SYNC_HMAC_SECRET")
+  };
+  console.log(JSON.stringify(result));
+  return result;
+}
