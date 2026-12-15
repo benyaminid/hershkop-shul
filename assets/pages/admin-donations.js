@@ -7,7 +7,7 @@ const monthNames=["ינואר","פברואר","מרץ","אפריל","מאי","י
 function parseDate(value){
  if(value===null||value===undefined||value==="")return null;
  if(typeof value==="number"&&value>20000&&value<100000){const d=new Date(Date.UTC(1899,11,30)+value*86400000);return isNaN(d)?null:d}
- const s=String(value).trim();let m;
+ const s=String(value).trim();let m;if(/^\\d{5}(?:\\.0+)?$/.test(s)){const serial=Number(s);if(serial>20000&&serial<100000){const d=new Date(Date.UTC(1899,11,30)+serial*86400000);return isNaN(d)?null:d}}
  if((m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/))){const d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d)?null:d}
  if((m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$/))){let y=+m[3];if(y<100)y+=y<50?2000:1900;const d=new Date(y,+m[2]-1,+m[1]);return isNaN(d)||d.getFullYear()!==y||d.getMonth()!==+m[2]-1?null:d}
  const t=Date.parse(s);if(!Number.isFinite(t))return null;const d=new Date(t);return isNaN(d)?null:d;
