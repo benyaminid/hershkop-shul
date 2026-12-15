@@ -2,7 +2,7 @@ import{json,isAdmin}from "../../_lib/admin-auth.js";
 const enc=new TextEncoder();
 function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
-function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
+function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^0-9.+-]/g,""));return Number.isFinite(n)?n:0}
 function cleanRows(rows){return rows.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map((row,index)=>({...row,_adminRowId:String(row.id??row.rowId??index),_displayName:String(row.name??row.fullName??row.person??"לא צוין"),_displayAmount:amount(row.amount??row.sum??row.value),_displayDate:String(row.date??row.createdAt??"").trim()}))}
 export async function onRequest({request,env}){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
