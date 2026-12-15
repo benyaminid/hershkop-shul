@@ -4,10 +4,6 @@ const {detectParsha,canvasBlob,parseLotteryInput,parshaFromTitle}=window.Hershko
 const $=id=>document.getElementById(id);
 let products=[], editing=null, editorOpen=false, pending=new Map(), pendingNew=[];
 let globalDiscount=0;
-let bulletinState=null;
-let lotteryState=null;
-let selectedBulletinFile=null;
-let rulesSite=null;
 let activeAdminTab="products";
 function setAdminTab(tab){
  activeAdminTab=tab;
@@ -24,156 +20,15 @@ function setAdminTab(tab){
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="bulletin")loadBulletin();if(tab==="lottery")loadLottery();if(tab==="rules")rulesManager.loadRules();if(tab==="managers")loadManagers()}));
-function bulletinMessage(text,error=false){message($("bulletinMsg"),text,error)}
-function renderBulletin(){
-  const box=$("bulletinCurrent");
-  if(!bulletinState||!Array.isArray(bulletinState.pages)||!bulletinState.pages.length){
-    box.textContent="לא הועלה עדיין עלון דרך לשונית זו. העלון הקיים באתר נשאר ללא שינוי עד להעלאה מוצלחת.";
-    return;
-  }
-  const date=bulletinState.updatedAt?new Date(bulletinState.updatedAt).toLocaleString("he-IL"):"";
-  box.textContent="העלון הנוכחי: פרשת "+bulletinState.parsha+" · "+bulletinState.pages.length+" עמודים"+(date?" · עודכן: "+date:"")+(bulletinState.sourceName?" · קובץ: "+bulletinState.sourceName:"");
-}
-async function loadBulletin(){
-  try{const data=await api("/api/bulletin");bulletinState=data.bulletin||null;renderBulletin()}
-  catch(e){$("bulletinCurrent").textContent="לא ניתן לטעון את פרטי העלון: "+e.message}
-}
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="bulletin")bulletinLottery.loadBulletin();if(tab==="lottery")bulletinLottery.loadLottery();if(tab==="rules")rulesManager.loadRules();if(tab==="managers")loadManagers()}));
 function splitRuleSections(site){
  const news=site&&site.pages&&site.pages.news||{},parts=String(news.b||"").split(/\n\s*\n/).filter(Boolean);
  const read=(part)=>{const lines=String(part||"").split("\n"),heading=(lines.shift()||"").trim().replace(/^\*|\*$/g,"").replace(/:$/,"").trim();return{heading,body:lines.join("\n").trim()}};
  const one=read(parts[0]||""),two=read(parts[1]||""),titles=Array.isArray(news.ruleTitles)?news.ruleTitles:[];
  const bodies=Array.isArray(news.ruleBodies)?news.ruleBodies:[];return {pageTitle:news.t||"",title1:titles[0]||one.heading||"נהלי חלוקת הרשקלים",body1:bodies[0]??one.body,title2:titles[1]||two.heading||"נהלי מכירת המתנות",body2:bodies[1]??two.body,title3:titles[2]||"נהלי אבות ובנים",body3:site.pages&&site.pages.fathers&&site.pages.fathers.b||""};
 }
-async function uploadBulletin(file){
-  const MAX=50*1024*1024,IMAGE_MAX=5*1024*1024;
-  if(file.size<=0||file.size>MAX)throw new Error("קובץ ה-PDF חייב להיות עד 50MB.");
-  if(!/\.pdf$/i.test(file.name))throw new Error("יש לבחור קובץ PDF.");
-  const signature=new Uint8Array(await file.slice(0,5).arrayBuffer());
-  if(String.fromCharCode(...signature)!=="%PDF-")throw new Error("הקובץ שנבחר אינו PDF תקין.");
-  const parsha=$("bulletinParsha").value.trim().replace(/^פרשת\s*/u,"");
-  if(!parsha)throw new Error("לא זוהה שם פרשה. הזן את שם הפרשה בשדה לפני ההעלאה.");
-  bulletinMessage("טוען את מנוע קריאת ה-PDF...");
-  if(!window.pdfjsLib){
-    await new Promise((resolve,reject)=>{
-      const script=document.createElement("script");
-      script.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-      script.onload=resolve;script.onerror=()=>reject(new Error("לא ניתן לטעון את מנוע ה-PDF. בדוק חיבור לאינטרנט ונסה שוב."));
-      document.head.appendChild(script);
-    });
-  }
-  const pdfjs=window.pdfjsLib;
-  if(!pdfjs)throw new Error("מנוע קריאת ה-PDF לא נטען.");
-  pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
-  if(!pdf.numPages)throw new Error("קובץ ה-PDF אינו מכיל עמודים.");
-  const urls=[];
-  $("bulletinProgressWrap").hidden=false;
-  $("bulletinProgress").max=pdf.numPages;
-  $("bulletinProgress").value=0;
-  for(let number=1;number<=pdf.numPages;number++){
-    $("bulletinProgressText").textContent="ממיר ומעלה עמוד "+number+" מתוך "+pdf.numPages+"...";
-    const page=await pdf.getPage(number);
-    const initial=page.getViewport({scale:1});
-    const scale=Math.min(2.35,1500/initial.width);
-    const viewport=page.getViewport({scale});
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
-    let blob=await canvasBlob(canvas,.84);
-    if(blob.size>IMAGE_MAX)blob=await canvasBlob(canvas,.68);
-    if(blob.size>IMAGE_MAX){
-      const smaller=document.createElement("canvas");
-      smaller.width=Math.round(canvas.width*.78);smaller.height=Math.round(canvas.height*.78);
-      smaller.getContext("2d").drawImage(canvas,0,0,smaller.width,smaller.height);
-      blob=await canvasBlob(smaller,.66);
-      smaller.width=0;smaller.height=0;
-    }
-    canvas.width=0;canvas.height=0;
-    if(blob.size>IMAGE_MAX)throw new Error("עמוד "+number+" גדול מדי להעלאה גם לאחר הקטנה.");
-    const form=new FormData();form.append("file",blob,"bulletin-page-"+String(number).padStart(3,"0")+".jpg");
-    const response=await fetch("/api/admin/upload",{method:"POST",credentials:"same-origin",body:form});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok){if(response.status===401)showLogin();throw new Error(data.error||("העלאת עמוד "+number+" נכשלה"))}
-    urls.push(data.url);
-    $("bulletinProgress").value=number;
-  }
-  bulletinMessage("כל העמודים הועלו. שומר את העלון החדש...");
-  const saved=await api("/api/bulletin",{method:"PUT",body:JSON.stringify({parsha,pages:urls,sourceName:file.name})});
-  bulletinState=saved.bulletin||{parsha,pages:urls,sourceName:file.name};
-  renderBulletin();
-  $("bulletinProgressText").textContent="הושלמו "+pdf.numPages+" עמודים.";
-  bulletinMessage("העלון עודכן בהצלחה. "+pdf.numPages+" עמודים נשמרו.");
-}
-
-
-function lotteryMessage(text,error=false){message($("lotteryMsg"),text,error)}
-function updateLotteryPreview(){
- try{const values=parseLotteryInput($("lotteryNumbers").value);$("lotteryPreview").textContent="נמצאו "+values.length.toLocaleString("he-IL")+" מספרים שונים להשתתפות."}
- catch(e){$("lotteryPreview").textContent=e.message}
-}
-function renderLottery(){
- const root=$("lotteryResults"),history=$("lotteryHistory");
- if(!lotteryState||!Array.isArray(lotteryState.nums)||!lotteryState.nums.length){root.innerHTML='<p class="muted">עדיין לא בוצעה הגרלה דרך המערכת החדשה.</p>';history.innerHTML="";return}
- root.innerHTML='<h2>תוצאות ההגרלה האחרונה</h2><p class="muted">'+escapeHtml(lotteryState.wk||"")+'</p><div class="wn">'+lotteryState.nums.map(n=>'<span style="display:inline-grid;place-items:center;border-radius:50%;width:54px;height:54px;background:linear-gradient(#f5d77a,#c9971c);color:#3a2a00;font-weight:800;font-size:1.2rem">'+escapeHtml(n)+'</span>').join("")+'</div><p class="muted">תאריך: '+escapeHtml(lotteryState.date||"")+' · מספר משתתפים: '+escapeHtml(lotteryState.poolSize||"")+'</p>';
- const past=Array.isArray(lotteryState.history)?lotteryState.history:[];
- history.innerHTML=past.length?'<h2 style="margin-top:22px">היסטוריית הגרלות</h2>'+past.slice(0,10).map(h=>'<div class="item" style="cursor:default"><div class="itemmain"><strong>'+escapeHtml(h.parsha||h.wk||"הגרלה")+'</strong><small>'+escapeHtml(h.date||"")+' · '+(h.nums||[]).map(escapeHtml).join(", ")+'</small></div></div>').join(""):"";
-}
-
-async function defaultLotteryParsha(){
- if(bulletinState&&bulletinState.parsha)return String(bulletinState.parsha).trim();
- try{
-  const response=await fetch("/site.json",{cache:"no-store"});
-  if(response.ok){const site=await response.json();const title=site&&site.pages&&site.pages.bulletin&&site.pages.bulletin.t;const found=parshaFromTitle(title);if(found)return found}
- }catch{}
- return lotteryState&&lotteryState.parsha?String(lotteryState.parsha):parshaFromTitle(lotteryState&&lotteryState.wk);
-}
-async function loadLottery(){
- try{
-  const data=await api("/api/lottery");lotteryState=data.lottery||null;
-  $("lotteryParsha").value=await defaultLotteryParsha();
-  $("lotteryNumbers").value=lotteryState&&lotteryState.input||"";
-  $("lotteryParshaSource").textContent=$("lotteryParsha").value?"ברירת המחדל נלקחה מהעלון השבועי. אפשר לשנות לפני ההגרלה.":"לא נמצא שם פרשה בעלון. יש להזין אותו ידנית.";
-  renderLottery();updateLotteryPreview();
- }catch(e){lotteryMessage("טעינת נתוני ההגרלה נכשלה: "+e.message,true)}
-}
-$("lotteryNumbers").addEventListener("input",updateLotteryPreview);
-$("lotteryDraw").addEventListener("click",async()=>{
- let values;
- try{values=parseLotteryInput($("lotteryNumbers").value)}catch(e){lotteryMessage(e.message,true);return}
- const parsha=$("lotteryParsha").value.trim().replace(/^פרשת\s*/u,"");
- if(!parsha){lotteryMessage("יש להזין את שם הפרשה.",true);return}
- if(!confirm("להגריל חמישה מספרים מתוך "+values.length+" מספרים? התוצאות יחליפו את רשימת הזוכים הפעילה באתר."))return;
- const button=$("lotteryDraw");button.disabled=true;lotteryMessage("מנוע ההגרלה מבצע בחירה אקראית...");
- try{
-  const data=await api("/api/lottery",{method:"POST",body:JSON.stringify({input:$("lotteryNumbers").value,parsha})});
-  lotteryState=data.lottery;renderLottery();lotteryMessage("ההגרלה הושלמה ונשמרה. חמשת המספרים פורסמו באתר.");
- }catch(e){lotteryMessage("ההגרלה לא נשמרה: "+e.message,true)}
- finally{button.disabled=false}
-});
-$("bulletinFile").addEventListener("change",()=>{
-  const file=$("bulletinFile").files&&$("bulletinFile").files[0];if(!file)return;
-  selectedBulletinFile=file;
-  $("bulletinParsha").value=detectParsha(file.name);
-  $("bulletinProgressWrap").hidden=true;
-  $("bulletinStart").hidden=false;
-  $("bulletinStart").disabled=false;
-  bulletinMessage("נבחר הקובץ: "+file.name+". בדוק את שם הפרשה ולחץ על 'המרה והעלאה'.");
-});
-$("bulletinStart").addEventListener("click",async()=>{
-  if(!selectedBulletinFile)return;
-  const file=selectedBulletinFile;
-  $("bulletinFile").disabled=true;$("bulletinStart").disabled=true;
-  try{
-    await uploadBulletin(file);
-    selectedBulletinFile=null;
-    $("bulletinStart").hidden=true;
-    $("bulletinFile").value="";
-  }catch(error){bulletinMessage(error.message||"עדכון העלון נכשל.",true)}
-  finally{$("bulletinFile").disabled=false;$("bulletinStart").disabled=false;}
-});
-
 const catalogue=window.HershkopAdminCatalogue.create({$,escapeHtml,splitRuleSections,message});
+const bulletinLottery=window.HershkopAdminBulletinLottery.create({$,api,message,showLogin,escapeHtml,detectParsha,canvasBlob,parseLotteryInput,parshaFromTitle});
 const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
 const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 
@@ -327,7 +182,7 @@ $("stockRequestsList").addEventListener("click",async e=>{const b=e.target.close
 async function loadDiscount(){const data=await api("/api/admin/discount");globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0);$("discountDurationHours").value=String(Number(data.durationHours)||24)}
 async function saveDiscount(){const raw=$("globalDiscount").value.trim(),minRaw=$("discountMinPrice").value.trim(),hoursRaw=$("discountDurationHours").value.trim(),minProductPrice=minRaw===""?0:Number(minRaw),durationHours=Number(hoursRaw);if(!/^\d{1,2}$/.test(raw)||Number(raw)>99){message($("discountMsg"),"יש להזין אחוז הנחה שלם בין 0 ל-99.",true);return}if(!Number.isFinite(minProductPrice)||minProductPrice<0||minProductPrice>100000){message($("discountMsg"),"יש להזין מחיר מינימום תקין שאינו שלילי.",true);return}if(!Number.isInteger(durationHours)||durationHours<1||durationHours>8760){message($("discountMsg"),"יש להזין משך הנחה שלם בין 1 ל-8760 שעות.",true);return}const button=$("saveGlobalDiscount");button.disabled=true;message($("discountMsg"),"שומר את ההגדרות...");try{const data=await api("/api/admin/discount",{method:"PUT",body:JSON.stringify({discount:Number(raw),minProductPrice,durationHours})});globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0);$("discountDurationHours").value=String(Number(data.durationHours)||durationHours);message($("discountMsg"),"נשמרו ההגדרות. ההנחה תסתיים אוטומטית בעוד "+durationHours+" שעות.")}catch(error){message($("discountMsg"),"שמירת ההגדרות נכשלה: "+error.message,true)}finally{button.disabled=false}}
 $("saveGlobalDiscount").addEventListener("click",saveDiscount);
-async function load(){message($("listMsg"),"טוען מוצרים...");try{await loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await announcementManager.loadBanners();await loadBulletin();await loadLottery();await loadRequests();await loadStockRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
+async function load(){message($("listMsg"),"טוען מוצרים...");try{await loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await announcementManager.loadBanners();await bulletinLottery.loadBulletin();await bulletinLottery.loadLottery();await loadRequests();await loadStockRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
 function resetForm(){
   editing=null;editorOpen=false;$("productForm").reset();
   $("editorTitle").textContent="מוצר חדש";$("save").textContent="הוסף לרשימת השמירה";
