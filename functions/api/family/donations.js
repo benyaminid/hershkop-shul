@@ -61,8 +61,8 @@ export async function onRequest({request,env}){
   }return out}
   const donations=matchRows(donationRows),pledges=await addDerivedPledgeMonths(matchRows(pledgeRows,true));
   const donationTotal=donations.reduce((s,x)=>s+x.amount,0);
-  // Only donations not marked as general are credited against pledges.
-  const creditedDonations=donations.filter(x=>!x.isGeneralDonation).reduce((s,x)=>s+x.amount,0);
+  // Every family donation, including general donations, reduces the family's outstanding pledges.
+  const creditedDonations=donationTotal;
   const pledgeTotalRaw=pledges.reduce((s,x)=>s+x.amount,0),balance=pledgeTotalRaw-creditedDonations;
   const outstandingPledgeTotal=Math.max(0,balance);
   return json({donations,pledges,summary:{donationTotal,pledgeTotal:outstandingPledgeTotal,balance,creditedDonations,isDebt:balance>0},updatedAt:new Date().toISOString()});
