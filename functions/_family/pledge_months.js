@@ -46,7 +46,7 @@ function hasRealDate(row){
 }
 async function calendarForYear(year){
  const url=new URL("https://www.hebcal.com/hebcal");
- for(const [k,v] of Object.entries({v:"1",cfg:"json",year:String(year),yt:"H",month:"x",maj:"on",min:"on",ss:"on",s:"on",lg:"he",i:"on"}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({v:"1",cfg:"json",year:String(year),yt:"H",month:"x",maj:"on",min:"on",ss:"on",s:"on",lg:"he",i:"on",leyning:"off"}))url.searchParams.set(k,v);
  const response=await fetch(url.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:86400,cacheEverything:true}});
  if(!response.ok)throw new Error("HEBCAL_LOOKUP_FAILED");
  const payload=await response.json();
@@ -72,7 +72,7 @@ export async function addDerivedPledgeMonths(pledges){
   const matches=items.filter(item=>{
    if(!item||!item.date||!item.title)return false;
    const category=String(item.category||"").toLocaleLowerCase("he");
-   if(category&&!["parashat","parasha","holiday"].includes(category))return false;
+   if(category&&!["parashat","parasha","parsha","holiday"].includes(category))return false;
    const title=normalizeEvent(item.title);
    return title===event||title.startsWith(event+" ")||event.startsWith(title+" ");
   });
