@@ -7,14 +7,15 @@ const monthNames=["ינואר","פברואר","מרץ","אפריל","מאי","י
 function parseDate(value){
  if(value===null||value===undefined||value==="")return null;
  if(typeof value==="number"&&value>20000&&value<100000){const d=new Date(Date.UTC(1899,11,30)+value*86400000);return isNaN(d)?null:d}
- const s=String(value).trim();let m;if(/^\\d{5}(?:\\.0+)?$/.test(s)){const serial=Number(s);if(serial>20000&&serial<100000){const d=new Date(Date.UTC(1899,11,30)+serial*86400000);return isNaN(d)?null:d}}
- if((m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/))){const d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d)?null:d}
- if((m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$/))){let y=+m[3];if(y<100)y+=y<50?2000:1900;const d=new Date(y,+m[2]-1,+m[1]);return isNaN(d)||d.getFullYear()!==y||d.getMonth()!==+m[2]-1?null:d}
+ const s=String(value).trim();let m;
+ if(/^\d{5}(?:\.0+)?$/.test(s)){const serial=Number(s);if(serial>20000&&serial<100000){const d=new Date(Date.UTC(1899,11,30)+serial*86400000);return isNaN(d)?null:d}}
+ if((m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/))){const y=+m[1],month=+m[2],day=+m[3],d=new Date(y,month-1,day);return isNaN(d)||d.getFullYear()!==y||d.getMonth()!==month-1||d.getDate()!==day?null:d}
+ if((m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$/))){let y=+m[3];if(y<100)y+=y<50?2000:1900;const first=+m[1],second=+m[2],month=first>12?second:first,day=first>12?first:second,d=new Date(y,month-1,day);return isNaN(d)||d.getFullYear()!==y||d.getMonth()!==month-1||d.getDate()!==day?null:d}
  const t=Date.parse(s);if(!Number.isFinite(t))return null;const d=new Date(t);return isNaN(d)?null:d;
 }
-function rowDate(row){for(const k of ["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות","_displayDate"]){if(row[k]!==undefined){const d=parseDate(row[k]);if(d)return d}}return null}
+function rowDate(row){const preferred=["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות","_displayDate"];for(const k of preferred){if(row[k]!==undefined){const d=parseDate(row[k]);if(d)return d}}for(const [k,v] of Object.entries(row)){if(k.toLowerCase().includes("date")||k.toLowerCase().includes("time")||k.includes("תאריך")){const d=parseDate(v);if(d)return d}}return null}
 function detailRows(row){return Object.entries(row).filter(([k])=>!k.startsWith("_")).map(([k,v])=>{const value=typeof v==="object"&&v!==null?JSON.stringify(v):String(v??"");return "<dt>"+esc(labels[k]||k)+"</dt><dd>"+esc(value||"לא צוין")+"</dd>"}).join("")}
-function recordHtml(row){return '<details class="record"><summary><span class="record-name">'+esc(row._displayName||"ללא שם")+'</span><span class="record-amount">'+money(row._displayAmount)+'</span><span class="record-meta">'+esc(row._displayDate||"ללא תאריך")+'</span></summary><div class="record-body"><dl>'+detailRows(row)+'</dl></div></details>'}
+function recordHtml(row){const d=rowDate(row),dateText=d?d.toLocaleDateString("he-IL"):(row._displayDate||"ללא תאריך");return '<details class="record"><summary><span class="record-name">'+esc(row._displayName||"ללא שם")+'</span><span class="record-amount">'+money(row._displayAmount)+'</span><span class="record-meta">'+esc(dateText)+'</span></summary><div class="record-body"><dl>'+detailRows(row)+'</dl></div></details>'}
 function renderList(rows,target){
  const q=$("search").value.trim().toLocaleLowerCase("he");
  const filtered=rows.filter(row=>!q||Object.entries(row).some(([k,v])=>!k.startsWith("_")&&String(v??"").toLocaleLowerCase("he").includes(q)));
