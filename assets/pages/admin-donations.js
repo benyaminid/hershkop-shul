@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);let data=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>new Intl.NumberFormat("he-IL",{style:"currency",currency:"ILS",maximumFractionDigits:2}).format(Number(v)||0);
+const totalMoney=v=>new Intl.NumberFormat("he-IL",{style:"currency",currency:"ILS",maximumFractionDigits:0}).format(Number(v)||0);
 const labels={name:"שם",fullName:"שם מלא",person:"שם",amount:"סכום",sum:"סכום",value:"סכום",date:"תאריך",createdAt:"תאריך יצירה"};
 const monthNames=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 function parseDate(value){
@@ -30,7 +31,7 @@ function renderList(rows,target){
  const html=Array.from(years.entries()).map(([year,months])=>'<details class="year-group"><summary><span>'+esc(year==="ללא תאריך"?year:"שנת "+year)+'</span><span>'+months.reduce((n,m)=>n+m.rows.length,0)+' רשומות</span></summary><div class="month-list">'+months.map(g=>'<details class="month-group"><summary><span>'+esc(g.month==="00"?"ללא חודש":monthNames[Number(g.month)-1])+'</span><span>'+g.rows.length+' רשומות</span></summary><div class="record-list">'+g.rows.map(recordHtml).join("")+'</div></details>').join("")+'</div></details>').join("");
  $(target).innerHTML=html||'<p class="status">לא נמצאו רשומות מתאימות.</p>';
 }
-function render(){const s=data.summary;$("donation-total").textContent=money(s.donationTotal);$("pledge-total").textContent=money(s.pledgeTotal);$("donation-count").textContent=s.donationCount+" רשומות";$("pledge-count").textContent=s.pledgeCount+" רשומות";$("updated").textContent="עודכן: "+new Date(data.updatedAt).toLocaleString("he-IL");renderList(data.donations,"donations-list");renderList(data.pledges,"pledges-list")}
+function render(){const s=data.summary;$("donation-total").textContent=totalMoney(s.donationTotal);$("pledge-total").textContent=totalMoney(s.pledgeTotal);$("donation-count").textContent=s.donationCount+" רשומות";$("pledge-count").textContent=s.pledgeCount+" רשומות";$("updated").textContent="עודכן: "+new Date(data.updatedAt).toLocaleString("he-IL");renderList(data.donations,"donations-list");renderList(data.pledges,"pledges-list")}
 async function load(){const b=$("refresh");if(b)b.disabled=true;$("gate").hidden=false;$("gate").textContent="טוען נתוני תרומות והתחייבויות...";try{const r=await fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}),s=await r.json();if(!r.ok||!s.authenticated||s.role!=="ADMIN")throw Error("העמוד זמין למנהלי האתר בלבד. התחבר תחילה דרך ניהול האתר.");const response=await fetch("/api/admin/donations",{credentials:"same-origin",cache:"no-store"}),result=await response.json();if(!response.ok)throw Error(result.error||"לא ניתן לטעון נתונים");data=result;$("gate").hidden=true;$("content").hidden=false;render()}catch(e){$("gate").innerHTML='<p class="muted error">'+esc(e.message)+'</p><a class="btn" href="./admin.html">מעבר להתחברות מנהלים</a>'}finally{if(b)b.disabled=false}}
 $("refresh").addEventListener("click",load);$("search").addEventListener("input",()=>{if(data)render()});load();
 })();
