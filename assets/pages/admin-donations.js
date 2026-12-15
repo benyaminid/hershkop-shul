@@ -33,14 +33,18 @@ function renderList(rows,target){
 }
 function outstandingDebtors(){
  const people=new Map();
- const add=(row,type)=>{const name=String(row.name||row._displayName||"").normalize("NFC").trim().replace(/\\s+/g," ");if(!name||name==="לא צוין")return;const key=name.toLocaleLowerCase("he");if(!people.has(key))people.set(key,{name,pledges:0,donations:0});const p=people.get(key);if(type==="pledge")p.pledges+=Number(row._displayAmount??row.amount)||0;else if(!row.isGeneralDonation)p.donations+=Number(row._displayAmount??row.amount)||0};
+ const add=(row,type)=>{const name=String(row.name||row._displayName||"").normalize("NFC").trim().replace(/\\s+/g," ");if(!name||name==="לא צוין")return;const key=name.toLocaleLowerCase("he");if(!people.has(key))people.set(key,{name,pledges:0,donations:0,pledgeRows:[],donationRows:[]});const p=people.get(key);if(type==="pledge"){p.pledges+=Number(row._displayAmount??row.amount)||0;p.pledgeRows.push(row)}else if(!row.isGeneralDonation){p.donations+=Number(row._displayAmount??row.amount)||0;p.donationRows.push(row)}};
  data.pledges.forEach(row=>add(row,"pledge"));data.donations.forEach(row=>add(row,"donation"));
  return Array.from(people.values()).map(p=>({...p,debt:p.pledges-p.donations})).filter(p=>p.debt>0.009).sort((a,b)=>b.debt-a.debt||a.name.localeCompare(b.name,"he"));
+}
+function debtorDetailsHtml(rows,title){
+ const ordered=[...rows].sort((a,b)=>rowPeriod(b).sort-rowPeriod(a).sort);
+ return '<div class="debtor-detail-section"><strong>'+title+' ('+ordered.length+')</strong>'+ (ordered.length?'<div class="debtor-records">'+ordered.map(recordHtml).join("")+'</div>':'<p class="debt-empty">אין רשומות.</p>')+'</div>';
 }
 function renderOutstandingDebtors(){
  const target=$("outstanding-debt-list"),people=outstandingDebtors();
  $("pledge-count").textContent=people.length+" חייבים";
- target.innerHTML=people.length?'<strong>רשימת החייבים ('+people.length+')</strong><ol>'+people.map(p=>'<li><div class="debt-row"><span>'+esc(p.name)+'</span><strong>'+money(p.debt)+'</strong></div></li>').join("")+'</ol>':'<p class="debt-empty">אין כרגע יתרות התחייבות לתשלום.</p>';
+ target.innerHTML=people.length?'<strong>רשימת החייבים ('+people.length+')</strong><ol>'+people.map((p,i)=>'<li><details class="debtor-detail"><summary class="debt-row"><span>'+esc(p.name)+'</span><strong>'+money(p.debt)+'</strong></summary><div class="debtor-detail-body"><div class="debtor-balance">יתרה לתשלום: <strong>'+money(p.debt)+'</strong></div>'+debtorDetailsHtml(p.pledgeRows,"פירוט התחייבויות")+debtorDetailsHtml(p.donationRows,"תרומות שנזקפו לזכותו")+'</div></details></li>').join("")+'</ol>':'<p class="debt-empty">אין כרגע יתרות התחייבות לתשלום.</p>';
 }
 async function render(){const s=data.summary;$("donation-total").textContent=totalMoney(s.donationTotal);$("pledge-total").textContent=totalMoney(s.pledgeTotal);$("donation-count").textContent=s.donationCount+" רשומות";$("pledge-count").textContent=s.pledgeCount+" רשומות";$("updated").textContent="עודכן: "+new Date(data.updatedAt).toLocaleString("he-IL");renderList(data.donations,"donations-list");renderList(data.pledges,"pledges-list");renderOutstandingDebtors()}
 async function load(){const b=$("refresh");if(b)b.disabled=true;$("gate").hidden=false;$("gate").textContent="טוען נתוני תרומות והתחייבויות...";try{const r=await fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}),s=await r.json();if(!r.ok||!s.authenticated||s.role!=="ADMIN")throw Error("העמוד זמין למנהלי האתר בלבד. התחבר תחילה דרך ניהול האתר.");const response=await fetch("/api/admin/donations",{credentials:"same-origin",cache:"no-store"}),result=await response.json();if(!response.ok)throw Error(result.error||"לא ניתן לטעון נתונים");data=result;$("gate").hidden=true;$("content").hidden=false;render()}catch(e){$("gate").innerHTML='<p class="muted error">'+esc(e.message)+'</p><a class="btn" href="./admin.html">מעבר להתחברות מנהלים</a>'}finally{if(b)b.disabled=false}}
