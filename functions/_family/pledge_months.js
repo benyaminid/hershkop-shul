@@ -24,7 +24,8 @@ function normalizeEvent(value){
   .replace(/^פרשת\s*/,"").replace(/\s+/g," ").trim();
  const aliases={
   "פנחס":"פינחס","פינחס":"פינחס",
-  "אתחנן":"ואתחנן","ואתחנן":"ואתחנן"
+  "אתחנן":"ואתחנן","ואתחנן":"ואתחנן",
+  "חוקת":"חקת","חקת":"חקת"
  };
  return aliases[event]||event;
 }
