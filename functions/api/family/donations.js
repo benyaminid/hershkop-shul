@@ -1,5 +1,6 @@
 import{json}from "../../_lib/admin-auth.js";
 import{principal,emailFor}from "../../_family/google_auth.js";
+import{addDerivedPledgeMonths}from "../../_family/pledge_months.js";
 const enc=new TextEncoder();
 function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
@@ -29,7 +30,7 @@ export async function onRequest({request,env}){
    addName(norm(last+" "+first),person);
   }
   function matchRows(rows){const out=[];for(const row of rows){const name=norm(row.name),matches=byName.get(name)||[];if(matches.length!==1||matches[0].family_id!==head.familyId)continue;out.push({...row,name,amount:amount(row.amount),date:dateText(row)})}return out}
-  const donations=matchRows(source.donations),pledges=matchRows(source.pledges);
+  const donations=matchRows(source.donations),pledges=await addDerivedPledgeMonths(matchRows(source.pledges));
   const donationTotal=donations.reduce((s,x)=>s+x.amount,0),pledgeTotal=pledges.reduce((s,x)=>s+x.amount,0),balance=pledgeTotal-donationTotal;
   return json({donations,pledges,summary:{donationTotal,pledgeTotal,balance,isDebt:balance>0},updatedAt:new Date().toISOString()});
  }catch(e){console.error("Family donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את התרומות וההתחייבויות"},503)}
