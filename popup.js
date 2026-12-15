@@ -1,9 +1,11 @@
 /*
  * Banners: popup carousel on entry + the "מודעות ועדכונים" page (#updates) + a home-page button to it.
- * The banner list lives in banners.json (loaded at runtime). To add a banner: put the image in img/
- * and add an entry to banners.json: {id, type:'image'|'card', src, date:'YYYY-MM-DD', popup:true, w, h, alt}.
+ * The banner list comes from /api/banners (R2), with banners.json as a static fallback.
+ * Image banners: {id, type:'image', src, date:'YYYY-MM-DD', popup:true, popupHours, w, h, alt}.
+ * Card banners ('daughter' + the built-in cards in BUILTIN below) are drawn in code (see CARDS/cardHtml).
  *  - page "מודעות ועדכונים": all banners, newest (by date) on top.
- *  - popup: banners with popup:true, oldest first, slides right-to-left, dots at the bottom.
+ *  - popup: banners with popup:true that are still inside their popupHours window, newest first,
+ *    slides right-to-left, dots at the bottom.
  *  - "אל תציג שוב": saved per banner (localStorage key hs-hide-<id>), per browser/device.
  * The #updates section and the home-page button are injected here; the side navigation intentionally omits this page.
  * To take everything down: remove the <script src="./popup.js"> tag from index.html.
@@ -11,6 +13,10 @@
  */
 (function(){
   var BANNERS=[];
+  /* Built-in card banners: always merged into the list (no admin action needed). To retire one, delete its entry. */
+  var BUILTIN=[
+    {id:'prus-daughter',type:'card',date:'2026-12-15',popup:true,popupHours:72}
+  ];
   // הצגת המודעה רק בכניסה לעמוד הראשי, ולא בקישורי עמודים פנימיים.
   var initialHash=window.location.hash||'';
   var showPopup=(initialHash===''||initialHash==='#home');
@@ -46,6 +52,18 @@
   +'.hs-f{font-size:1.6rem;letter-spacing:6px;margin:0 0 6px}'
   +'.hs-ok{margin-top:10px;border:0;border-radius:999px;padding:12px 28px;font:inherit;font-weight:800;font-size:1.05rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#d81b78,#f06292);box-shadow:0 6px 16px rgba(216,27,120,.45)}'
   +'.hs-ok:active{transform:scale(.96)}'
+  /* second card design: royal purple + gold (Yoni & Miri Prus) */
+  +'.hs-card.hs-prus{background:radial-gradient(circle at 50% 0%,#7c41b4 0%,#4b207c 52%,#2b0f4b 100%);color:#fff}'
+  +'.hs-prus::before{border:1.5px solid rgba(243,213,138,.85)!important;box-shadow:inset 0 0 18px rgba(243,213,138,.25)}'
+  +'.hs-prus .hs-stars{font-size:1.3rem;letter-spacing:14px;margin:0;animation:hstw 2.2s ease-in-out infinite}'
+  +'.hs-prus .hs-balloons{font-size:2.9rem;line-height:1.1;letter-spacing:8px;margin:4px 0 0;display:inline-block;animation:hsfloat 3.4s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}'
+  +'.hs-prus h2{background:linear-gradient(90deg,#fff3c4,#f3c64b 50%,#ffe9a6);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:2.7rem}'
+  +'.hs-prus .hs-s{color:#ffe9a6;margin:0 0 4px}'
+  +'.hs-prus .hs-sub{margin:0 0 12px;font-size:1.15rem;font-weight:700;color:#ffd7ec}'
+  +'.hs-prus .hs-b{color:#f3e8ff}'
+  +'.hs-prus .hs-fam{margin:0 0 6px;padding:8px 12px;border-radius:14px;background:rgba(243,213,138,.16);border:1px solid rgba(243,213,138,.45);font-size:1.02rem;font-weight:700;line-height:1.5;color:#fff3c4}'
+  +'.hs-prus .hs-ok{margin-top:12px;color:#3a2600;background:linear-gradient(135deg,#fff3c4,#f3c64b 55%,#c9971c);box-shadow:0 6px 16px rgba(0,0,0,.4)}'
+  +'@keyframes hstw{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}'
   +'.hs-img{flex:1;display:flex;align-items:center;justify-content:center;background:#0b1740}'
   +'.hs-img img{display:block;max-width:100%;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);width:auto;height:auto}'
   +'#mz-pop{position:fixed;inset:0;z-index:2000;display:flex;padding:20px;overflow:auto;background:rgba(60,10,40,.58);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);direction:rtl;opacity:0;transition:opacity .35s ease}'
@@ -64,12 +82,27 @@
   +'#updates .hs-updates-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),420px));justify-content:start;direction:rtl;gap:20px;align-items:start}'+'#updates .hs-pg{width:100%;max-width:420px;margin:0}'
   +'#updates .hs-img img{max-height:none;width:100%;height:auto}'+'@media(max-width:650px){#updates .hs-updates-grid{grid-template-columns:1fr;justify-content:center}#updates .hs-pg{margin:0 auto}}'
   +'@keyframes hsfloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}'
-  +'@media (prefers-reduced-motion:reduce){.hs-pulse,.hs-bow{animation:none!important}#mz-pop .hs-wrap{transition:none}}';
+  +'@media (prefers-reduced-motion:reduce){.hs-pulse,.hs-bow,.hs-balloons,.hs-stars{animation:none!important}#mz-pop .hs-wrap{transition:none}}';
   var st=document.createElement('style');
   st.textContent=css;
   document.head.appendChild(st);
 
-  function cardHtml(withBtn){
+  /* confetti colours per card (default = pink/gold) */
+  var CONFETTI={'prus-daughter':['#f3c64b','#ffe9a6','#ffffff','#c9a3ff','#ff8fc7','#7be3ff','#b57cf0']};
+
+  function cardHtml(id,withBtn){
+    if(id==='prus-daughter'){
+      return '<div class="hs-card hs-prus">'
+        +'<div class="hs-stars" aria-hidden="true">✨ ✨ ✨</div>'
+        +'<div class="hs-balloons" aria-hidden="true">🎈🎀🎈</div>'
+        +'<h2>מזל טוב!</h2>'
+        +'<p class="hs-s">ליוני ומירי פרוס</p>'
+        +'<p class="hs-sub">להולדת הבת 🌸</p>'
+        +'<p class="hs-b">בשעה טובה ומוצלחת! שתזכו לגדלה לתורה, לחופה ולמעשים טובים, ולראות ממנה רוב נחת ושמחה.</p>'
+        +'<p class="hs-fam">מזל טוב גם לכל המשפחה המורחבת! 🎉</p>'
+        +(withBtn?'<button type="button" class="hs-ok">אמן, מזל טוב! 🎉</button>':'')
+        +'</div>';
+    }
     return '<div class="hs-card">'
       +'<div class="hs-bow" aria-hidden="true">🎀</div>'
       +'<h2>מזל טוב!</h2>'
@@ -82,7 +115,7 @@
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function bodyHtml(b,withBtn){
     if(b.type==='image')return '<div class="hs-img"><img src="'+esc(b.src)+'" alt="'+esc(b.alt||'')+'" width="'+(+b.w||720)+'" height="'+(+b.h||883)+'" draggable="false"></div>';
-    return cardHtml(withBtn);
+    return cardHtml(b.id,withBtn);
   }
 
   /* ---------- Home page: button to "מודעות ועדכונים" (same look as the rules button) ---------- */
@@ -117,14 +150,14 @@
   }
 
   /* ---------- Popup carousel ---------- */
-  var cf=null,fired=false;
-  function startConfetti(){
+  var cf=null,fired={};
+  function startConfetti(cols){
     if(reduce||cf)return;
     var cv=document.createElement('canvas');
     cv.id='mz-cf';
     document.body.appendChild(cv);
     var ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1,W=0,H=0,P=[],t0=Date.now(),raf=0,dead=false,tm=0;
-    var cols=['#f06292','#ec407a','#ffffff','#f8bbd0','#e2b04a','#ffd54f','#ce93d8','#80deea'];
+    cols=cols||['#f06292','#ec407a','#ffffff','#f8bbd0','#e2b04a','#ffd54f','#ce93d8','#80deea'];
     function size(){W=window.innerWidth;H=window.innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
     function mk(x,y,vx,vy){P.push({x:x,y:y,vx:vx,vy:vy,w:6+Math.random()*7,h:8+Math.random()*10,r:Math.random()*6.28,vr:(Math.random()-.5)*.35,c:cols[(Math.random()*cols.length)|0],round:Math.random()<.25,ph:Math.random()*6.28})}
     function burst(){for(var i=0;i<60;i++){mk(0,H,3+Math.random()*7,-(11+Math.random()*10));mk(W,H,-(3+Math.random()*7),-(11+Math.random()*10))}}
@@ -196,7 +229,8 @@
     function onShow(idx){
       dotEls.forEach(function(d,k){d.classList.toggle('on',k===idx)});
       if(cb)cb.checked=isHidden(list[idx].id);
-      if(list[idx].type==='card'){if(!fired){fired=true;startConfetti()}}else stopConfetti();
+      stopConfetti();
+      if(list[idx].type==='card'&&!fired[list[idx].id]){fired[list[idx].id]=true;startConfetti(CONFETTI[list[idx].id])}
     }
     function go(i,animate){
       cur=i;
@@ -279,6 +313,7 @@
   function start(){
     loadBanners().then(function(data){
       BANNERS=data.filter(function(b){return b&&b.id&&b.date});
+      BUILTIN.forEach(function(b){if(!BANNERS.some(function(x){return x.id===b.id}))BANNERS.push(b)});
       if(!BANNERS.length)return;
       injectPage();
       injectHomeBtn();
