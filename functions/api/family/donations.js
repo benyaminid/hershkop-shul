@@ -6,6 +6,17 @@ function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.f
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
 function norm(v){return String(v??"").normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("he")}
 function field(row,keys){for(const key of keys){const v=row?.[key];if(v!==undefined&&v!==null&&String(v).trim()!=="")return v}return ""}
+function normalizeRows(rows){
+ if(!Array.isArray(rows))return [];
+ if(!rows.length)return [];
+ if(Array.isArray(rows[0])){
+  const headers=rows[0].map(value=>String(value??"").trim());
+  return rows.slice(1).filter(values=>Array.isArray(values)&&values.some(value=>value!==""&&value!==null&&value!==undefined)).map(values=>{
+   const row={};headers.forEach((header,index)=>{if(header)row[header]=values[index]??""});return row;
+  });
+ }
+ return rows.filter(row=>row&&typeof row==="object"&&!Array.isArray(row));
+}
 function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
 function dateText(row,allowCreationFallback=true){const preferred=["date","pledgeDate","dueDate","תאריך","תאריך התחייבות"];const value=field(row,preferred);if(value)return String(value).trim();if(allowCreationFallback){const created=field(row,["createdAt","created_at","timestamp"]);if(created)return String(created).trim()}return ""}
 function isChecked(value){const s=norm(value);return value===true||["true","1","כן","כן!","✓","✔","x","yes","true"].includes(s)}
@@ -27,6 +38,8 @@ export async function onRequest({request,env}){
   const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},cf:{cacheTtl:0}});
   if(!response.ok)throw new Error("SHEETS_FETCH_FAILED");
   const source=await response.json();
+  if(!source||source.ok===false)throw new Error("SHEETS_EXPORT_REJECTED");
+  const donationRows=normalizeRows(source.donations),pledgeRows=normalizeRows(source.pledges);
   if(!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
   const people=await env.FAMILY_DB.prepare("SELECT person_id,family_id,first_name,last_name FROM persons WHERE is_active=1").all();
   const byName=new Map();
@@ -46,7 +59,7 @@ export async function onRequest({request,env}){
    else{row.paymentMethod=field(row,["paymentMethod","payment_method","צורת תשלום"]);row.notes=field(row,["notes","הערות"]);row.isGeneralDonation=isGeneralDonation(row)}
    out.push(row);
   }return out}
-  const donations=matchRows(source.donations),pledges=await addDerivedPledgeMonths(matchRows(source.pledges,true));
+  const donations=matchRows(donationRows),pledges=await addDerivedPledgeMonths(matchRows(pledgeRows,true));
   const donationTotal=donations.reduce((s,x)=>s+x.amount,0);
   // Only donations not marked as general are credited against pledges.
   const creditedDonations=donations.filter(x=>!x.isGeneralDonation).reduce((s,x)=>s+x.amount,0);
