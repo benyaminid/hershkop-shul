@@ -3,9 +3,29 @@ const $=id=>document.getElementById(id);let data=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>new Intl.NumberFormat("he-IL",{style:"currency",currency:"ILS",maximumFractionDigits:2}).format(Number(v)||0);
 const labels={name:"שם",fullName:"שם מלא",person:"שם",amount:"סכום",sum:"סכום",value:"סכום",date:"תאריך",createdAt:"תאריך יצירה"};
+const monthNames=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+function parseDate(value){
+ if(value===null||value===undefined||value==="")return null;
+ if(typeof value==="number"&&value>20000&&value<100000){const d=new Date(Date.UTC(1899,11,30)+value*86400000);return isNaN(d)?null:d}
+ const s=String(value).trim();let m;
+ if((m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/))){const d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d)?null:d}
+ if((m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$/))){let y=+m[3];if(y<100)y+=y<50?2000:1900;const d=new Date(y,+m[2]-1,+m[1]);return isNaN(d)||d.getFullYear()!==y||d.getMonth()!==+m[2]-1?null:d}
+ const t=Date.parse(s);if(!Number.isFinite(t))return null;const d=new Date(t);return isNaN(d)?null:d;
+}
+function rowDate(row){for(const k of ["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות"]){if(row[k]!==undefined){const d=parseDate(row[k]);if(d)return d}}return null}
 function detailRows(row){return Object.entries(row).filter(([k])=>!k.startsWith("_")).map(([k,v])=>{const value=typeof v==="object"&&v!==null?JSON.stringify(v):String(v??"");return "<dt>"+esc(labels[k]||k)+"</dt><dd>"+esc(value||"לא צוין")+"</dd>"}).join("")}
-function renderList(rows,target){const q=$("search").value.trim().toLocaleLowerCase("he");const filtered=rows.filter(row=>!q||Object.entries(row).some(([k,v])=>!k.startsWith("_")&&String(v??"").toLocaleLowerCase("he").includes(q)));$(target).innerHTML=filtered.length?filtered.map(row=>'<details class="record"><summary><span class="record-name">'+esc(row._displayName)+'</span><span class="record-amount">'+money(row._displayAmount)+'</span><span class="record-meta">'+esc(row._displayDate||"ללא תאריך")+'</span></summary><div class="record-body"><dl>'+detailRows(row)+'</dl></div></details>').join(""):'<p class="status">לא נמצאו רשומות מתאימות.</p>'}
+function recordHtml(row){return '<details class="record"><summary><span class="record-name">'+esc(row._displayName||"ללא שם")+'</span><span class="record-amount">'+money(row._displayAmount)+'</span><span class="record-meta">'+esc(row._displayDate||"ללא תאריך")+'</span></summary><div class="record-body"><dl>'+detailRows(row)+'</dl></div></details>'}
+function renderList(rows,target){
+ const q=$("search").value.trim().toLocaleLowerCase("he");
+ const filtered=rows.filter(row=>!q||Object.entries(row).some(([k,v])=>!k.startsWith("_")&&String(v??"").toLocaleLowerCase("he").includes(q)));
+ const groups=new Map();
+ filtered.forEach(row=>{const d=rowDate(row),year=d?String(d.getFullYear()):"ללא תאריך",month=d?String(d.getMonth()+1).padStart(2,"0"):"00",key=year+"-"+month;if(!groups.has(key))groups.set(key,{year,month,rows:[]});groups.get(key).rows.push(row)});
+ const ordered=Array.from(groups.values()).sort((a,b)=>{if(a.year==="ללא תאריך")return 1;if(b.year==="ללא תאריך")return -1;return Number(b.year)-Number(a.year)||Number(b.month)-Number(a.month)});
+ const years=new Map();ordered.forEach(g=>{if(!years.has(g.year))years.set(g.year,[]);years.get(g.year).push(g)});
+ const html=Array.from(years.entries()).map(([year,months])=>'<details class="year-group"><summary><span>'+esc(year==="ללא תאריך"?year:"שנת "+year)+'</span><span>'+months.reduce((n,m)=>n+m.rows.length,0)+' רשומות</span></summary><div class="month-list">'+months.map(g=>'<details class="month-group"><summary><span>'+esc(g.month==="00"?"ללא חודש":monthNames[Number(g.month)-1])+'</span><span>'+g.rows.length+' רשומות</span></summary><div class="record-list">'+g.rows.map(recordHtml).join("")+'</div></details>').join("")+'</div></details>').join("");
+ $(target).innerHTML=html||'<p class="status">לא נמצאו רשומות מתאימות.</p>';
+}
 function render(){const s=data.summary;$("donation-total").textContent=money(s.donationTotal);$("pledge-total").textContent=money(s.pledgeTotal);$("donation-count").textContent=s.donationCount+" רשומות";$("pledge-count").textContent=s.pledgeCount+" רשומות";$("updated").textContent="עודכן: "+new Date(data.updatedAt).toLocaleString("he-IL");renderList(data.donations,"donations-list");renderList(data.pledges,"pledges-list")}
-async function load(){const b=$("refresh");b.disabled=true;$("gate").hidden=false;$("gate").textContent="טוען נתוני תרומות והתחייבויות...";try{const r=await fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}),s=await r.json();if(!r.ok||!s.authenticated||s.role!=="ADMIN")throw Error("העמוד זמין למנהלי האתר בלבד. התחבר תחילה דרך ניהול האתר.");const response=await fetch("/api/admin/donations",{credentials:"same-origin",cache:"no-store"}),result=await response.json();if(!response.ok)throw Error(result.error||"לא ניתן לטעון נתונים");data=result;$("gate").hidden=true;$("content").hidden=false;render()}catch(e){$("gate").innerHTML='<p class="status error">'+esc(e.message)+'</p><a class="login-link" href="./admin.html">מעבר להתחברות מנהלים</a>'}finally{b.disabled=false}}
+async function load(){const b=$("refresh");if(b)b.disabled=true;$("gate").hidden=false;$("gate").textContent="טוען נתוני תרומות והתחייבויות...";try{const r=await fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}),s=await r.json();if(!r.ok||!s.authenticated||s.role!=="ADMIN")throw Error("העמוד זמין למנהלי האתר בלבד. התחבר תחילה דרך ניהול האתר.");const response=await fetch("/api/admin/donations",{credentials:"same-origin",cache:"no-store"}),result=await response.json();if(!response.ok)throw Error(result.error||"לא ניתן לטעון נתונים");data=result;$("gate").hidden=true;$("content").hidden=false;render()}catch(e){$("gate").innerHTML='<p class="muted error">'+esc(e.message)+'</p><a class="btn" href="./admin.html">מעבר להתחברות מנהלים</a>'}finally{if(b)b.disabled=false}}
 $("refresh").addEventListener("click",load);$("search").addEventListener("input",()=>{if(data)render()});load();
 })();
