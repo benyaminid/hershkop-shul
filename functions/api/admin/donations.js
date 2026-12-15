@@ -1,0 +1,21 @@
+import{json,isAdmin}from "../../_lib/admin-auth.js";
+const enc=new TextEncoder();
+function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
+async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
+function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
+function cleanRows(rows){return rows.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map((row,index)=>({...row,_adminRowId:String(row.id??row.rowId??index),_displayName:String(row.name??row.fullName??row.person??"לא צוין"),_displayAmount:amount(row.amount??row.sum??row.value),_displayDate:String(row.date??row.createdAt??"").trim()}))}
+export async function onRequest({request,env}){
+ if(request.method!=="GET")return json({error:"Method not allowed"},405);
+ if(!await isAdmin(request,env))return json({error:"נדרשת הרשאת מנהל"},403);
+ try{
+  if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
+  const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
+  const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
+  const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},cf:{cacheTtl:0}});
+  if(!response.ok)throw new Error("SHEETS_FETCH_FAILED");
+  const source=await response.json();
+  if(!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
+  const donations=cleanRows(source.donations),pledges=cleanRows(source.pledges);
+  return json({donations,pledges,summary:{donationCount:donations.length,pledgeCount:pledges.length,donationTotal:donations.reduce((s,x)=>s+x._displayAmount,0),pledgeTotal:pledges.reduce((s,x)=>s+x._displayAmount,0)},updatedAt:new Date().toISOString()});
+ }catch(e){console.error("Admin donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את כלל התרומות וההתחייבויות"},503)}
+}
