@@ -2,11 +2,11 @@ import{json}from "../../_lib/admin-auth.js";
 import{principal,emailFor}from "../../_family/google_auth.js";
 import{addDerivedPledgeMonths}from "../../_family/pledge_months.js";
 const enc=new TextEncoder();
-function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"")}
+function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
-function norm(v){return String(v??"").normalize("NFC").trim().replace(/\\s+/g," ").toLocaleLowerCase("he")}
+function norm(v){return String(v??"").normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("he")}
 function field(row,keys){for(const key of keys){const v=row?.[key];if(v!==undefined&&v!==null&&String(v).trim()!=="")return v}return ""}
-function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
+function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
 function dateText(row,allowCreationFallback=true){const preferred=["date","pledgeDate","dueDate","תאריך","תאריך התחייבות"];const value=field(row,preferred);if(value)return String(value).trim();if(allowCreationFallback){const created=field(row,["createdAt","created_at","timestamp"]);if(created)return String(created).trim()}return ""}
 function isChecked(value){const s=norm(value);return value===true||["true","1","כן","כן!","✓","✔","x","yes","true"].includes(s)}
 function isGeneralDonation(row){
