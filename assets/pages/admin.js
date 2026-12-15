@@ -24,7 +24,7 @@ function setAdminTab(tab){
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="bulletin")loadBulletin();if(tab==="lottery")loadLottery();if(tab==="rules")loadRules();if(tab==="managers")loadManagers()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="bulletin")loadBulletin();if(tab==="lottery")loadLottery();if(tab==="rules")rulesManager.loadRules();if(tab==="managers")loadManagers()}));
 function bulletinMessage(text,error=false){message($("bulletinMsg"),text,error)}
 function renderBulletin(){
   const box=$("bulletinCurrent");
@@ -39,29 +39,12 @@ async function loadBulletin(){
   try{const data=await api("/api/bulletin");bulletinState=data.bulletin||null;renderBulletin()}
   catch(e){$("bulletinCurrent").textContent="לא ניתן לטעון את פרטי העלון: "+e.message}
 }
-function rulesMessage(text,error=false){message($("rulesMsg"),text,error)}
 function splitRuleSections(site){
  const news=site&&site.pages&&site.pages.news||{},parts=String(news.b||"").split(/\n\s*\n/).filter(Boolean);
  const read=(part)=>{const lines=String(part||"").split("\n"),heading=(lines.shift()||"").trim().replace(/^\*|\*$/g,"").replace(/:$/,"").trim();return{heading,body:lines.join("\n").trim()}};
  const one=read(parts[0]||""),two=read(parts[1]||""),titles=Array.isArray(news.ruleTitles)?news.ruleTitles:[];
  const bodies=Array.isArray(news.ruleBodies)?news.ruleBodies:[];return {pageTitle:news.t||"",title1:titles[0]||one.heading||"נהלי חלוקת הרשקלים",body1:bodies[0]??one.body,title2:titles[1]||two.heading||"נהלי מכירת המתנות",body2:bodies[1]??two.body,title3:titles[2]||"נהלי אבות ובנים",body3:site.pages&&site.pages.fathers&&site.pages.fathers.b||""};
 }
-function fillRules(site){rulesSite=JSON.parse(JSON.stringify(site||{}));const v=splitRuleSections(rulesSite);
- $("rulesPageTitle").value=v.pageTitle;$("rulesTitle1").value=v.title1;$("rulesBody1").value=v.body1;$("rulesTitle2").value=v.title2;$("rulesBody2").value=v.body2;$("rulesTitle3").value=v.title3;$("rulesBody3").value=v.body3;
-}
-async function loadRules(){rulesMessage("טוען את הנהלים...");try{const data=await api("/api/site-content");let site=data.site;if(!site){const response=await fetch("/site.json",{cache:"no-store"});if(!response.ok)throw new Error("לא ניתן לטעון את נתוני האתר");site=await response.json()}fillRules(site);rulesMessage("הנהלים נטענו. אפשר לערוך ולשמור.")}catch(e){rulesMessage("טעינת הנהלים נכשלה: "+e.message,true)}}
-async function saveRules(){
- if(["rulesPageTitle","rulesTitle1","rulesTitle2","rulesTitle3"].some(id=>!$(id).value.trim())){rulesMessage("יש למלא את כל הכותרות.",true);return}
- const next=JSON.parse(JSON.stringify(rulesSite||{}));next.pages=next.pages||{};next.pages.news=next.pages.news||{};next.pages.fathers=next.pages.fathers||{};
- const t1=$("rulesTitle1").value.trim(),t2=$("rulesTitle2").value.trim(),t3=$("rulesTitle3").value.trim();
- next.pages.news.t=$("rulesPageTitle").value.trim();next.pages.news.b="*"+t1+":*\n"+$("rulesBody1").value.trim()+"\n\n*"+t2+":*\n"+$("rulesBody2").value.trim();
- next.pages.news.ruleTitles=[t1,t2,t3];next.pages.news.ruleBodies=[$("rulesBody1").value,$("rulesBody2").value];next.pages.fathers.b=$("rulesBody3").value;
- const button=$("rulesSave");button.disabled=true;rulesMessage("שומר את הנהלים...");
- try{const result=await api("/api/site-content",{method:"PUT",body:JSON.stringify({site:next})});fillRules(result.site||next);rulesMessage("הנהלים נשמרו בהצלחה ומוצגים באתר.")}catch(e){rulesMessage("שמירת הנהלים נכשלה: "+e.message,true)}finally{button.disabled=false}
-}
-$("rulesSave").addEventListener("click",saveRules);$("rulesReload").addEventListener("click",loadRules);
-
-
 async function uploadBulletin(file){
   const MAX=50*1024*1024,IMAGE_MAX=5*1024*1024;
   if(file.size<=0||file.size>MAX)throw new Error("קובץ ה-PDF חייב להיות עד 50MB.");
@@ -191,6 +174,7 @@ $("bulletinStart").addEventListener("click",async()=>{
 });
 
 const catalogue=window.HershkopAdminCatalogue.create({$,escapeHtml,splitRuleSections,message});
+const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
 const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 
 async function api(url,options={}){
