@@ -33,9 +33,10 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 <div class="site-menu-backdrop" aria-hidden="true"></div><main>
 <h1>ייבוא נתוני המתפללים</h1><section class="panel" id="denied" hidden><p>העמוד מיועד למנהל Google בלבד.</p></section>
 <section class="panel" id="app" hidden><p>בחר את קובץ Excel המקורי: <b>פרטי המתפללים - הרשקופ שול - (תגובות).xlsx</b></p><input id="file" type="file" accept=".xlsx,.xls"><div id="preview" hidden><h2>תצוגה מקדימה</h2><div class="stats"><div class="stat"><b id="rows">0</b>רשומות מקור</div><div class="stat"><b id="families">0</b>משפחות לאחר איחוד כפילויות</div><div class="stat"><b id="emails">0</b>כתובות מייל תקינות</div><div class="stat"><b id="children">0</b>ילדים</div></div><p class="muted">מספרי זהות, טלפונים, כתובות מגורים והערות חופשיות אינם מיובאים. תאריכים ללא מידע על שקיעה יסומנו לבדיקה. ימי הולדת לא יפורסמו אוטומטית.</p><button id="import" disabled>ייבא נתונים ל-Preview</button></div><div id="status" class="status" role="status"></div></section></main>
+<script src="./assets/site-api.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
-async function api(url,opt={}){const r=await fetch(url,{...opt,credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(opt.headers||{})}}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"שגיאה");return d}
+const api=(url,opt={})=>window.HershkopAPI.request(url,opt);
 let rows=null,rawRows=null;
 function dateCell(v){if(v==null||v==="")return null;if(typeof v==="number"){const p=XLSX.SSF.parse_date_code(v);if(!p)return null;return String(p.y).padStart(4,"0")+"-"+String(p.m).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")}if(v instanceof Date)return v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0");const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);return null}
 function timestampCell(v){if(v==null||v==="")return null;if(typeof v==="number"){const p=XLSX.SSF.parse_date_code(v);if(!p)return null;return new Date(Date.UTC(p.y,p.m-1,p.d,p.H||0,p.M||0,Math.floor(p.S||0))).toISOString()}if(v instanceof Date)return v.toISOString();const d=new Date(v);return Number.isNaN(d.getTime())?null:d.toISOString()}
