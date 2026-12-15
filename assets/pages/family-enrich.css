@@ -11,3 +11,6 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 
 #app{display:block}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0}.top a{color:var(--gold);text-decoration:none;font-weight:700}h1{margin:16px 0;color:var(--gold)}.panel>p{line-height:1.7}input[type=file]{display:block;width:100%;max-width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0c1526;color:var(--ink);font:inherit;margin:12px 0}button:disabled{opacity:.5;cursor:not-allowed}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}.stat{background:#0c1526;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--muted)}.stat b{display:block;color:var(--gold);font-size:1.5rem}.panel h2{color:var(--gold);margin:20px 0 8px}.panel ul{padding-inline-start:24px;line-height:1.8}.status{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em;margin-top:14px}
+
+/* Ensure hidden import panels stay hidden despite the page's #app display rule. */
+#app[hidden],#denied[hidden],#preview[hidden],#results[hidden]{display:none!important}
