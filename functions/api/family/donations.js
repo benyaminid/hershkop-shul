@@ -2,11 +2,18 @@ import{json}from "../../_lib/admin-auth.js";
 import{principal,emailFor}from "../../_family/google_auth.js";
 import{addDerivedPledgeMonths}from "../../_family/pledge_months.js";
 const enc=new TextEncoder();
-function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
+function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
-function norm(v){return String(v??"").normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("he")}
-function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
-function dateText(row,allowCreationFallback=true){const preferred=["date","pledgeDate","dueDate","תאריך","תאריך התחייבות"];for(const k of preferred){if(row[k]!==undefined&&String(row[k]??"").trim())return String(row[k]).trim()}if(allowCreationFallback){for(const k of ["createdAt","created_at","timestamp"]){if(row[k]!==undefined&&String(row[k]??"").trim())return String(row[k]).trim()}}return ""}
+function norm(v){return String(v??"").normalize("NFC").trim().replace(/\\s+/g," ").toLocaleLowerCase("he")}
+function field(row,keys){for(const key of keys){const v=row?.[key];if(v!==undefined&&v!==null&&String(v).trim()!=="")return v}return ""}
+function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
+function dateText(row,allowCreationFallback=true){const preferred=["date","pledgeDate","dueDate","תאריך","תאריך התחייבות"];const value=field(row,preferred);if(value)return String(value).trim();if(allowCreationFallback){const created=field(row,["createdAt","created_at","timestamp"]);if(created)return String(created).trim()}return ""}
+function isChecked(value){const s=norm(value);return value===true||["true","1","כן","כן!","✓","✔","x","yes","true"].includes(s)}
+function isGeneralDonation(row){
+ const flag=field(row,["generalDonation","isGeneralDonation","general","תרומה כללית"]);
+ const category=norm(field(row,["category","קטגוריה"]));
+ return isChecked(flag)||["תרומה כללית","כללית","תרומה כללית"].includes(category);
+}
 export async function onRequest({request,env}){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  try{
@@ -26,13 +33,25 @@ export async function onRequest({request,env}){
   function addName(key,person){if(!key)return;const list=byName.get(key)||[];if(!list.some(x=>x.person_id===person.person_id))list.push(person);byName.set(key,list)}
   for(const person of people.results||[]){
    const first=norm(person.first_name),last=norm(person.last_name);
-   addName(norm(first+" "+last),person);
-   addName(norm(last+" "+first),person);
+   addName(norm(first+" "+last),person);addName(norm(last+" "+first),person);
   }
-  function matchRows(rows,isPledge=false){const out=[];for(const row of rows){const name=norm(row.name),matches=byName.get(name)||[];if(matches.length!==1||matches[0].family_id!==head.familyId)continue;out.push({...row,name,amount:amount(row.amount),date:dateText(row,!isPledge)})}return out}
+  function matchRows(rows,isPledge=false){const out=[];for(const original of rows){
+   const row={...original};
+   const name=norm(field(row,["name","fullName","שם מלא","שם"]));
+   const rawAmount=field(row,["amount","סכום"]);
+   const matches=byName.get(name)||[];
+   if(matches.length!==1||matches[0].family_id!==head.familyId)continue;
+   row.name=name;row.amount=amount(rawAmount);row.date=dateText(row,!isPledge);
+   if(isPledge){row.year=field(row,["year","hebrewYear","שנה","שנה עברית"]);row.parsha=field(row,["parsha","holiday","parasha","פרשה/חג","פרשה","חג"]);row.refreshment=field(row,["refreshment","כיבוד"]);row.notes=field(row,["notes","הערות"])}
+   else{row.paymentMethod=field(row,["paymentMethod","payment_method","צורת תשלום"]);row.notes=field(row,["notes","הערות"]);row.isGeneralDonation=isGeneralDonation(row)}
+   out.push(row);
+  }return out}
   const donations=matchRows(source.donations),pledges=await addDerivedPledgeMonths(matchRows(source.pledges,true));
-  const donationTotal=donations.reduce((s,x)=>s+x.amount,0),pledgeTotal=pledges.reduce((s,x)=>s+x.amount,0),balance=pledgeTotal-donationTotal;
+  const donationTotal=donations.reduce((s,x)=>s+x.amount,0);
+  // Only donations not marked as general are credited against pledges.
+  const creditedDonations=donations.filter(x=>!x.isGeneralDonation).reduce((s,x)=>s+x.amount,0);
+  const pledgeTotalRaw=pledges.reduce((s,x)=>s+x.amount,0),balance=pledgeTotalRaw-creditedDonations;
   const outstandingPledgeTotal=Math.max(0,balance);
-  return json({donations,pledges,summary:{donationTotal,pledgeTotal:outstandingPledgeTotal,balance,isDebt:balance>0},updatedAt:new Date().toISOString()});
+  return json({donations,pledges,summary:{donationTotal,pledgeTotal:outstandingPledgeTotal,balance,creditedDonations,isDebt:balance>0},updatedAt:new Date().toISOString()});
  }catch(e){console.error("Family donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את התרומות וההתחייבויות"},503)}
 }
