@@ -20,7 +20,8 @@ function renderList(rows,target){
  const filtered=rows.filter(row=>!q||Object.entries(row).some(([k,v])=>!k.startsWith("_")&&String(v??"").toLocaleLowerCase("he").includes(q)));
  const groups=new Map();
  filtered.forEach(row=>{const d=rowDate(row),year=d?String(d.getFullYear()):"ללא תאריך",month=d?String(d.getMonth()+1).padStart(2,"0"):"00",key=year+"-"+month;if(!groups.has(key))groups.set(key,{year,month,rows:[]});groups.get(key).rows.push(row)});
- groups.forEach(g=>g.rows.sort((a,b)=>(rowDate(b)?.getTime()||0)-(rowDate(a)?.getTime()||0)));\n const ordered=Array.from(groups.values()).sort((a,b)=>{if(a.year==="ללא תאריך")return 1;if(b.year==="ללא תאריך")return -1;return Number(b.year)-Number(a.year)||Number(b.month)-Number(a.month)});
+ groups.forEach(g=>g.rows.sort((a,b)=>(rowDate(b)?.getTime()||0)-(rowDate(a)?.getTime()||0)));
+ const ordered=Array.from(groups.values()).sort((a,b)=>{if(a.year==="ללא תאריך")return 1;if(b.year==="ללא תאריך")return -1;return Number(b.year)-Number(a.year)||Number(b.month)-Number(a.month)});
  const years=new Map();ordered.forEach(g=>{if(!years.has(g.year))years.set(g.year,[]);years.get(g.year).push(g)});
  const html=Array.from(years.entries()).map(([year,months])=>'<details class="year-group"><summary><span>'+esc(year==="ללא תאריך"?year:"שנת "+year)+'</span><span>'+months.reduce((n,m)=>n+m.rows.length,0)+' רשומות</span></summary><div class="month-list">'+months.map(g=>'<details class="month-group"><summary><span>'+esc(g.month==="00"?"ללא חודש":monthNames[Number(g.month)-1])+'</span><span>'+g.rows.length+' רשומות</span></summary><div class="record-list">'+g.rows.map(recordHtml).join("")+'</div></details>').join("")+'</div></details>').join("");
  $(target).innerHTML=html||'<p class="status">לא נמצאו רשומות מתאימות.</p>';
