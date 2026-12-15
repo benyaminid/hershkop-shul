@@ -57,6 +57,7 @@ export async function addDerivedPledgeMonths(pledges){
   if(!dates.length)return row;
   const first=dates[0],parts=first.split("-"),gregorianYear=Number(parts[0]),month=Number(parts[1]);
   if(dates.some(date=>{const p=date.split("-");return Number(p[0])!==gregorianYear||Number(p[1])!==month}))return row;
-  return {...row,_derivedYear:gregorianYear,_derivedMonth:month,_derivedDateLabel:MONTHS[month-1]+" "+gregorianYear};
+  const day=Number(parts[2]);
+  return {...row,_derivedYear:gregorianYear,_derivedMonth:month,_derivedDay:day,_derivedDateLabel:day+" "+MONTHS[month-1]+" "+gregorianYear};
  });
 }
