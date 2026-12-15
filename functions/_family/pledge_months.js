@@ -22,8 +22,11 @@ function normalizeEvent(value){
   .replace(/[\u0591-\u05C7]/g,"")
   .replace(/[׳״'".,:;()\[\]{}]/g,"").replace(/[־–—-]/g," ")
   .replace(/^פרשת\s*/,"").replace(/\s+/g," ").trim();
- if(event==="פנחס"||event==="פינחס")event="פינחס";
- return event;
+ const aliases={
+  "פנחס":"פינחס","פינחס":"פינחס",
+  "אתחנן":"ואתחנן","ואתחנן":"ואתחנן"
+ };
+ return aliases[event]||event;
 }
 function isValidGregorianDate(value){
  if(value===null||value===undefined||value==="")return false;
