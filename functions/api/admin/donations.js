@@ -1,4 +1,5 @@
 import{json,isAdmin}from "../../_lib/admin-auth.js";
+import{addDerivedPledgeMonths}from "../../_family/pledge_months.js";
 const enc=new TextEncoder();
 function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
@@ -15,7 +16,7 @@ export async function onRequest({request,env}){
   if(!response.ok)throw new Error("SHEETS_FETCH_FAILED");
   const source=await response.json();
   if(!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
-  const donations=cleanRows(source.donations),pledges=cleanRows(source.pledges);
+  const donations=cleanRows(source.donations),pledges=await addDerivedPledgeMonths(cleanRows(source.pledges));
   return json({donations,pledges,summary:{donationCount:donations.length,pledgeCount:pledges.length,donationTotal:donations.reduce((s,x)=>s+x._displayAmount,0),pledgeTotal:pledges.reduce((s,x)=>s+x._displayAmount,0)},updatedAt:new Date().toISOString()});
  }catch(e){console.error("Admin donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את כלל התרומות וההתחייבויות"},503)}
 }
