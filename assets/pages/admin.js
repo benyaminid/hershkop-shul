@@ -4,7 +4,6 @@ const {detectParsha,canvasBlob,parseLotteryInput,parshaFromTitle}=window.Hershko
 const $=id=>document.getElementById(id);
 let products=[], editing=null, editorOpen=false, pending=new Map(), pendingNew=[];
 let globalDiscount=0;
-let banners=[];
 let bulletinState=null;
 let lotteryState=null;
 let selectedBulletinFile=null;
@@ -26,33 +25,6 @@ function setAdminTab(tab){
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
 document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="bulletin")loadBulletin();if(tab==="lottery")loadLottery();if(tab==="rules")loadRules();if(tab==="managers")loadManagers()}));
-function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
-function renderBanners(){
-  const root=$("bannerList");
-  banners.sort((a,b)=>Number(b.publishedAt||0)-Number(a.publishedAt||0)||String(b.date||"").localeCompare(String(a.date||"")));
-  if(!banners.length){root.innerHTML='<div class="empty">אין מודעות כרגע.</div>';return}
-  const expired=(b)=>{
-    const hours=Math.max(1,Math.min(8760,Number(b.popupHours)||24));
-    let published=Number(b.publishedAt);
-    if(!Number.isFinite(published)||published<=0)published=new Date(String(b.date||"")+'T00:00:00').getTime();
-    return Number.isFinite(published)&&Date.now()>published+hours*3600000;
-  };
-  const currentBanner=banners.find(b=>!expired(b));
-  const renderOne=(b,i)=>'<div class="item" style="cursor:default;align-items:flex-start">'+
-    (b.type==="image"?'<img class="thumb" src="'+escapeHtml(b.src||"")+'" alt="">':'<div class="thumb" style="display:grid;place-items:center">🎀</div>')+
-    '<div class="itemmain"><small>'+(b.popup?"מוצג כ-Popup":"מופיע רק בעמוד מודעות ועדכונים")+'</small>'+
-    '<div class="checks" style="margin:6px 0"><label><input type="checkbox" data-banner-popup="'+i+'" '+(b.popup?"checked":"")+'> הצג כ-Popup</label></div>'+
-    '<label style="margin:6px 0 3px">מספר שעות להצגת Popup</label><input type="number" min="1" max="8760" step="1" value="'+Math.max(1,Math.min(8760,Number(b.popupHours)||24))+'" data-banner-hours="'+i+'" aria-label="מספר שעות להצגת Popup" style="max-width:130px"></div>'+
-    '<button type="button" class="danger" data-banner-delete="'+i+'">מחיקה</button></div>';
-  const current=currentBanner?renderOne(currentBanner,banners.indexOf(currentBanner)):"";
-  const previous=banners.filter(b=>b!==currentBanner).map(b=>renderOne(b,banners.indexOf(b))).join("");
-  root.innerHTML=current+(previous?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:12px 0">מודעות קודמות ('+banners.filter(b=>b!==currentBanner).length+')</summary><div style="padding-top:8px">'+previous+'</div></details>':"");
-}
-async function loadBanners(){
-  try{const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("")}
-  catch(e){bannerMessage("טעינת המודעות נכשלה: "+e.message,true)}
-}
 function bulletinMessage(text,error=false){message($("bulletinMsg"),text,error)}
 function renderBulletin(){
   const box=$("bulletinCurrent");
@@ -196,55 +168,6 @@ $("lotteryDraw").addEventListener("click",async()=>{
  }catch(e){lotteryMessage("ההגרלה לא נשמרה: "+e.message,true)}
  finally{button.disabled=false}
 });
-async function saveBanners(){
-  bannerMessage("שומר מודעות...");
-  try{await api("/api/banners",{method:"PUT",body:JSON.stringify({banners})});bannerMessage("המודעות נשמרו בהצלחה.");renderBanners()}
-  catch(e){bannerMessage("שמירת המודעות נכשלה: "+e.message,true);throw e}
-}
-
-$("globalPushSend").addEventListener("click",async()=>{
-  const text=$("globalPushText").value.trim();
-  if(!text){message($("globalPushMsg"),"יש לכתוב את תוכן ההתראה.",true);return}
-  if(!confirm("לשלוח את ההודעה לכל חברי הקהילה שהפעילו התראות?"))return;
-  const button=$("globalPushSend");button.disabled=true;message($("globalPushMsg"),"שולח התראה לכל המנויים...");
-  try{
-    await api("/api/admin/push-broadcast",{method:"POST",body:JSON.stringify({body:text})});
-    $("globalPushText").value="";message($("globalPushMsg"),"ההתראה התקבלה לשליחה לכל המנויים שהפעילו התראות. אם השליחה נעשתה בשבת או בחג, היא תישלח בצאתם.");
-  }catch(e){message($("globalPushMsg"),"שליחת ההתראה נכשלה: "+e.message,true)}
-  finally{button.disabled=false}
-});
-$("bannerFiles").addEventListener("change",async()=>{
-  const files=Array.from($("bannerFiles").files||[]);if(!files.length)return;
-  if(files.some(f=>f.size>5*1024*1024)){bannerMessage("כל תמונה חייבת להיות עד 5MB.",true);$("bannerFiles").value="";return}
-  const date=localDate(),popup=$("bannerPopup").checked;
-  try{
-    for(let i=0;i<files.length;i++){
-      bannerMessage("מעלה תמונה "+(i+1)+" מתוך "+files.length+"...");
-      const form=new FormData();form.append("file",files[i]);
-      const response=await fetch("/api/admin/upload",{method:"POST",credentials:"same-origin",body:form});
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.error||"העלאת התמונה נכשלה");
-      banners.push({id:"banner-"+crypto.randomUUID(),type:"image",src:data.url,date,popup,popupHours:24,publishedAt:Date.now(),w:0,h:0,alt:alt||files[i].name.replace(/\.[^.]+$/,"")});
-    }
-    await saveBanners();
-    $("bannerFiles").value="";
-  }catch(e){bannerMessage(e.message,true)}
-});
-$("bannerList").addEventListener("change",async e=>{
-  const popupInput=e.target.closest("input[data-banner-popup]");
-  if(popupInput){const i=Number(popupInput.dataset.bannerPopup);if(!banners[i])return;banners[i].popup=popupInput.checked;try{await saveBanners()}catch{}return}
-  const hoursInput=e.target.closest("input[data-banner-hours]");if(!hoursInput)return;
-  const i=Number(hoursInput.dataset.bannerHours);if(!banners[i])return;
-  const hours=Math.max(1,Math.min(8760,Math.floor(Number(hoursInput.value)||24)));
-  banners[i].popupHours=hours;if(!Number.isFinite(Number(banners[i].publishedAt)))banners[i].publishedAt=Date.now();
-  try{await saveBanners()}catch{}
-});
-$("bannerList").addEventListener("click",async e=>{
-  const button=e.target.closest("button[data-banner-delete]");if(!button)return;
-  const i=Number(button.dataset.bannerDelete);if(!banners[i])return;
-  if(!confirm("למחוק את המודעה?"))return;
-  const old=banners.splice(i,1)[0];renderBanners();try{await saveBanners()}catch{banners.splice(i,0,old);renderBanners()}
-});
 $("bulletinFile").addEventListener("change",()=>{
   const file=$("bulletinFile").files&&$("bulletinFile").files[0];if(!file)return;
   selectedBulletinFile=file;
@@ -268,6 +191,7 @@ $("bulletinStart").addEventListener("click",async()=>{
 });
 
 const catalogue=window.HershkopAdminCatalogue.create({$,escapeHtml,splitRuleSections,message});
+const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 
 async function api(url,options={}){
   const response=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
@@ -419,7 +343,7 @@ $("stockRequestsList").addEventListener("click",async e=>{const b=e.target.close
 async function loadDiscount(){const data=await api("/api/admin/discount");globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0);$("discountDurationHours").value=String(Number(data.durationHours)||24)}
 async function saveDiscount(){const raw=$("globalDiscount").value.trim(),minRaw=$("discountMinPrice").value.trim(),hoursRaw=$("discountDurationHours").value.trim(),minProductPrice=minRaw===""?0:Number(minRaw),durationHours=Number(hoursRaw);if(!/^\d{1,2}$/.test(raw)||Number(raw)>99){message($("discountMsg"),"יש להזין אחוז הנחה שלם בין 0 ל-99.",true);return}if(!Number.isFinite(minProductPrice)||minProductPrice<0||minProductPrice>100000){message($("discountMsg"),"יש להזין מחיר מינימום תקין שאינו שלילי.",true);return}if(!Number.isInteger(durationHours)||durationHours<1||durationHours>8760){message($("discountMsg"),"יש להזין משך הנחה שלם בין 1 ל-8760 שעות.",true);return}const button=$("saveGlobalDiscount");button.disabled=true;message($("discountMsg"),"שומר את ההגדרות...");try{const data=await api("/api/admin/discount",{method:"PUT",body:JSON.stringify({discount:Number(raw),minProductPrice,durationHours})});globalDiscount=Number(data.discount)||0;$("globalDiscount").value=String(globalDiscount);$("discountMinPrice").value=String(Number(data.minProductPrice)||0);$("discountDurationHours").value=String(Number(data.durationHours)||durationHours);message($("discountMsg"),"נשמרו ההגדרות. ההנחה תסתיים אוטומטית בעוד "+durationHours+" שעות.")}catch(error){message($("discountMsg"),"שמירת ההגדרות נכשלה: "+error.message,true)}finally{button.disabled=false}}
 $("saveGlobalDiscount").addEventListener("click",saveDiscount);
-async function load(){message($("listMsg"),"טוען מוצרים...");try{await loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await loadBanners();await loadBulletin();await loadLottery();await loadRequests();await loadStockRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
+async function load(){message($("listMsg"),"טוען מוצרים...");try{await loadDiscount();const data=await api("/api/admin/products");products=(data.products||[]).sort((a,b)=>(Number(a.price)||0)-(Number(b.price)||0)||String(a.name||"").localeCompare(String(b.name||""),"he"));render();message($("listMsg"),"נטענו "+products.length+" מוצרים.");await announcementManager.loadBanners();await loadBulletin();await loadLottery();await loadRequests();await loadStockRequests()}catch(e){message($("listMsg"),e.message,true);if(e.status===401)throw e}}
 function resetForm(){
   editing=null;editorOpen=false;$("productForm").reset();
   $("editorTitle").textContent="מוצר חדש";$("save").textContent="הוסף לרשימת השמירה";
