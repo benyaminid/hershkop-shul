@@ -89,6 +89,7 @@ const VERIFIED_DATES={
     "שמחת תורה בוקר":"2022-10-17",
     "שבת בראשית":"2022-10-22",
     "לך לך":"2022-11-05",
+    "וארא":"2023-01-21",
     "ויקהל פקודי":"2023-03-18",
     "פסח חג ראשון":"2023-04-06",
     "שבת פסח":"2023-04-08",
@@ -141,10 +142,24 @@ async function calendarForYear(year){
 }
 export async function addDerivedPledgeMonths(pledges){
  if(!Array.isArray(pledges)||!pledges.length)return pledges||[];
- const normalized=pledges.map(normalizePledgeRow),requests=new Map();
+ const sourceRows=pledges.map(normalizePledgeRow);
+ // A missing year may be safely inferred only when the nearest dated-year
+ // records on both sides belong to the same Hebrew year.
+ const explicitYears=sourceRows.map(row=>hebrewYear(row.year));
+ const leftYears=[],rightYears=[];
+ let nearest=null;
+ for(let i=0;i<sourceRows.length;i++){if(explicitYears[i])nearest=explicitYears[i];leftYears[i]=nearest}
+ nearest=null;
+ for(let i=sourceRows.length-1;i>=0;i--){if(explicitYears[i])nearest=explicitYears[i];rightYears[i]=nearest}
+ const normalized=sourceRows.map((row,i)=>{
+  const inferred=!explicitYears[i]&&leftYears[i]&&leftYears[i]===rightYears[i]?leftYears[i]:null;
+  return inferred?{...row,_lookupHebrewYear:inferred}:row;
+ });
+ const lookupYear=row=>hebrewYear(row.year)||row._lookupHebrewYear||null;
+ const requests=new Map();
  for(const row of normalized){
   if(hasRealDate(row))continue;
-  const year=hebrewYear(row.year),event=normalizeEvent(row.parsha);
+  const year=lookupYear(row),event=normalizeEvent(row.parsha);
   if(year&&event){if(!requests.has(year))requests.set(year,new Set());requests.get(year).add(event)}
  }
  const calendars=new Map();
@@ -153,7 +168,7 @@ export async function addDerivedPledgeMonths(pledges){
  }));
  return normalized.map(row=>{
   if(hasRealDate(row))return row;
-  const year=hebrewYear(row.year),event=normalizeEvent(row.parsha);
+  const year=lookupYear(row),event=normalizeEvent(row.parsha);
   const verified=year&&event?verifiedDate(year,event):"";
   if(verified)return derivedDate(row,verified);
   const items=year&&event?calendars.get(year):null;
