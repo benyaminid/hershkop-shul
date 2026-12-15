@@ -5,7 +5,7 @@ function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.f
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
 function norm(v){return String(v??"").normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("he")}
 function amount(v){if(typeof v==="number")return Number.isFinite(v)?v:0;const n=Number(String(v??"").replace(/[₪,\s]/g,"").replace(/[^א-ת0-9.+-]/g,""));return Number.isFinite(n)?n:0}
-function dateText(v){return String(v??"").trim()}
+function dateText(row){const preferred=["date","createdAt","created_at","timestamp","תאריך","תאריך תרומה","תאריך התחייבות"];for(const k of preferred){if(row[k]!==undefined&&String(row[k]??"").trim())return String(row[k]).trim()}for(const [k,v] of Object.entries(row)){if((k.toLowerCase().includes("date")||k.toLowerCase().includes("time")||k.includes("תאריך"))&&String(v??"").trim())return String(v).trim()}return ""}
 export async function onRequest({request,env}){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  try{
@@ -28,7 +28,7 @@ export async function onRequest({request,env}){
    addName(norm(first+" "+last),person);
    addName(norm(last+" "+first),person);
   }
-  function matchRows(rows){const out=[];for(const row of rows){const name=norm(row.name),matches=byName.get(name)||[];if(matches.length!==1||matches[0].family_id!==head.familyId)continue;out.push({...row,name,amount:amount(row.amount),date:dateText(row.date)})}return out}
+  function matchRows(rows){const out=[];for(const row of rows){const name=norm(row.name),matches=byName.get(name)||[];if(matches.length!==1||matches[0].family_id!==head.familyId)continue;out.push({...row,name,amount:amount(row.amount),date:dateText(row)})}return out}
   const donations=matchRows(source.donations),pledges=matchRows(source.pledges);
   const donationTotal=donations.reduce((s,x)=>s+x.amount,0),pledgeTotal=pledges.reduce((s,x)=>s+x.amount,0),balance=pledgeTotal-donationTotal;
   return json({donations,pledges,summary:{donationTotal,pledgeTotal,balance,isDebt:balance>0},updatedAt:new Date().toISOString()});
