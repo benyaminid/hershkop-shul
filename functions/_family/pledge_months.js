@@ -146,20 +146,31 @@ export async function addDerivedPledgeMonths(pledges){
  // A missing year may be safely inferred only when the nearest dated-year
  // records on both sides belong to the same Hebrew year.
  const explicitYears=sourceRows.map(row=>hebrewYear(row.year));
- const leftYears=[],rightYears=[];
- let nearest=null;
- for(let i=0;i<sourceRows.length;i++){if(explicitYears[i])nearest=explicitYears[i];leftYears[i]=nearest}
- nearest=null;
- for(let i=sourceRows.length-1;i>=0;i--){if(explicitYears[i])nearest=explicitYears[i];rightYears[i]=nearest}
+ const explicitEvents=sourceRows.map(row=>normalizeEvent(row.parsha)||null);
+ const leftYears=[],rightYears=[],leftEvents=[],rightEvents=[];
+ let nearest=null,nearestEvent=null;
+ for(let i=0;i<sourceRows.length;i++){
+  if(explicitYears[i])nearest=explicitYears[i];
+  if(explicitEvents[i])nearestEvent=explicitEvents[i];
+  leftYears[i]=nearest;leftEvents[i]=nearestEvent;
+ }
+ nearest=null;nearestEvent=null;
+ for(let i=sourceRows.length-1;i>=0;i--){
+  if(explicitYears[i])nearest=explicitYears[i];
+  if(explicitEvents[i])nearestEvent=explicitEvents[i];
+  rightYears[i]=nearest;rightEvents[i]=nearestEvent;
+ }
  const normalized=sourceRows.map((row,i)=>{
-  const inferred=!explicitYears[i]&&leftYears[i]&&leftYears[i]===rightYears[i]?leftYears[i]:null;
-  return inferred?{...row,_lookupHebrewYear:inferred}:row;
+  const inferredYear=!explicitYears[i]&&leftYears[i]&&leftYears[i]===rightYears[i]?leftYears[i]:null;
+  const inferredEvent=!explicitEvents[i]&&leftEvents[i]&&leftEvents[i]===rightEvents[i]?leftEvents[i]:null;
+  return {...row,...(inferredYear?{_lookupHebrewYear:inferredYear}:{}),...(inferredEvent?{_lookupParsha:inferredEvent}:{})};
  });
  const lookupYear=row=>hebrewYear(row.year)||row._lookupHebrewYear||null;
+ const lookupEvent=row=>normalizeEvent(row.parsha)||row._lookupParsha||"";
  const requests=new Map();
  for(const row of normalized){
   if(hasRealDate(row))continue;
-  const year=lookupYear(row),event=normalizeEvent(row.parsha);
+  const year=lookupYear(row),event=lookupEvent(row);
   if(year&&event){if(!requests.has(year))requests.set(year,new Set());requests.get(year).add(event)}
  }
  const calendars=new Map();
@@ -168,7 +179,7 @@ export async function addDerivedPledgeMonths(pledges){
  }));
  return normalized.map(row=>{
   if(hasRealDate(row))return row;
-  const year=lookupYear(row),event=normalizeEvent(row.parsha);
+  const year=lookupYear(row),event=lookupEvent(row);
   const verified=year&&event?verifiedDate(year,event):"";
   if(verified)return derivedDate(row,verified);
   const items=year&&event?calendars.get(year):null;
