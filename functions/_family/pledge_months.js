@@ -17,7 +17,9 @@ function normalizeEvent(value){
  return event;
 }
 function hasRealDate(row){
- const candidates=[row?.date,row?._displayDate,...Object.entries(row||{}).filter(([key])=>key.toLowerCase().includes("date")||key.toLowerCase().includes("time")||key.includes("תאריך")).map(([,value])=>value)];
+ // Creation timestamps describe when a row was entered, not when the pledge is due.
+ // Only an explicit pledge-date field should prevent deriving the date from Hebrew year + parsha.
+ const candidates=[row?.date,row?.pledgeDate,row?.dueDate,row?._displayDate,row?.["תאריך"],row?.["תאריך התחייבות"]];
  return candidates.some(value=>{
   const text=String(value??"").trim().toLocaleLowerCase("he");
   return text!==""&&!/^(לא\s*צוין|ללא\s*תאריך|לא\s*ידוע|אין\s*תאריך|לא\s*נמסר|לא\s*צוין\s*תאריך|n\/?a|null|undefined|-)$/i.test(text);
