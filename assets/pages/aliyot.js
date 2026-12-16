@@ -80,7 +80,7 @@ async function load(){
   $("status").textContent="טוען...";
   try{
     const d=await api("/api/family/aliyot?week="+encodeURIComponent(week));
-    $("window").innerHTML="טווח השבוע:\n<strong>מיום "+hebrewDateWords(d.eventWindowStart)+" ("+esc(hebrewDateWithWeekday(d.eventWindowStart).replace(/^יום /,""))+") ועד "+esc(hebrewDateWithWeekday(d.eventWindowEnd))+"</strong>";
+    $("window").innerHTML="טווח השבוע:<br><strong>מ"+esc(hebrewDateWithWeekday(d.eventWindowStart))+" ועד "+esc(hebrewDateWithWeekday(d.eventWindowEnd))+"</strong>";
     const parsha=$("parsha").selectedOptions[0]?.textContent||"";
     $("roster").innerHTML=d.roster.length?d.roster.map(x=>{
       const confirmation=confirmationLabel(x.confirmation?.status);
