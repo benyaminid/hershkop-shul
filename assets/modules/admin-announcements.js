@@ -49,7 +49,7 @@ async function loadPushOptions(){
   try{
     const data=await api("/api/admin/push-targets");
     $("pushFamilies").innerHTML=(data.families||[]).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</option>').join("");
-    $("pushPeople").innerHTML=(data.people||[]).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.familyName)+(x.gender==="M"?" · זכר":x.gender==="F"?" · נקבה":"")+'</option>').join("");
+    $("pushPeople").innerHTML=(data.people||[]).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.lastName||x.familyName)+', '+escapeHtml(x.firstName||"")+(x.familyName&&x.familyName!==x.lastName?" · "+escapeHtml(x.familyName):"")+(x.gender==="M"?" · זכר":x.gender==="F"?" · נקבה":"")+'</option>').join("");
     pushOptionsLoaded=true;
   }catch(e){message($("globalPushPreviewMsg"),"טעינת קהלי היעד נכשלה: "+e.message,true)}
 }
