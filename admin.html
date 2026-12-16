@@ -52,10 +52,27 @@
   <details class="panel" style="margin:18px 0 0;padding:14px;background:#101a2b;border-color:#3d5273">
     <summary style="cursor:pointer;font-weight:800;color:#f2c75c">🔔 שליחת התראה</summary>
     <div style="padding-top:12px">
-      <p class="muted">שליחת הודעת Push לכל חברי הקהילה שהפעילו התראות באתר. ההודעה תופיע כהתראה בטלפון ותפעיל רטט במכשירים תומכים.</p>
-      <label for="globalPushText">תוכן ההתראה</label>
-      <textarea id="globalPushText" rows="3" maxlength="500" placeholder="כתוב כאן את ההודעה שתופיע לכולם..."></textarea>
-      <div class="actions"><button type="button" id="globalPushSend">🔔 שליחת התראה לכולם</button></div>
+      <p class="muted">בחר קהל יעד אחד או יותר. מי שמשתייך לכמה קהלים יקבל הודעה אחת בלבד. ההודעה תופיע כהתראה בטלפון ותפעיל רטט במכשירים תומכים.</p>
+      <div id="pushAudience" class="panel" style="margin:10px 0;padding:12px">
+        <strong>קבוצות יעד</strong>
+        <div class="checks" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:10px">
+          <label><input type="checkbox" data-push-audience="all"> כל המשתמשים</label>
+          <label><input type="checkbox" data-push-audience="admins"> כל המנהלים</label>
+          <label><input type="checkbox" data-push-audience="men"> כל הגברים</label>
+          <label><input type="checkbox" data-push-audience="women"> כל הנשים</label>
+          <label><input type="checkbox" data-push-audience="birthdayWeek"> חוגגי יום הולדת בשבוע הקרוב</label>
+        </div>
+        <label for="pushFamilies">משפחות (אפשר לבחור כמה)</label>
+        <select id="pushFamilies" multiple size="5" style="width:100%;min-height:110px"></select>
+        <label for="pushPeople">אנשים ספציפיים (אפשר לבחור כמה)</label>
+        <select id="pushPeople" multiple size="6" style="width:100%;min-height:130px"></select>
+        <div class="actions"><button type="button" id="globalPushPreview" class="secondary">הצגת רשימת הנמענים</button></div>
+        <div id="globalPushPreviewMsg" class="notice" hidden></div>
+      </div>
+      <label for="globalPushText">תוכן ההתראה (עד 500 תווים)</label>
+      <textarea id="globalPushText" rows="3" maxlength="500" placeholder="כתוב כאן את ההודעה שתופיע לנמענים..."></textarea>
+      <div class="actions"><button type="button" id="globalPushSend">🔔 שליחת התראה לקהל שנבחר</button></div>
+      <p class="muted">שיוך אישי מתבצע כאשר חבר קהילה מחובר לחשבון המשפחה ושומר את הגדרות ההתראות. מנויים ישנים שלא שויכו לאדם ייכללו רק בבחירת "כל המשתמשים".</p>
       <div id="globalPushMsg" class="notice" hidden></div>
     </div>
   </details>
