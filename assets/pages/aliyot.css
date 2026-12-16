@@ -18,3 +18,11 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .confirm-aliyah{background:linear-gradient(135deg,#c9971c,#a87408);border-color:#d8ad45;color:#fff;font-weight:800;min-width:120px}
 .confirm-aliyah:disabled{opacity:.65;cursor:default}
 .confirmation-status{font-size:.86rem;color:#f2d88e}
+
+.confirmation-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.confirm-aliyah{background:linear-gradient(135deg,#c9971c,#a87408);border-color:#d8ad45;color:#fff;font-weight:800;min-width:120px}
+.confirm-aliyah:disabled{opacity:.65;cursor:wait}
+.confirmation-status{font-size:.86rem;color:#f2d88e}
+.aliyah-response-tag{display:inline-block;margin-inline-start:7px;padding:2px 9px;border-radius:8px;font-size:.78rem;font-weight:800;vertical-align:middle}
+.aliyah-response-tag.response-yes{background:#1f513e;border:1px solid #347b5b;color:#d1fae5}
+.aliyah-response-tag.response-no{background:#63302f;border:1px solid #9a4b48;color:#ffe0dc}
