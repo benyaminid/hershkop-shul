@@ -4,6 +4,7 @@ function create({$,api,message,showLogin,escapeHtml,detectParsha,canvasBlob,pars
  let bulletinState=null;
  let lotteryState=null;
  let selectedBulletinFile=null;
+ let scheduledBulletin=null;
 function bulletinMessage(text,error=false){message($("bulletinMsg"),text,error)}
 function renderBulletin(){
   const box=$("bulletinCurrent");
@@ -11,15 +12,22 @@ function renderBulletin(){
     box.textContent="לא הועלה עדיין עלון דרך לשונית זו. העלון הקיים באתר נשאר ללא שינוי עד להעלאה מוצלחת.";
     return;
   }
-  const date=bulletinState.updatedAt?new Date(bulletinState.updatedAt).toLocaleString("he-IL"):"";
-  box.textContent="העלון הנוכחי: פרשת "+bulletinState.parsha+" · "+bulletinState.pages.length+" עמודים"+(date?" · עודכן: "+date:"")+(bulletinState.sourceName?" · קובץ: "+bulletinState.sourceName:"");
+  const date=bulletinState&&bulletinState.updatedAt?new Date(bulletinState.updatedAt).toLocaleString("he-IL"):"";
+  box.textContent=bulletinState&&Array.isArray(bulletinState.pages)&&bulletinState.pages.length?"העלון הנוכחי: פרשת "+bulletinState.parsha+" · "+bulletinState.pages.length+" עמודים"+(date?" · עודכן: "+date:"")+(bulletinState.sourceName?" · קובץ: "+bulletinState.sourceName:""):"לא הוגדר עדיין עלון פעיל דרך לשונית זו.";
+  const scheduledBox=$("bulletinScheduled"),cancel=$("bulletinCancelSchedule");
+  if(scheduledBulletin&&scheduledBulletin.publishAt){
+    const when=new Date(scheduledBulletin.publishAt);
+    scheduledBox.hidden=false;
+    scheduledBox.textContent="עלון מתוזמן: פרשת "+scheduledBulletin.parsha+" · "+(scheduledBulletin.pages||[]).length+" עמודים · יפורסם ב-"+when.toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"})+(scheduledBulletin.sourceName?" · קובץ: "+scheduledBulletin.sourceName:"");
+    cancel.hidden=false;
+  }else{scheduledBox.hidden=true;scheduledBox.textContent="";cancel.hidden=true;}
 }
 async function loadBulletin(){
-  try{const data=await api("/api/bulletin");bulletinState=data.bulletin||null;renderBulletin()}
+  try{const data=await api("/api/bulletin");bulletinState=data.bulletin||null;scheduledBulletin=data.scheduled||null;renderBulletin()}
   catch(e){$("bulletinCurrent").textContent="לא ניתן לטעון את פרטי העלון: "+e.message}
 }
 
-async function uploadBulletin(file){
+async function uploadBulletin(file,publishAt){
   const MAX=50*1024*1024,IMAGE_MAX=5*1024*1024;
   if(file.size<=0||file.size>MAX)throw new Error("קובץ ה-PDF חייב להיות עד 50MB.");
   if(!/\.pdf$/i.test(file.name))throw new Error("יש לבחור קובץ PDF.");
@@ -73,11 +81,14 @@ async function uploadBulletin(file){
     $("bulletinProgress").value=number;
   }
   bulletinMessage("כל העמודים הועלו. שומר את העלון החדש...");
-  const saved=await api("/api/bulletin",{method:"PUT",body:JSON.stringify({parsha,pages:urls,sourceName:file.name})});
-  bulletinState=saved.bulletin||{parsha,pages:urls,sourceName:file.name};
+  const payload={parsha,pages:urls,sourceName:file.name};
+  if(publishAt)payload.publishAt=publishAt;
+  const saved=await api("/api/bulletin",{method:"PUT",body:JSON.stringify(payload)});
+  bulletinState=saved.bulletin||bulletinState;
+  scheduledBulletin=saved.scheduled||null;
   renderBulletin();
   $("bulletinProgressText").textContent="הושלמו "+pdf.numPages+" עמודים.";
-  bulletinMessage("העלון עודכן בהצלחה. "+pdf.numPages+" עמודים נשמרו.");
+  bulletinMessage(publishAt?"העלון הועלה ונשמר לפרסום מתוזמן. העלון הנוכחי באתר לא השתנה.":"העלון עודכן באתר בהצלחה. "+pdf.numPages+" עמודים נשמרו.");
 }
 
 function lotteryMessage(text,error=false){message($("lotteryMsg"),text,error)}
@@ -138,12 +149,24 @@ $("bulletinStart").addEventListener("click",async()=>{
   const file=selectedBulletinFile;
   $("bulletinFile").disabled=true;$("bulletinStart").disabled=true;
   try{
-    await uploadBulletin(file);
+    const raw=$("bulletinPublishAt").value;
+    let publishAt=null;
+    if(raw){const chosen=new Date(raw);if(!Number.isFinite(chosen.getTime())||chosen.getTime()<=Date.now()+30000)throw new Error("יש לבחור מועד פרסום עתידי, לפחות 30 שניות מעכשיו.");publishAt=chosen.toISOString();}
+    await uploadBulletin(file,publishAt);
     selectedBulletinFile=null;
+    $("bulletinPublishAt").value="";
     $("bulletinStart").hidden=true;
     $("bulletinFile").value="";
   }catch(error){bulletinMessage(error.message||"עדכון העלון נכשל.",true)}
   finally{$("bulletinFile").disabled=false;$("bulletinStart").disabled=false;}
+});
+$("bulletinCancelSchedule").addEventListener("click",async()=>{
+  if(!scheduledBulletin)return;
+  if(!confirm("לבטל את פרסום העלון המתוזמן? העלון הפעיל באתר יישאר ללא שינוי."))return;
+  const button=$("bulletinCancelSchedule");button.disabled=true;
+  try{await api("/api/bulletin",{method:"DELETE"});scheduledBulletin=null;renderBulletin();bulletinMessage("הפרסום המתוזמן בוטל. העלון הפעיל לא השתנה.");}
+  catch(e){bulletinMessage("ביטול הפרסום המתוזמן נכשל: "+e.message,true)}
+  finally{button.disabled=false}
 });
  return {loadBulletin,loadLottery};
 }
