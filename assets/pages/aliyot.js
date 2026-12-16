@@ -4,7 +4,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const hebrewNumeral=window.HershkopHebrewNumeral;
 function markedHebrewNumeral(n){return n.length===1?n+"’":n.slice(0,-1)+"״"+n.slice(-1)}
 function hebrewDateWords(s){const d=new Date(s+"T12:00:00Z"),parts=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-hebrew-nu-latn",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jerusalem"}).formatToParts(d).map(x=>[x.type,x.value])),month=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{month:"long",timeZone:"Asia/Jerusalem"}).format(d),day=hebrewNumeral(parts.day),year=hebrewNumeral(Number(parts.year)-5000);return markedHebrewNumeral(day)+" "+month+" "+markedHebrewNumeral(year)}
-function hebrewDateWithWeekday(s){const d=new Date(s+"T12:00:00Z"),weekday=new Intl.DateTimeFormat("he-IL",{weekday:"long",timeZone:"Asia/Jerusalem"}).format(d).replace(/^יום\\s+/,"");return weekday+" "+hebrewDateWords(s)}
+function hebrewDateWithWeekday(s){const d=new Date(s+"T12:00:00Z"),weekday=new Intl.DateTimeFormat("he-IL",{weekday:"long",timeZone:"Asia/Jerusalem"}).format(d),dayName=weekday.startsWith("יום ")?weekday.slice(4):weekday;return dayName+" "+hebrewDateWords(s)}
 function hebrewDate(s){return new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jerusalem"}).format(new Date(s+"T12:00:00Z"))}
 function currentSunday(){const d=new Date(),n=d.getDay();d.setDate(d.getDate()-n);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function sundayForShabbat(s){const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-6);return d.toISOString().slice(0,10)}
