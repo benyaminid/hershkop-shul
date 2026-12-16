@@ -53,3 +53,6 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .confirm-aliyah{align-self:center;margin-inline:auto;}
 .confirmation-status{display:inline-flex;align-self:center;justify-content:center;text-align:center;margin-inline:auto;}
 @media(max-width:480px){.confirmation-row{align-items:center;}.confirm-aliyah{width:auto;min-width:220px;}}
+
+#window{white-space:nowrap;font-size:clamp(.72rem,2.4vw,1rem);line-height:1.5;max-width:100%;}
+#window strong{font-weight:900;}
