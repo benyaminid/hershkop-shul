@@ -12,7 +12,7 @@ export async function onRequest({ request, env }) {
       ]);
       return json({
         families: (families.results || []).map(x => ({ id: x.id, name: x.name })),
-        people: (people.results || []).map(x => ({ id: x.id, familyId: x.familyId, name: [x.firstName, x.lastName].filter(Boolean).join(" "), familyName: x.familyName, gender: x.gender }))
+        people: (people.results || []).map(x => ({ id: x.id, familyId: x.familyId, firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(" "), familyName: x.familyName, gender: x.gender }))
       });
     } catch (error) {
       console.error("Push target options failed:", error?.message || "UnknownError");
