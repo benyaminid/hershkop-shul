@@ -1,4 +1,4 @@
-const CACHE="hershkop-shul-v298";
+const CACHE="hershkop-shul-v299";
 const CORE=["./","./manifest.webmanifest"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
@@ -14,6 +14,32 @@ self.addEventListener("push",event=>{event.waitUntil((async()=>{
   }catch(e){}
   if(!messages.length)messages=[{cat:"general",title:"הרשקופ-שול",body:"יש עדכון חדש באתר",url:"/"}];
   if(messages.length>3)messages=[{cat:"general",title:"הרשקופ-שול",body:"יש "+messages.length+" עדכונים חדשים באתר",url:"/"}];
-  await Promise.all(messages.map((m,i)=>self.registration.showNotification(String(m.title||"הרשקופ-שול"),{body:String(m.body||""),tag:(m.cat||"general")+"-"+i,dir:"rtl",lang:"he",vibrate:[200,100,200],data:{url:m.url||"/"}})));
+  await Promise.all(messages.map((m,i)=>self.registration.showNotification(String(m.title||"הרשקופ-שול"),{
+    body:String(m.body||""),tag:(m.cat||"general")+"-"+i,dir:"rtl",lang:"he",vibrate:[250,120,250],
+    ...(Array.isArray(m.actions)&&m.actions.length?{actions:m.actions.slice(0,2)}:{}),
+    data:{...(m.data&&typeof m.data==="object"?m.data:{}),url:m.url||(m.data&&m.data.url)||"/"}
+  })));
 })())});
-self.addEventListener("notificationclick",event=>{event.notification.close();const target=new URL((event.notification.data&&event.notification.data.url)||"/",self.location.origin).href;event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{for(const client of list){if(client.url.startsWith(self.location.origin)&&"focus"in client){return client.focus().then(()=>"navigate"in client?client.navigate(target):null)}}return self.clients.openWindow(target)}))});
+self.addEventListener("notificationclick",event=>{
+  const notification=event.notification;
+  const data=notification.data||{};
+  notification.close();
+  if(data.kind==="aliyah-confirmation"&&(event.action==="aliyah-yes"||event.action==="aliyah-no")){
+    event.waitUntil((async()=>{
+      try{
+        const sub=await self.registration.pushManager.getSubscription();
+        if(!sub)return;
+        await fetch("/api/push/aliyah-response",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({endpoint:sub.endpoint,week:data.week,personId:data.personId,token:data.token,response:event.action==="aliyah-yes"?"YES":"NO"})
+        });
+      }catch(e){}
+    })());
+    return;
+  }
+  const target=new URL(data.url||"/",self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
+    for(const client of list){if(client.url.startsWith(self.location.origin)&&"focus"in client){return client.focus().then(()=>"navigate"in client?client.navigate(target):null)}}
+    return self.clients.openWindow(target)
+  }));
+});
