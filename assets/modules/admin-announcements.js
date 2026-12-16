@@ -84,9 +84,10 @@ $("globalPushSend").addEventListener("click",async()=>{
   if(!confirm("לשלוח את ההודעה ל-"+count+" נמענים ("+devices+" מכשירים)?"))return;
   const button=$("globalPushSend");button.disabled=true;message($("globalPushMsg"),"שולח התראה לקהל שנבחר...");
   try{
+    const preview=lastPushPreview.data;
     const result=await api("/api/admin/push-broadcast",{method:"POST",body:JSON.stringify({body:text,selection:pushSelection()})});
     $("globalPushText").value="";lastPushPreview=null;
-    message($("globalPushMsg"),"ההתראה התקבלה לשליחה ל-"+result.recipients+" נמענים ב-"+result.devices+" מכשירים."+(result.queued?" ההודעה ממתינה לסיום שבת או חג.":""));
+    message($("globalPushMsg"),"ההתראה התקבלה לשליחה ל-"+preview.recipients+" נמענים ב-"+preview.devices+" מכשירים."+(result.queued?" ההודעה ממתינה לסיום שבת או חג.":" אם השליחה נעשתה בשבת או בחג, היא תישלח בצאתם."));
   }catch(e){message($("globalPushMsg"),"שליחת ההתראה נכשלה: "+e.message,true)}
   finally{button.disabled=false}
 });
