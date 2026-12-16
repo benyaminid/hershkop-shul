@@ -2,9 +2,9 @@ import { json, isAdmin } from "../../_lib/admin-auth.js";
 import { buildAliyahRoster } from "../../_family/aliyah_rules.js";
 import { getAliyahConfirmationStatus } from "../../_lib/push.js";
 
-function eventWindowEnd(shabbat) {
-  const date = new Date(shabbat + "T00:00:00.000Z");
-  date.setUTCDate(date.getUTCDate() + 6);
+function addDays(value, days) {
+  const date = new Date(value + "T00:00:00.000Z");
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
 
@@ -27,7 +27,10 @@ export async function onRequest({ request, env }) {
   if (Number.isNaN(weekDate.getTime()) || weekDate.toISOString().slice(0,10) !== week || weekDate.getUTCDay() !== 0) return json({ error: "WEEK_MUST_START_SUNDAY" }, 400);
 
   try {
-    const end = eventWindowEnd(week);
+    // The query key remains the Sunday before the selected Shabbat for backwards-compatible confirmation records.
+    // Events assigned to this Shabbat by previousShabbatDate occur from Saturday through the following Friday.
+    const shabbat = addDays(week, 6);
+    const end = addDays(shabbat, 6);
     const result = await env.FAMILY_DB.prepare(`
       SELECT e.occurrence_id,e.event_key,e.family_id,e.family_name,e.event_type,e.event_date,e.hebrew_date,
         e.subject_role,e.subject_person_id,e.subject_name,e.subject_gender,e.subject_age,
@@ -37,7 +40,7 @@ export async function onRequest({ request, env }) {
       JOIN families f ON f.family_id=e.family_id AND f.is_active=1
       WHERE e.event_date>=? AND e.event_date<=?
       ORDER BY e.event_date,e.family_name,e.subject_name
-    `).bind(week, end).all();
+    `).bind(shabbat, end).all();
     const rows = result.results || [];
     const ready = rows.filter(row => row.calculation_status === "READY").map(row => ({
       familyId: row.family_id,
@@ -103,7 +106,7 @@ export async function onRequest({ request, env }) {
     }
     return json({
       weekStart: week,
-      eventWindowStart: week,
+      eventWindowStart: shabbat,
       eventWindowEnd: end,
       roster,
       review,
