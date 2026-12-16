@@ -26,7 +26,7 @@ export async function onRequest(context){
     if(p.last_name!==undefined&&(!String(p.last_name).trim()||String(p.last_name).length>100))return json({error:"שם משפחה אינו תקין"},400);
     if(p.phone_number!=null&&(String(p.phone_number).length>30||!/^\\+?[0-9().\\s-]+$/.test(String(p.phone_number))||(String(p.phone_number).match(/\\d/g)||[]).length<7||(String(p.phone_number).match(/\\d/g)||[]).length>15))return json({error:"מספר טלפון אינו תקין"},400);
     if(p.gender!==undefined&&!["M","F","UNKNOWN"].includes(p.gender))return json({error:"מגדר אינו תקין"},400);
-    if(p.tribal_status!==undefined&&!["COHEN","LEVI","ISRAEL","UNKNOWN","NOT_APPLICABLE"].includes(p.tribal_status))return json({error:"מעמד אינו תקין"},400);
+    if(p.tribal_status!==undefined){if(!["COHEN","LEVI","ISRAEL","UNKNOWN","NOT_APPLICABLE"].includes(p.tribal_status))return json({error:"מעמד אינו תקין"},400);const currentPerson=await env.FAMILY_DB.prepare("SELECT role FROM persons WHERE person_id=? AND family_id=?").bind(p.person_id,body.familyId).first();if(currentPerson?.role==="CHILD"||p.role==="CHILD")return json({error:"מעמד הילד נגזר מראש המשפחה ואינו ניתן לעריכה בנפרד"},400);}
     if(p.publish_birthday!==undefined&&![0,1].includes(Number(p.publish_birthday)))return json({error:"הגדרת פרסום יום הולדת אינה תקינה"},400);
    }
    if(op.table==="person_birth_dates"||op.table==="deceased_parents"){
