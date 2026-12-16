@@ -9,20 +9,20 @@
  *   SHEETS_SYNC_HMAC_SECRET
  * Keep the existing value. It must match the Cloudflare Production secret.
  */
-const SPREADSHEET_ID = "1Z9XiUOGSUB8zEEiyuAJHXgcTEg9f_hAq06-kR9vPWCE";
-const DONATIONS_TAB = "תרומות";
-const PLEDGES_TAB = "התחיבויות";
-const STANDING_ORDERS_TAB = "הוראות קבע";
-const MAX_CLOCK_SKEW_SECONDS = 300;
+const DONATIONS_EXPORT_SPREADSHEET_ID = "1Z9XiUOGSUB8zEEiyuAJHXgcTEg9f_hAq06-kR9vPWCE";
+const DONATIONS_EXPORT_DONATIONS_TAB = "תרומות";
+const DONATIONS_EXPORT_PLEDGES_TAB = "התחיבויות";
+const DONATIONS_EXPORT_STANDING_ORDERS_TAB = "הוראות קבע";
+const DONATIONS_EXPORT_MAX_CLOCK_SKEW_SECONDS = 300;
 
 function doGet(e) {
   try {
-    verifyRequest_(e);
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const donations = readSheet_(ss, DONATIONS_TAB);
-    const pledges = readSheet_(ss, PLEDGES_TAB);
-    const standingOrders = readSheet_(ss, STANDING_ORDERS_TAB);
-    return jsonOutput_({
+    verifyDonationsExportRequest_(e);
+    const ss = SpreadsheetApp.openById(DONATIONS_EXPORT_SPREADSHEET_ID);
+    const donations = readDonationsExportSheet_(ss, DONATIONS_EXPORT_DONATIONS_TAB);
+    const pledges = readDonationsExportSheet_(ss, DONATIONS_EXPORT_PLEDGES_TAB);
+    const standingOrders = readDonationsExportSheet_(ss, DONATIONS_EXPORT_STANDING_ORDERS_TAB);
+    return donationsExportJsonOutput_({
       ok: true,
       donations: donations,
       pledges: pledges,
@@ -31,11 +31,11 @@ function doGet(e) {
     });
   } catch (err) {
     console.error("Family donations export failed: " + String(err && err.message || err));
-    return jsonOutput_({ ok: false, error: "UNAUTHORIZED_OR_EXPORT_FAILED" });
+    return donationsExportJsonOutput_({ ok: false, error: "UNAUTHORIZED_OR_EXPORT_FAILED" });
   }
 }
 
-function verifyRequest_(e) {
+function verifyDonationsExportRequest_(e) {
   const params = e && e.parameter || {};
   const timestamp = String(params.ts || "");
   const nonce = String(params.nonce || "");
@@ -44,7 +44,7 @@ function verifyRequest_(e) {
     throw new Error("Missing or malformed signature parameters");
   }
   const now = Math.floor(Date.now() / 1000);
-  if (Math.abs(now - Number(timestamp)) > MAX_CLOCK_SKEW_SECONDS) {
+  if (Math.abs(now - Number(timestamp)) > DONATIONS_EXPORT_MAX_CLOCK_SKEW_SECONDS) {
     throw new Error("Request timestamp expired");
   }
   const secret = PropertiesService.getScriptProperties().getProperty("SHEETS_SYNC_HMAC_SECRET");
@@ -52,7 +52,7 @@ function verifyRequest_(e) {
 
   const bytes = Utilities.computeHmacSha256Signature(timestamp + "." + nonce, secret);
   const expected = Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, "");
-  if (!constantTimeEquals_(expected, supplied)) throw new Error("Invalid request signature");
+  if (!donationsExportConstantTimeEquals_(expected, supplied)) throw new Error("Invalid request signature");
 
   const cache = CacheService.getScriptCache();
   const nonceKey = "family_sync_nonce_" + nonce;
@@ -60,14 +60,14 @@ function verifyRequest_(e) {
   cache.put(nonceKey, "1", 600);
 }
 
-function constantTimeEquals_(a, b) {
+function donationsExportConstantTimeEquals_(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
 
-function readSheet_(ss, tabName) {
+function readDonationsExportSheet_(ss, tabName) {
   const sheet = ss.getSheetByName(tabName);
   if (!sheet) throw new Error("Missing sheet tab: " + tabName);
   const values = sheet.getDataRange().getValues();
@@ -92,7 +92,7 @@ function readSheet_(ss, tabName) {
   return rows;
 }
 
-function jsonOutput_(value) {
+function donationsExportJsonOutput_(value) {
   return ContentService.createTextOutput(JSON.stringify(value))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -102,15 +102,15 @@ function jsonOutput_(value) {
  * It does not read or print personal row data.
  */
 function testDonationsExportSetup() {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const standingOrdersSheet = ss.getSheetByName(STANDING_ORDERS_TAB);
+  const ss = SpreadsheetApp.openById(DONATIONS_EXPORT_SPREADSHEET_ID);
+  const standingOrdersSheet = ss.getSheetByName(DONATIONS_EXPORT_STANDING_ORDERS_TAB);
   const result = {
     spreadsheet: ss.getName(),
-    donationsTabExists: !!ss.getSheetByName(DONATIONS_TAB),
-    pledgesTabExists: !!ss.getSheetByName(PLEDGES_TAB),
-    standingOrdersTabExists: !!ss.getSheetByName(STANDING_ORDERS_TAB),
-    donationsRows: ss.getSheetByName(DONATIONS_TAB).getLastRow(),
-    pledgesRows: ss.getSheetByName(PLEDGES_TAB).getLastRow(),
+    donationsTabExists: !!ss.getSheetByName(DONATIONS_EXPORT_DONATIONS_TAB),
+    pledgesTabExists: !!ss.getSheetByName(DONATIONS_EXPORT_PLEDGES_TAB),
+    standingOrdersTabExists: !!ss.getSheetByName(DONATIONS_EXPORT_STANDING_ORDERS_TAB),
+    donationsRows: ss.getSheetByName(DONATIONS_EXPORT_DONATIONS_TAB).getLastRow(),
+    pledgesRows: ss.getSheetByName(DONATIONS_EXPORT_PLEDGES_TAB).getLastRow(),
     standingOrdersRows: standingOrdersSheet ? standingOrdersSheet.getLastRow() : 0,
     hasSyncSecret: !!PropertiesService.getScriptProperties().getProperty("SHEETS_SYNC_HMAC_SECRET")
   };
