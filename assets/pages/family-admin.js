@@ -53,7 +53,7 @@ async function load(){
   };
  });
 }
-$("create-family-form").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=$("create-family-status"),fd=new FormData(form);button.disabled=true;status.textContent="יוצר משפחה...";try{const result=await api("/api/family/admin/create",{method:"POST",body:JSON.stringify({firstName:fd.get("firstName"),lastName:fd.get("lastName"),email:fd.get("email")})});form.reset();await load();const card=[...$("families").querySelectorAll(".family")].find(x=>x.dataset.id===result.familyId);if(card)card.open=true;status.textContent="המשפחה נוצרה. ראש בית האב מוגדר כמורשה התחברות וניהול."}catch(err){status.textContent=err.message}finally{button.disabled=false}};
+$("create-family-form").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=$("create-family-status"),fd=new FormData(form);button.disabled=true;status.textContent="יוצר משפחה...";try{const result=await api("/api/family/admin/create",{method:"POST",body:JSON.stringify({firstName:fd.get("firstName"),lastName:fd.get("lastName"),email:fd.get("email"),phoneNumber:fd.get("phoneNumber")})});form.reset();await load();const card=[...$("families").querySelectorAll(".family")].find(x=>x.dataset.id===result.familyId);if(card)card.open=true;status.textContent="המשפחה נוצרה. ראש בית האב מוגדר כמורשה התחברות וניהול."}catch(err){status.textContent=err.message}finally{button.disabled=false}};
 async function init(){
  try{const s=await api("/api/family/auth/session");if(!s.authenticated||s.role!=="ADMIN"){$("denied").hidden=false;return}
   $("app").hidden=false;$("status").textContent="טוען...";
