@@ -1,4 +1,4 @@
-const CACHE="hershkop-shul-v300";
+const CACHE="hershkop-shul-v301";
 const CORE=["./","./manifest.webmanifest"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
@@ -29,10 +29,19 @@ self.addEventListener("notificationclick",event=>{
       try{
         const sub=await self.registration.pushManager.getSubscription();
         if(!sub)return;
-        await fetch("/api/push/aliyah-response",{
+        const response=await fetch("/api/push/aliyah-response",{
           method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({endpoint:sub.endpoint,week:data.week,personId:data.personId,token:data.token,response:event.action==="aliyah-yes"?"YES":"NO"})
+          body:JSON.stringify({endpoint:sub.endpoint,week:data.week,personId:data.personId,token:data.token,response:event.action==="aliyah-yes"?"YES":"NO"}),
+          cache:"no-store"
         });
+        const result=await response.json().catch(()=>({}));
+        await self.registration.showNotification(response.ok?"תשובתך נשמרה":"לא ניתן לשמור את התשובה",{
+          body:response.ok?(event.action==="aliyah-yes"?"אישרת הגעה לעלייה לתורה.":"עדכנת שלא תגיע לעלייה לתורה."):(result.error||"נסה שוב או פנה לגבאי."),
+          tag:"aliyah-response-"+data.week+"-"+data.personId,
+          dir:"rtl",lang:"he",vibrate:[200,100,200],data:{url:"/aliyot.html"}
+        });
+        const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+        for(const client of windows){if(client.url.startsWith(self.location.origin))client.postMessage({type:"ALIYAH_RESPONSE_UPDATED",week:data.week,personId:data.personId})}
       }catch(e){}
     })());
     return;
