@@ -79,7 +79,7 @@ async function load(){
   const week=sundayForShabbat(shabbat);activeWeek=week;
   try{
     const d=await api("/api/family/aliyot?week="+encodeURIComponent(week));
-    $("window").innerHTML="טווח השבוע:<br><strong>מיום "+esc(hebrewDateWithWeekday(d.eventWindowStart))+" ועד יום "+esc(hebrewDateWithWeekday(d.eventWindowEnd))+"</strong>";
+    $("window").innerHTML="טווח השבוע לצורך העלייה לתורה:<br><strong>מיום "+esc(hebrewDateWithWeekday(d.eventWindowStart))+" ועד יום "+esc(hebrewDateWithWeekday(d.eventWindowEnd))+"</strong>";
     const parsha=$("parsha").selectedOptions[0]?.textContent||"";
     $("roster").innerHTML=d.roster.length?d.roster.map(x=>{
       const confirmation=confirmationLabel(x.confirmation?.status);
