@@ -213,7 +213,7 @@ export function cleanPrefs(input) {
 }
 export function hasAny(prefs) { return CATS.some(c => prefs[c] && prefs[c].on); }
 
-export async function setSubscription(env, endpoint, prefs) {
+export async function setSubscription(env, endpoint, prefs, identity = null) {
   const data = await loadSubs(env);
   const id = await hashEndpoint(endpoint);
   if (!hasAny(prefs)) {
@@ -222,7 +222,7 @@ export async function setSubscription(env, endpoint, prefs) {
     const existing = data.subs[id];
     if (!existing && Object.keys(data.subs).length >= MAX_SUBS) throw new Error("TooManySubscribers");
     const pending = (existing?.pending || []).filter(m => prefs[m.cat]?.on && prefs[m.cat].mode === "daily");
-    data.subs[id] = { endpoint, prefs, outbox: existing?.outbox || [], pending, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+    data.subs[id] = { endpoint, prefs, identity: identity && typeof identity === "object" ? { personId: identity.personId || null, familyId: identity.familyId || null, adminId: identity.adminId || null } : null, outbox: existing?.outbox || [], pending, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   }
   await saveSubs(env, data);
 }
@@ -354,25 +354,98 @@ export async function flushDue(env) {
 }
 
 
-// Admin broadcast: send one manual message to every active Push subscriber, independent of category preferences.
-export async function broadcastEvent(env, body) {
-  if (!env.PRODUCT_IMAGES) throw new Error("PushStorageUnavailable");
+// Resolve a manual Push audience to unique active subscriptions. Old anonymous subscriptions remain eligible for "all".
+function isoDayPlus(date, days) {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function todayInIsrael() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+export async function resolvePushTargets(env, input = {}) {
+  if (!env.PRODUCT_IMAGES || !env.FAMILY_DB) throw new Error("PushStorageUnavailable");
+  const selection = {
+    all: input.all === true,
+    admins: input.admins === true,
+    men: input.men === true,
+    women: input.women === true,
+    birthdayWeek: input.birthdayWeek === true,
+    familyIds: Array.isArray(input.familyIds) ? [...new Set(input.familyIds.filter(x => typeof x === "string" && x.length <= 128))].slice(0, 100) : [],
+    personIds: Array.isArray(input.personIds) ? [...new Set(input.personIds.filter(x => typeof x === "string" && x.length <= 128))].slice(0, 300) : []
+  };
+  if (!selection.all && !selection.admins && !selection.men && !selection.women && !selection.birthdayWeek && !selection.familyIds.length && !selection.personIds.length) {
+    throw new Error("NoAudience");
+  }
+
+  const db = env.FAMILY_DB;
+  const [subsData, validFamilies, explicitPeople, men, women, birthdayPeople] = await Promise.all([
+    loadSubs(env),
+    selection.familyIds.length
+      ? db.prepare("SELECT family_id AS id FROM families WHERE is_active=1 AND match_status='CONFIRMED' AND family_id IN (" + selection.familyIds.map(() => "?").join(",") + ")").bind(...selection.familyIds).all()
+      : Promise.resolve({ results: [] }),
+    selection.personIds.length
+      ? db.prepare("SELECT p.person_id AS id FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND p.person_id IN (" + selection.personIds.map(() => "?").join(",") + ")").bind(...selection.personIds).all()
+      : Promise.resolve({ results: [] }),
+    selection.men ? db.prepare("SELECT p.person_id AS id FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND p.gender='M' AND f.is_active=1 AND f.match_status='CONFIRMED'").all() : Promise.resolve({ results: [] }),
+    selection.women ? db.prepare("SELECT p.person_id AS id FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND p.gender='F' AND f.is_active=1 AND f.match_status='CONFIRMED'").all() : Promise.resolve({ results: [] }),
+    selection.birthdayWeek ? (() => {
+      const today = todayInIsrael();
+      return db.prepare("SELECT DISTINCT e.subject_person_id AS id FROM event_occurrences e JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id JOIN families f ON f.family_id=e.family_id WHERE e.event_type='BIRTHDAY' AND e.calculation_status='READY' AND e.subject_person_id IS NOT NULL AND e.event_date>=? AND e.event_date<=? AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED'")
+        .bind(today, isoDayPlus(today, 6)).all();
+    })() : Promise.resolve({ results: [] })
+  ]);
+
+  const familySet = new Set((validFamilies.results || []).map(x => x.id));
+  const personSet = new Set([
+    ...(explicitPeople.results || []).map(x => x.id),
+    ...(men.results || []).map(x => x.id),
+    ...(women.results || []).map(x => x.id),
+    ...(birthdayPeople.results || []).map(x => x.id)
+  ]);
+  const matched = [];
+  for (const [hash, sub] of Object.entries(subsData.subs || {})) {
+    const identity = sub.identity || {};
+    const hit = selection.all ||
+      (selection.admins && !!identity.adminId) ||
+      (identity.familyId && familySet.has(identity.familyId)) ||
+      (identity.personId && personSet.has(identity.personId));
+    if (hit) matched.push({ hash, sub, identity });
+  }
+  const recipientKeys = new Set();
+  for (const x of matched) recipientKeys.add(x.identity.personId ? "person:" + x.identity.personId : x.identity.adminId ? "admin:" + x.identity.adminId : "device:" + x.hash);
+  const personIds = [...new Set(matched.map(x => x.identity.personId).filter(Boolean))];
+  const adminIds = [...new Set(matched.map(x => x.identity.adminId).filter(Boolean))];
+  const [personRows, adminRows] = await Promise.all([
+    personIds.length ? db.prepare("SELECT person_id AS id,first_name AS firstName,last_name AS lastName FROM persons WHERE person_id IN (" + personIds.map(() => "?").join(",") + ")").bind(...personIds).all() : Promise.resolve({ results: [] }),
+    adminIds.length ? db.prepare("SELECT admin_id AS id,google_account_email AS email FROM admin_users WHERE admin_id IN (" + adminIds.map(() => "?").join(",") + ")").bind(...adminIds).all() : Promise.resolve({ results: [] })
+  ]);
+  const labels = new Map();
+  for (const p of personRows.results || []) labels.set("person:" + p.id, [p.firstName, p.lastName].filter(Boolean).join(" "));
+  for (const a of adminRows.results || []) labels.set("admin:" + a.id, a.email);
+  const recipients = [...recipientKeys].map(key => labels.get(key) || (key.startsWith("device:") ? "מנוי ללא שיוך" : "משתמש")).sort((a, b) => a.localeCompare(b, "he"));
+  return { hashes: matched.map(x => x.hash), recipientCount: recipientKeys.size, deviceCount: matched.length, recipients: recipients.slice(0, 30) };
+}
+
+// Admin broadcast: send one manual message to the selected audience, deduplicating devices across overlapping groups.
+export async function broadcastEvent(env, body, selection = { all: true }) {
+  const target = await resolvePushTargets(env, selection);
   const data = await loadSubs(env);
   const now = Date.now();
   const hold = quietEndIfActive(now);
   const msg = { cat: "broadcast", title: "הרשקופ-שול", body, url: "/", at: now };
-  const targets = [];
   let queued = 0;
-  for (const [id, sub] of Object.entries(data.subs)) {
+  for (const id of target.hashes) {
+    const sub = data.subs[id];
+    if (!sub) continue;
     if (hold) {
       sub.pending = (sub.pending || []).concat({ ...msg, dueAt: hold }).slice(-20);
       queued++;
     } else {
       sub.outbox = (sub.outbox || []).concat(msg).slice(-MAX_OUTBOX);
-      targets.push(id);
     }
   }
   await saveSubs(env, data);
-  await deliver(env, data, targets);
-  return { recipients: targets.length, queued };
+  if (!hold) await deliver(env, data, target.hashes);
+  return { recipients: target.recipientCount, devices: target.deviceCount, queued };
 }
