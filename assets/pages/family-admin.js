@@ -29,7 +29,6 @@ function renderDuplicateContacts(families){
  const types=[
   {key:"phone",label:"פלאפון",get:p=>p.phoneNumber,normalize:v=>String(v??"").replace(/\D/g,"")},
   {key:"email",label:"אימייל",get:(p,f)=>{const x=f.permissions.find(q=>q.personId===p.id);return [x?.contactEmail,x?.googleEmail].filter(Boolean)},normalize:v=>String(v??"").trim().toLocaleLowerCase("he")},
-  {key:"surname",label:"שם משפחה",get:(p,f)=>p.lastName||f.name,normalize:v=>String(v??"").trim().toLocaleLowerCase("he").replace(/\s+/g," ")}
  ];
  const groups=[];
  types.forEach(type=>{
