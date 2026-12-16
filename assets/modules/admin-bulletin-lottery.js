@@ -132,6 +132,7 @@ $("lotteryDraw").addEventListener("click",async()=>{
  }catch(e){lotteryMessage("ההגרלה לא נשמרה: "+e.message,true)}
  finally{button.disabled=false}
 });
+$("bulletinPublishAt").addEventListener("input",()=>{$("bulletinStart").textContent=$("bulletinPublishAt").value?"המרה והעלאה ותזמון":"המרה והעלאה מיידית";});
 $("bulletinFile").addEventListener("change",()=>{
   const file=$("bulletinFile").files&&$("bulletinFile").files[0];if(!file)return;
   selectedBulletinFile=file;
