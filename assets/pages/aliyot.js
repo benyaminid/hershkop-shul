@@ -19,7 +19,7 @@ async function sendConfirmation(entry,button,week,parsha){
   button.title="";
   try{
     const reason=reasonText(entry.reasons);
-    const body="עליה לתורה לשבת פרשת "+parsha+".\\nבשבת הקרובה נמצאת מועמד לעליה לתורה עבור "+reason+", נא לאשר הגעה בזמן.";
+    const body="עליה לתורה לשבת פרשת "+parsha+".\nבשבת הקרובה נמצאת מועמד לעליה לתורה עבור "+reason+", נא לאשר הגעה בזמן.";
     const result=await api("/api/family/aliyah-confirmation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({week,personId:entry.personId,parsha,reason,body})});
     if(status)status.textContent=result.sent?"נשלח":result.queued?"ממתין לשליחה":"אין הרשאות שליחה";
     button.title=result.sent?"ההתראה נשלחה בהצלחה":result.queued?"ההתראה תישלח לאחר שבת או חג":"לא נמצא מכשיר עם הרשאת התראות המשויך לאיש הקשר";
