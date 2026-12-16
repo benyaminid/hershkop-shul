@@ -42,3 +42,8 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .aliyah-response-tag.response-no{background:linear-gradient(135deg,#592d35,#783942);border:1px solid #c06a75;color:#ffe7e9;}
 .aliyah-response-tag.response-no::before{content:"×";font-size:1rem;}
 @media(max-width:480px){.confirmation-row{align-items:flex-start;flex-direction:column;gap:8px}.confirm-aliyah{width:100%;}.confirmation-status{align-self:flex-start}}
+
+/* Keep the confirmation status hidden until it has text, then center it below the button. */
+.confirmation-row{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.confirmation-status{align-self:center;justify-content:center;text-align:center;margin-inline:auto;}
+@media(max-width:480px){.confirmation-row{align-items:center;}.confirm-aliyah{width:auto;min-width:220px;}.confirmation-status{align-self:center;}}
