@@ -510,7 +510,7 @@ function aliyahConfirmationKey(week, personId) {
 }
 
 export async function getAliyahConfirmationStatus(env, week, personId) {
-  if (!env.PRODUCT_IMAGES || !/^\\d{4}-\\d{2}-\\d{2}$/.test(week || "") || !personId) return null;
+  if (!env.PRODUCT_IMAGES || !/^\d{4}-\d{2}-\d{2}$/.test(week || "") || !personId) return null;
   return readJson(env, aliyahConfirmationKey(week, personId), null);
 }
 
