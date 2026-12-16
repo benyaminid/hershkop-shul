@@ -1,4 +1,3 @@
-import { rebuildEventOccurrences } from "../_family/event_generation.js";
 const SUBS_KEY = "push-subscribers.json";
 const VAPID_KEY = "push-vapid.json";
 const BATCH_KEY = "push-batch.json";
@@ -386,7 +385,10 @@ export async function resolvePushTargets(env, input = {}) {
     const missing = Number(state?.missingSharedBirthdays) > 0;
     if (stale || missing) {
       const running = await db.prepare("SELECT generation_id FROM event_generation_runs WHERE status='RUNNING' LIMIT 1").first();
-      if (!running) await rebuildEventOccurrences(db);
+      if (!running) {
+        const { rebuildEventOccurrences } = await import("../_family/event_generation.js");
+        await rebuildEventOccurrences(db);
+      }
     }
   }
   const [subsData, validFamilies, explicitPeople, men, women, birthdayPeople] = await Promise.all([
