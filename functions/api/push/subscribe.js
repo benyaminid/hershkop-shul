@@ -21,13 +21,16 @@ export async function onRequest({ request, env }) {
     // ADMIN, FAMILY_USER and COMMUNITY_USER sessions, including older sessions
     // that may not have a matching principal in the newer auth_sessions table.
     let identity = null;
+    const hasGoogleCookie = (request.headers.get("Cookie") || "").split(";").some(x => x.trim().startsWith("hershkop_google="));
     const email = await emailFor(request, env);
+    let accountMatched = false;
     if (email && env.FAMILY_DB) {
       const [admin, member] = await Promise.all([
         env.FAMILY_DB.prepare("SELECT admin_id AS adminId FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first(),
         env.FAMILY_DB.prepare("SELECT u.person_id AS personId,u.family_id AS familyId FROM user_permissions u JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND u.person_id IS NOT NULL LIMIT 1").bind(email).first()
       ]);
-      if (admin?.adminId || member?.personId) {
+      accountMatched = !!(admin?.adminId || member?.personId);
+      if (accountMatched) {
         identity = {
           adminId: admin?.adminId || null,
           personId: member?.personId || null,
@@ -38,7 +41,12 @@ export async function onRequest({ request, env }) {
 
     if (body.action === "get") {
       const identityLinked = await linkSubscriptionIdentity(env, body.endpoint, identity);
-      return json({ prefs: await getPrefs(env, body.endpoint), identityLinked });
+      const identityStatus = identityLinked ? "linked"
+        : !hasGoogleCookie ? "no_session_cookie"
+        : !email ? "session_not_found"
+        : !accountMatched ? "account_not_matched"
+        : "subscription_not_found";
+      return json({ prefs: await getPrefs(env, body.endpoint), identityLinked, identityStatus });
     }
     await setSubscription(env, body.endpoint, cleanPrefs(body.prefs), identity);
     return json({ success: true, identityLinked: !!identity });
