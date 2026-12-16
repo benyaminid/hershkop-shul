@@ -268,6 +268,8 @@
     });
   }
 
+  window.HSOpenPushModal=openModal;
+
   function inject(){
     var nb=document.getElementById('newsbtn');
     if(!nb||document.getElementById('pushbtn'))return;
