@@ -12,6 +12,7 @@
 const SPREADSHEET_ID = "1Z9XiUOGSUB8zEEiyuAJHXgcTEg9f_hAq06-kR9vPWCE";
 const DONATIONS_TAB = "תרומות";
 const PLEDGES_TAB = "התחיבויות";
+const STANDING_ORDERS_TAB = "הוראות קבע";
 const MAX_CLOCK_SKEW_SECONDS = 300;
 
 function doGet(e) {
@@ -20,10 +21,12 @@ function doGet(e) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const donations = readSheet_(ss, DONATIONS_TAB);
     const pledges = readSheet_(ss, PLEDGES_TAB);
+    const standingOrders = readSheet_(ss, STANDING_ORDERS_TAB);
     return jsonOutput_({
       ok: true,
       donations: donations,
       pledges: pledges,
+      standingOrders: standingOrders,
       generatedAt: new Date().toISOString()
     });
   } catch (err) {
@@ -104,8 +107,10 @@ function testDonationsExportSetup() {
     spreadsheet: ss.getName(),
     donationsTabExists: !!ss.getSheetByName(DONATIONS_TAB),
     pledgesTabExists: !!ss.getSheetByName(PLEDGES_TAB),
+    standingOrdersTabExists: !!ss.getSheetByName(STANDING_ORDERS_TAB),
     donationsRows: ss.getSheetByName(DONATIONS_TAB).getLastRow(),
     pledgesRows: ss.getSheetByName(PLEDGES_TAB).getLastRow(),
+    standingOrdersRows: ss.getSheetByName(STANDING_ORDERS_TAB).getLastRow(),
     hasSyncSecret: !!PropertiesService.getScriptProperties().getProperty("SHEETS_SYNC_HMAC_SECRET")
   };
   console.log(JSON.stringify(result));
