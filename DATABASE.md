@@ -7,7 +7,6 @@
 | יתרות מלאי | Cloudflare D1, מסד `hershkop-inventory` |
 | נתוני ההגרלה והזוכים הנוכחיים | Cloudflare R2, `weekly-lottery.json` |
 | באנרים | API ב-Cloudflare/R2, עם fallback ל-`banners.json`; כרטיסים מובנים עשויים להיות בקוד |
-| נתוני משפחות והרשאות | Cloudflare D1 |
 | נתוני משפחות והרשאות | Cloudflare D1, מסד `hershkop-family` |
 | תרומות והתחייבויות | Google Sheets דרך WebApp מאומת, עד להשלמת מיגרציה ל-D1 |
 | הוראות קבע וקישור לאנשי קשר | Cloudflare D1, טבלת `standing_orders` |
