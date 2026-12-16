@@ -524,7 +524,13 @@ export async function sendAliyahConfirmation(env, { week, personId, parsha, reas
   const data = await loadSubs(env);
   const matches = Object.entries(data.subs || {}).filter(([, sub]) => sub.identity?.personId === personId);
   const devices = matches.map(([id]) => id);
-  if (!devices.length) return { devices: 0, queued: false };
+  if (!devices.length) {
+    await writeJson(env, aliyahConfirmationKey(week, personId), {
+      week, personId, parsha, reason, status: "FAILED",
+      token: null, sentAt: new Date().toISOString(), response: null, respondedAt: null
+    });
+    return { devices: 0, queued: false, sent: false };
+  }
 
   const token = b64url(crypto.getRandomValues(new Uint8Array(24)));
   const record = {
