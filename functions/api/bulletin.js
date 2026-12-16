@@ -11,8 +11,7 @@ export async function onRequest({ request, env, waitUntil }) {
     if (!env.PRODUCT_IMAGES) return json({ bulletin: null });
     try {
       const object = await env.PRODUCT_IMAGES.get(KEY);
-      if (!object) return json({ bulletin: null });
-      const bulletin = JSON.parse(await object.text());
+      const bulletin = object ? JSON.parse(await object.text()) : null;
       const scheduledObject = await env.PRODUCT_IMAGES.get(SCHEDULED_KEY);
       const scheduled = scheduledObject ? JSON.parse(await scheduledObject.text()) : null;
       return json({ bulletin, scheduled });
