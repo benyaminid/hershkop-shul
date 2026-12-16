@@ -9,15 +9,16 @@ export async function onRequest({ request, env, waitUntil }) {
   if (!env.PRODUCT_IMAGES) return json({ error: "אחסון ההתראות עדיין לא חובר" }, 503);
   try {
     const raw = await request.text();
-    if (raw.length > 3000) return json({ error: "ההודעה ארוכה מדי" }, 413);
+    if (raw.length > 20000) return json({ error: "ההודעה ארוכה מדי" }, 413);
     const input = JSON.parse(raw);
     const body = typeof input?.body === "string" ? input.body.trim() : "";
+    const selection = input?.selection && typeof input.selection === "object" ? input.selection : { all: true };
     if (!body || body.length > 500) return json({ error: "יש להזין הודעה באורך של עד 500 תווים" }, 400);
     if (waitUntil) {
-      waitUntil(broadcastEvent(env, body));
+      waitUntil(broadcastEvent(env, body, selection));
       return json({ success: true, accepted: true });
     }
-    const result = await broadcastEvent(env, body);
+    const result = await broadcastEvent(env, body, selection);
     return json({ success: true, ...result });
   } catch (error) {
     console.error("Push broadcast failed:", error?.message || "UnknownError");
