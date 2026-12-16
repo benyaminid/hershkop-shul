@@ -160,8 +160,18 @@
 
     if(supported){
       getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
-        if(sub)return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(d){if(d&&d.prefs)apply(d.prefs)});
-      }).catch(function(){});
+        if(sub)return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(d){
+          if(d&&d.prefs)apply(d.prefs);
+          var statuses={
+            linked:'המכשיר זוהה ושויך לחשבון Google שלך.',
+            no_session_cookie:'לא זוהתה התחברות Google בדפדפן הזה. התחבר מחדש לחשבון Google ואז פתח שוב את הגדרות ההתראות.',
+            session_not_found:'נמצאה התחברות ישנה שפג תוקפה. התנתק מחשבון Google, התחבר מחדש ופתח שוב את הגדרות ההתראות.',
+            account_not_matched:'החשבון המחובר אינו מזוהה כמנהל פעיל או כחבר קהילה מאושר במערכת.',
+            subscription_not_found:'ההתחברות זוהתה, אך המנוי של הדפדפן לא נמצא באחסון.'
+          };
+          say(statuses[d.identityStatus]||'לא ניתן לאמת את שיוך המכשיר לחשבון.',d.identityLinked!==true);
+        });
+      }).catch(function(e){say((e&&e.message)||'לא ניתן לבדוק את שיוך המכשיר לחשבון.',true)});
     }
 
     var test=ov.querySelector('#hs-test');
