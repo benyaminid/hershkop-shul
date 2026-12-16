@@ -15,7 +15,7 @@ function normalizeRows(rows){
  }
  return rows.filter(row=>row&&typeof row==="object"&&!Array.isArray(row));
 }
-function normalizePhone(value){let digits=String(value??"").replace(/\\D/g,"");if(digits.startsWith("972"))digits="0"+digits.slice(3);return digits}
+function normalizePhone(value){let digits=String(value??"").replace(/\D/g,"");if(digits.startsWith("972"))digits="0"+digits.slice(3);return digits}
 function cleanStandingOrders(rows,existing){
  const pool=[...existing],used=new Set();
  return normalizeRows(rows).map((row,index)=>{
@@ -29,7 +29,7 @@ function cleanStandingOrders(rows,existing){
   if(!match)match=pool.find(x=>!used.has(x.id)&&phoneKey&&normalizePhone(x.phone)===phoneKey&&nameKey&&String(x.customerName||"").normalize("NFC").toLocaleLowerCase("he")===nameKey);
   if(!match)match=pool.find(x=>!used.has(x.id)&&phoneKey&&normalizePhone(x.phone)===phoneKey);
   if(match)used.add(match.id);
-  const validProgress=/^(?:\\d+\\s*\\/\\s*\\d+|ללא\\s+הגבלה)$/i.test(rawProgress);
+  const validProgress=/^(?:\d+\s*\/\s*\d+|ללא\s+הגבלה)$/i.test(rawProgress);
   const progress=validProgress?rawProgress:(match?.paymentProgress||rawProgress);
   const value=rawAmount!==""?amount(rawAmount):(Number(match?.amount)||0);
   return {id:match?.id||"sheet-"+(index+1),personId:match?.personId||null,familyId:match?.familyId||null,
