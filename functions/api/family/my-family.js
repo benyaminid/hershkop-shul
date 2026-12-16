@@ -12,6 +12,6 @@ export async function onRequest({request,env}){
    env.FAMILY_DB.prepare(`SELECT l.link_id AS id,l.deceased_parent_id AS deceasedParentId,l.person_id AS personId,l.relation_type AS relationType,l.is_active AS active,l.version,p.first_name AS firstName,p.last_name AS lastName FROM parent_child_links l JOIN persons p ON p.person_id=l.person_id AND p.family_id=l.family_id WHERE l.family_id=? ORDER BY l.deceased_parent_id,p.role,p.child_index`).bind(p.familyId).all()
   ]);
   const peopleRows=people.results||[],headStatus=peopleRows.find(x=>x.role==="HEAD")?.tribalStatus||"UNKNOWN";
-  return json({family,people:peopleRows.map(x=>x.role==="CHILD"?{...x,tribalStatus:headStatus}:x),deceasedParents:deceased.results||[],links:(links.results||[]).map(x=>({...x,active:Number(x.active)===1}))});
+  return json({family,people:peopleRows.map(x=>x.role==="CHILD"?{...x,tribalStatus:x.gender==="M"?headStatus:x.gender==="F"?"NOT_APPLICABLE":"UNKNOWN"}:x),deceasedParents:deceased.results||[],links:(links.results||[]).map(x=>({...x,active:Number(x.active)===1}))});
  }catch(e){console.error("Family profile query failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את פרטי המשפחה"},503)}
 }
