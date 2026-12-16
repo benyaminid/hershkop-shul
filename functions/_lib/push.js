@@ -407,6 +407,8 @@ export async function resolvePushTargets(env, input = {}) {
   ]);
 
   const familySet = new Set((validFamilies.results || []).map(x => x.id));
+  const activeAdmins = selection.admins ? await db.prepare("SELECT admin_id AS id FROM admin_users WHERE is_active=1").all() : { results: [] };
+  const adminSet = new Set((activeAdmins.results || []).map(x => x.id));
   const personSet = new Set([
     ...(explicitPeople.results || []).map(x => x.id),
     ...(men.results || []).map(x => x.id),
@@ -417,7 +419,7 @@ export async function resolvePushTargets(env, input = {}) {
   for (const [hash, sub] of Object.entries(subsData.subs || {})) {
     const identity = sub.identity || {};
     const hit = selection.all ||
-      (selection.admins && !!identity.adminId) ||
+      (selection.admins && adminSet.has(identity.adminId)) ||
       (identity.familyId && familySet.has(identity.familyId)) ||
       (identity.personId && personSet.has(identity.personId));
     if (hit) matched.push({ hash, sub, identity });
