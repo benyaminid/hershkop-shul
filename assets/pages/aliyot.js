@@ -10,18 +10,23 @@ function sundayForShabbat(s){const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.get
 function reviewReasonLabel(code){const labels={ACTIVE_HEAD_MISSING:"לא נמצא ראש בית אב פעיל במשפחה",SUNSET_STATUS_UNKNOWN:"לא צוין אם התאריך חל לאחר השקיעה",BIRTH_DATE_INCOMPLETE:"תאריך הלידה חסר או חלקי",HEBREW_BIRTH_DATE_INCOMPLETE:"תאריך הלידה העברי חסר או חלקי",AMBIGUOUS_ADAR:"חודש אדר לא הוגדר באופן חד-משמעי",BIRTH_DATE_ORIGIN_UNKNOWN:"לא ידוע אם תאריך הלידה הוזן כתאריך עברי או הומר מתאריך לועזי",YAHRZEIT_DATE_INCOMPLETE:"תאריך הפטירה חסר או חלקי",HEBREW_YAHRZEIT_DATE_INCOMPLETE:"תאריך הפטירה העברי חסר או חלקי",YAHRZEIT_DATE_ORIGIN_UNKNOWN:"לא ידוע אם תאריך הפטירה הוזן כתאריך עברי או הומר מתאריך לועזי",GREGORIAN_ADAR_YAHRZEIT_NEEDS_HEBREW_REVIEW:"תאריך האזכרה חל באדר לפי התאריך הלועזי ודורש אימות של התאריך העברי",GREGORIAN_ADAR_BIRTHDAY_NEEDS_HEBREW_REVIEW:"יום ההולדת חל באדר לפי התאריך הלועזי ודורש אימות של התאריך העברי",BIRTH_HEBREW_YEAR_OUT_OF_RANGE:"שנת הלידה העברית מחוץ לטווח השנים שניתן לחשב",DEATH_HEBREW_YEAR_OUT_OF_RANGE:"שנת הפטירה העברית מחוץ לטווח השנים שניתן לחשב",BIOLOGICAL_LINK_NOT_CONFIRMED:"הקשר הביולוגי בין ההורה לילד עדיין לא אושר",AGE_OUT_OF_RANGE:"הגיל שחושב אינו בטווח תקין",AGE_UNAVAILABLE:"לא ניתן לחשב את הגיל לפי הנתונים הקיימים",SOURCE_DATE_NOT_COMPLETE:"תאריך המקור חסר או לא הושלם",YAHRZEIT_ADAR_RULE_PENDING:"כלל חישוב האזכרה בחודש אדר דורש בדיקה",ADAR_I_30_COMMUNITY_OVERRIDE_REQUIRED:"נדרש אימות של כלל הקהילה לתאריך ל׳ באדר א׳",TRIBAL_STATUS_UNKNOWN:"מעמד כהן, לוי או ישראל של ראש המשפחה אינו ידוע",CALCULATION_NEEDS_REVIEW:"נדרשת בדיקה ידנית של חישוב התאריך"};return labels[code]||"נדרשת בדיקה ידנית של פרטי האירוע"}
 function statusName(x){return({COHEN:"כהן",LEVI:"לוי",ISRAEL:"ישראל",UNKNOWN:"לא ידוע",NOT_APPLICABLE:"לא רלוונטי"})[x]||x||"לא ידוע"}
 function reasonText(reasons){return reasons.map(r=>r.eventType==="YAHRZEIT"?"פטירה של "+(r.subjectName||"קרוב משפחה"):"יומולדת ל"+(r.subjectName||"בן משפחה")).join(" וגם ")}
-function confirmationLabel(status){return status==="YES"?"אישר הגעה":status==="NO"?"לא יגיע":status==="PENDING"?"ממתין לתשובה":""}
+function confirmationLabel(status){return status==="YES"?"כן, אגיע":status==="NO"?"לא אגיע":""}
+function sendStatusLabel(confirmation){if(!confirmation)return "";return confirmation.status==="FAILED"?"אין הרשאות שליחה":"נשלח"}
 async function sendConfirmation(entry,button,week,parsha){
-  button.disabled=true;button.textContent="שולח...";
+  const status=document.getElementById("send-status-"+CSS.escape(entry.personId));
+  button.disabled=true;
+  if(status)status.textContent="שולח...";
+  button.title="";
   try{
     const reason=reasonText(entry.reasons);
-    const body="עליה לתורה לשבת פרשת "+parsha+".\nבשבת הקרובה נמצאת מועמד לעליה לתורה עבור "+reason+", נא לאשר הגעה בזמן.";
+    const body="עליה לתורה לשבת פרשת "+parsha+".\\nבשבת הקרובה נמצאת מועמד לעליה לתורה עבור "+reason+", נא לאשר הגעה בזמן.";
     const result=await api("/api/family/aliyah-confirmation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({week,personId:entry.personId,parsha,reason,body})});
-    if(!result.devices){button.textContent="אין מכשיר מחובר להתראות";button.title="יש לשייך את המכשיר לחשבון הקהילה ולהפעיל התראות";return}
-    button.textContent=result.queued?"הבקשה תישלח לאחר שבת/חג":"ההתראה נשלחה";
-    const status=document.getElementById("confirmation-"+CSS.escape(entry.personId));
-    if(status)status.textContent=result.queued?"ממתין לשליחה לאחר שבת/חג":"ממתין לתשובה";
-  }catch(e){button.disabled=false;button.textContent="אימות עליה";button.title=e.message}
+    if(status)status.textContent=result.sent?"נשלח":result.queued?"ממתין לשליחה":"אין הרשאות שליחה";
+    button.title=result.sent?"ההתראה נשלחה בהצלחה":result.queued?"ההתראה תישלח לאחר שבת או חג":"לא נמצא מכשיר עם הרשאת התראות המשויך לאיש הקשר";
+  }catch(e){
+    if(status)status.textContent="שגיאה בשליחה";
+    button.title=e.message||"לא ניתן לשלוח את ההתראה";
+  }finally{button.disabled=false}
 }
 async function load(){
   const shabbat=$("parsha").value;if(!shabbat)return;
@@ -33,7 +38,9 @@ async function load(){
     const parsha=$("parsha").selectedOptions[0]?.textContent||"";
     $("roster").innerHTML=d.roster.length?d.roster.map(x=>{
       const confirmation=confirmationLabel(x.confirmation?.status);
-      return '<div class="entry"><div class="name">'+esc(x.personName)+'</div><div class="entry-meta"><span class="tag">מעמד: '+esc(statusName(x.tribalStatus))+'</span>'+(x.isActiveCommunityMember?' <span class="community-active-tag">חבר קהילה פעיל</span>':'')+'</div><div class="reason">'+x.reasons.map(r=>esc(r.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+esc(r.subjectName||"")+" · "+hebrewDateWords(r.eventDate)).join("<br>")+'</div><div class="confirmation-row"><button type="button" class="confirm-aliyah" data-person="'+esc(x.personId)+'">אימות עליה</button><span class="confirmation-status" id="confirmation-'+esc(x.personId)+'">'+esc(confirmation)+'</span></div></div>';
+      const sendStatus=sendStatusLabel(x.confirmation);
+      const responseTag=confirmation?'<span class="aliyah-response-tag '+(x.confirmation.status==="YES"?"response-yes":"response-no")+'">'+esc(confirmation)+'</span>':"";
+      return '<div class="entry"><div class="name">'+esc(x.personName)+' '+responseTag+'</div><div class="entry-meta"><span class="tag">מעמד: '+esc(statusName(x.tribalStatus))+'</span>'+(x.isActiveCommunityMember?' <span class="community-active-tag">חבר קהילה פעיל</span>':'')+'</div><div class="reason">'+x.reasons.map(r=>esc(r.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+esc(r.subjectName||"")+" · "+hebrewDateWords(r.eventDate)).join("<br>")+'</div><div class="confirmation-row"><button type="button" class="confirm-aliyah" data-person="'+esc(x.personId)+'">אימות עליה</button><span class="confirmation-status" id="send-status-'+esc(x.personId)+'">'+esc(sendStatus)+'</span></div></div>';
     }).join(""):'<p class="muted">אין כרגע מועמדים לעלייה בשבוע זה.</p>';
     $("roster").querySelectorAll(".confirm-aliyah").forEach(button=>{
       const entry=d.roster.find(x=>x.personId===button.dataset.person);
