@@ -16,6 +16,7 @@ export async function onRequest(context){
  try{
   const family=await env.FAMILY_DB.prepare("SELECT family_id FROM families WHERE family_id=? AND is_active=1").bind(body.familyId).first();
   if(!family)return json({error:"המשפחה אינה פעילה"},404);
+  const deactivatingPeople=new Set(body.operations.filter(op=>op?.table==="persons"&&op.action==="UPDATE"&&Number(op.payload?.is_active)===0).map(op=>op.payload.person_id));
   for(const op of body.operations){
    if(!op||!TABLES.has(op.table)||!["UPDATE","INSERT"].includes(op.action)||!op.payload||op.payload.family_id!==body.familyId)return json({error:"נמצאו נתוני עדכון לא תקינים"},400);
    const p=op.payload;
@@ -44,6 +45,9 @@ export async function onRequest(context){
     if(p.match_status!==undefined&&!["CONFIRMED","NEEDS_REVIEW","REJECTED"].includes(p.match_status))return json({error:"סטטוס התאמה אינו תקין"},400);
    }
    if(op.table==="user_permissions"){
+    const current=await env.FAMILY_DB.prepare("SELECT u.person_id,p.role,p.is_active AS personActive FROM user_permissions u LEFT JOIN persons p ON p.person_id=u.person_id AND p.family_id=u.family_id WHERE u.permission_id=? AND u.family_id=?").bind(p.permission_id,body.familyId).first();
+    if(current&&(Number(current.personActive)===0||deactivatingPeople.has(current.person_id))){p.is_active=0;p.approval_status="REVOKED";p.can_manage_family=0;p.google_account_email=null;}
+    else if(current&&["HEAD","SPOUSE"].includes(current.role)&&Number(p.is_active)===1&&p.approval_status==="APPROVED"){p.can_manage_family=1;}
     for(const key of ["contact_email","google_account_email"])if(p[key]&&(!EMAIL.test(String(p[key]))||String(p[key]).length>254))return json({error:"כתובת אימייל אינה תקינה"},400);
     if(p.approval_status!==undefined&&!["PENDING_ADMIN","APPROVED","REVOKED"].includes(p.approval_status))return json({error:"סטטוס הרשאה אינו תקין"},400);
     for(const key of ["can_manage_family","is_active"])if(p[key]!==undefined&&![0,1].includes(Number(p[key])))return json({error:"הגדרת הרשאה אינה תקינה"},400);
