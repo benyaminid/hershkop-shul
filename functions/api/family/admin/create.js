@@ -8,7 +8,7 @@ export async function onRequest({request,env}){
  const actor=await principal(request,env);if(!actor)return json({error:"נדרשת התחברות"},401);if(actor.type!=="ADMIN")return json({error:"אין הרשאה"},403);
  let b;try{b=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  const firstName=String(b.firstName||"").trim(),lastName=String(b.lastName||"").trim(),email=String(b.email||"").trim().toLowerCase(),phoneNumber=String(b.phoneNumber||"").trim();
- if(!firstName||firstName.length>100||!lastName||lastName.length>100||email.length>254||!EMAIL.test(email)||phoneNumber.length>30||!/^[+0-9().\\s-]+$/.test(phoneNumber)||(phoneNumber.match(/\\d/g)||[]).length<7||(phoneNumber.match(/\\d/g)||[]).length>15)return json({error:"יש להזין שם פרטי, שם משפחה, אימייל ומספר טלפון תקינים"},400);
+ if(!firstName||firstName.length>100||!lastName||lastName.length>100||email.length>254||!EMAIL.test(email)||phoneNumber.length>30||!/^[+0-9().\s-]+$/.test(phoneNumber)||(phoneNumber.match(/\d/g)||[]).length<7||(phoneNumber.match(/\d/g)||[]).length>15)return json({error:"יש להזין שם פרטי, שם משפחה, אימייל ומספר טלפון תקינים"},400);
  try{
   const existing=await env.FAMILY_DB.prepare("SELECT permission_id FROM user_permissions WHERE lower(google_account_email)=lower(?) AND approval_status='APPROVED' AND is_active=1 LIMIT 1").bind(email).first();
   if(existing)return json({error:"כתובת האימייל כבר משויכת למשפחה אחרת"},409);
