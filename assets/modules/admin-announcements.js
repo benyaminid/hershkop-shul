@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 function create({$,api,message,escapeHtml}){
- let banners=[];
+ let banners=[],pushOptionsLoaded=false,lastPushPreview=null;
 function localDate(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function bannerMessage(text,error=false){message($("bannerMsg"),text,error)}
 function renderBanners(){
@@ -26,7 +26,7 @@ function renderBanners(){
   root.innerHTML=current+(previous?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:12px 0">מודעות קודמות ('+banners.filter(b=>b!==currentBanner).length+')</summary><div style="padding-top:8px">'+previous+'</div></details>':"");
 }
 async function loadBanners(){
-  try{const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("")}
+  try{await loadPushOptions();const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("")}
   catch(e){bannerMessage("טעינת המודעות נכשלה: "+e.message,true)}
 }
 async function saveBanners(){
@@ -35,14 +35,58 @@ async function saveBanners(){
   catch(e){bannerMessage("שמירת המודעות נכשלה: "+e.message,true);throw e}
 }
 
+function pushSelection(){
+  const selected={};
+  document.querySelectorAll("[data-push-audience]").forEach(el=>{selected[el.dataset.pushAudience]=el.checked});
+  selected.familyIds=Array.from($("pushFamilies").selectedOptions).map(x=>x.value);
+  selected.personIds=Array.from($("pushPeople").selectedOptions).map(x=>x.value);
+  return selected;
+}
+function pushSelectionKey(){return JSON.stringify(pushSelection())}
+function invalidatePushPreview(){lastPushPreview=null;message($("globalPushPreviewMsg"),"בחירת הקהל השתנתה. יש להציג שוב את רשימת הנמענים.");}
+async function loadPushOptions(){
+  if(pushOptionsLoaded)return;
+  try{
+    const data=await api("/api/admin/push-targets");
+    $("pushFamilies").innerHTML=(data.families||[]).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</option>').join("");
+    $("pushPeople").innerHTML=(data.people||[]).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.familyName)+(x.gender==="M"?" · זכר":x.gender==="F"?" · נקבה":"")+'</option>').join("");
+    pushOptionsLoaded=true;
+  }catch(e){message($("globalPushPreviewMsg"),"טעינת קהלי היעד נכשלה: "+e.message,true)}
+}
+async function previewPush(){
+  const selection=pushSelection(),button=$("globalPushPreview");
+  button.disabled=true;message($("globalPushPreviewMsg"),"מחשב את רשימת הנמענים...");
+  try{
+    const data=await api("/api/admin/push-targets",{method:"POST",body:JSON.stringify({selection})});
+    lastPushPreview={key:pushSelectionKey(),data};
+    const names=(data.names||[]).slice(0,15);
+    const more=(data.names||[]).length>15?" ועוד":"";
+    const detail=names.length?" נמענים: "+names.join(", ")+more+".":"";
+    message($("globalPushPreviewMsg"),"נמצאו "+data.recipients+" נמענים ב-"+data.devices+" מכשירים פעילים."+detail);
+  }catch(e){lastPushPreview=null;message($("globalPushPreviewMsg"),"לא ניתן להציג נמענים: "+e.message,true)}
+  finally{button.disabled=false}
+}
+document.querySelectorAll("[data-push-audience]").forEach(el=>el.addEventListener("change",invalidatePushPreview));
+$("pushFamilies").addEventListener("change",invalidatePushPreview);
+$("pushPeople").addEventListener("change",invalidatePushPreview);
+$("globalPushPreview").addEventListener("click",previewPush);
 $("globalPushSend").addEventListener("click",async()=>{
   const text=$("globalPushText").value.trim();
   if(!text){message($("globalPushMsg"),"יש לכתוב את תוכן ההתראה.",true);return}
-  if(!confirm("לשלוח את ההודעה לכל חברי הקהילה שהפעילו התראות?"))return;
-  const button=$("globalPushSend");button.disabled=true;message($("globalPushMsg"),"שולח התראה לכל המנויים...");
+  if(!lastPushPreview||lastPushPreview.key!==pushSelectionKey()){
+    await previewPush();
+    if(!lastPushPreview)return;
+    message($("globalPushMsg"),"רשימת הנמענים הוצגה. בדוק אותה ולחץ שוב על שליחה כדי להמשיך.");
+    return;
+  }
+  const count=lastPushPreview.data.recipients,devices=lastPushPreview.data.devices;
+  if(!devices){message($("globalPushMsg"),"לא נמצאו מכשירים פעילים בקהל שנבחר.",true);return}
+  if(!confirm("לשלוח את ההודעה ל-"+count+" נמענים ("+devices+" מכשירים)?"))return;
+  const button=$("globalPushSend");button.disabled=true;message($("globalPushMsg"),"שולח התראה לקהל שנבחר...");
   try{
-    await api("/api/admin/push-broadcast",{method:"POST",body:JSON.stringify({body:text})});
-    $("globalPushText").value="";message($("globalPushMsg"),"ההתראה התקבלה לשליחה לכל המנויים שהפעילו התראות. אם השליחה נעשתה בשבת או בחג, היא תישלח בצאתם.");
+    const result=await api("/api/admin/push-broadcast",{method:"POST",body:JSON.stringify({body:text,selection:pushSelection()})});
+    $("globalPushText").value="";lastPushPreview=null;
+    message($("globalPushMsg"),"ההתראה התקבלה לשליחה ל-"+result.recipients+" נמענים ב-"+result.devices+" מכשירים."+(result.queued?" ההודעה ממתינה לסיום שבת או חג.":""));
   }catch(e){message($("globalPushMsg"),"שליחת ההתראה נכשלה: "+e.message,true)}
   finally{button.disabled=false}
 });
