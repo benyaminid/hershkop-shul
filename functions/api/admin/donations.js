@@ -50,7 +50,8 @@ export async function onRequest({request,env}){
   if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
   const donations=cleanRows(source.donations,false).map(row=>({...row,isGeneralDonation:isGeneralDonation(row)}));
   const pledges=await addDerivedPledgeMonths(cleanRows(source.pledges,true));
-  const standingOrdersResult=await env.FAMILY_DB.prepare("SELECT so.standing_order_id AS id,so.person_id AS personId,so.family_id AS familyId,so.customer_name AS customerName,so.phone_number AS phone,so.email,so.payment_progress AS paymentProgress,so.amount_ils AS amount,p.first_name || ' ' || p.last_name AS personName,f.family_name AS familyName,so.source_row AS sourceRow FROM standing_orders so JOIN persons p ON p.person_id=so.person_id AND p.family_id=so.family_id JOIN families f ON f.family_id=so.family_id WHERE p.is_active=1 AND f.is_active=1 ORDER BY f.family_name,p.last_name,p.first_name,so.source_row").all();\n  const standingOrders=standingOrdersResult.results||[];
+  const standingOrdersResult=await env.FAMILY_DB.prepare("SELECT so.standing_order_id AS id,so.person_id AS personId,so.family_id AS familyId,so.customer_name AS customerName,so.phone_number AS phone,so.email,so.payment_progress AS paymentProgress,so.amount_ils AS amount,p.first_name || ' ' || p.last_name AS personName,f.family_name AS familyName,so.source_row AS sourceRow FROM standing_orders so JOIN persons p ON p.person_id=so.person_id AND p.family_id=so.family_id JOIN families f ON f.family_id=so.family_id WHERE p.is_active=1 AND f.is_active=1 ORDER BY f.family_name,p.last_name,p.first_name,so.source_row").all();
+  const standingOrders=standingOrdersResult.results||[];
   const donationTotal=donations.reduce((s,x)=>s+x._displayAmount,0);
   // Every family donation, including general donations, reduces the family's outstanding pledges.
   const creditedDonations=donationTotal;
