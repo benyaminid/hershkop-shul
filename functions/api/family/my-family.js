@@ -11,6 +11,7 @@ export async function onRequest({request,env}){
    env.FAMILY_DB.prepare("SELECT deceased_parent_id AS id,parent_role AS role,full_name AS fullName,death_gregorian_date AS gregorianDate,COALESCE(death_hebrew_day_text,CAST(death_hebrew_day AS TEXT)) AS hebrewDay,death_hebrew_month AS hebrewMonth,COALESCE(death_hebrew_year_text,CAST(death_hebrew_year AS TEXT)) AS hebrewYear,death_after_sunset AS afterSunset,date_status AS dateStatus,version FROM deceased_parents WHERE family_id=? ORDER BY CASE parent_role WHEN 'FATHER' THEN 0 ELSE 1 END,full_name").bind(p.familyId).all(),
    env.FAMILY_DB.prepare(`SELECT l.link_id AS id,l.deceased_parent_id AS deceasedParentId,l.person_id AS personId,l.relation_type AS relationType,l.is_active AS active,l.version,p.first_name AS firstName,p.last_name AS lastName FROM parent_child_links l JOIN persons p ON p.person_id=l.person_id AND p.family_id=l.family_id WHERE l.family_id=? ORDER BY l.deceased_parent_id,p.role,p.child_index`).bind(p.familyId).all()
   ]);
-  return json({family,people:people.results||[],deceasedParents:deceased.results||[],links:(links.results||[]).map(x=>({...x,active:Number(x.active)===1}))});
+  const peopleRows=people.results||[],headStatus=peopleRows.find(x=>x.role==="HEAD")?.tribalStatus||"UNKNOWN";
+  return json({family,people:peopleRows.map(x=>x.role==="CHILD"?{...x,tribalStatus:headStatus}:x),deceasedParents:deceased.results||[],links:(links.results||[]).map(x=>({...x,active:Number(x.active)===1}))});
  }catch(e){console.error("Family profile query failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את פרטי המשפחה"},503)}
 }
