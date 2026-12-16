@@ -28,7 +28,7 @@ const TABLES = Object.freeze({
   parent_child_links: {
     pk: "link_id",
     insert: ["link_id","family_id","deceased_parent_id","person_id","relation_type","is_active"],
-    update: ["relation_type","is_active"],
+    update: ["deceased_parent_id","person_id","relation_type","is_active"],
   },
   source_mappings: {
     pk: "mapping_id",
