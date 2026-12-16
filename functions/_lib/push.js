@@ -549,8 +549,8 @@ export async function sendAliyahConfirmation(env, { week, personId, parsha, reas
       body,
       url: "/aliyot.html",
       actions: [
-        { action: "aliyah-yes", title: "כן, אגיע" },
-        { action: "aliyah-no", title: "לא אגיע" }
+        { action: "aliyah-yes", title: "מעוניין בעלייה" },
+        { action: "aliyah-no", title: "לא מעוניין בעלייה" }
       ],
       data: { kind: "aliyah-confirmation", week, personId, token, url: "/aliyot.html" },
       at: now
