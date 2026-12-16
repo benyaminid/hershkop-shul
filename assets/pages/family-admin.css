@@ -26,3 +26,11 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .family-actions .save-data{background:#80621c;border-color:#d5ad45;color:#fff5d8}
 @media(max-width:760px){.edit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.edit-field{font-size:.82rem}.family-record,.related-record{padding:9px}}
 @media(max-width:420px){.edit-grid{grid-template-columns:minmax(0,1fr)}.person-fields{grid-template-columns:minmax(0,1fr) minmax(116px,.78fr)}}
+
+/* Duplicate contact review: visually separate each matching family. */
+.duplicate-group{padding:10px 0;border-bottom:1px solid var(--line)}
+.duplicate-group h4{margin:4px 0 10px;color:var(--gold)}
+.duplicate-match{padding:8px 10px;background:#0c1526;border-radius:9px}
+.duplicate-match+.duplicate-match{border-top:3px solid transparent;border-image:linear-gradient(90deg,transparent,#5878a6 12%,#f2c75c 50%,#5878a6 88%,transparent) 1;border-radius:0;margin-top:8px;padding-top:14px;background:transparent}
+.duplicate-match b{display:block;color:var(--ink);margin-bottom:3px}
+.duplicate-match div{color:var(--muted)}
