@@ -7,7 +7,8 @@ function familyCard(f){
   const perm=f.permissions.find(x=>x.personId===p.id),email=perm?.googleEmail||perm?.contactEmail||"",fixed=p.role==="HEAD"||p.role==="SPOUSE",enabled=fixed||!!(perm&&perm.approvalStatus==="APPROVED"&&Number(perm.active)===1&&Number(perm.canManageFamily)===1);
   return '<div class="person" data-person-id="'+esc(p.id)+'" data-permission-id="'+esc(perm?.id||"")+'" data-version="'+(perm?Number(perm.version):"")+'"><div class="person-title"><b>'+esc(p.role==="HEAD"?"ראש בית אב":p.role==="SPOUSE"?"בן/בת זוג":"ילד/ה "+(p.childIndex||""))+': '+esc(personName(p))+'</b><span class="muted">· '+esc(p.gender==="M"?"זכר":p.gender==="F"?"נקבה":"לא צוין")+'</span>'+(p.phoneNumber?'<span class="tag">טלפון: '+esc(p.phoneNumber)+'</span>':'<span class="muted">טלפון: לא מופיע במאגר</span>')+(p.role==="HEAD"&&p.gender==="M"?'<span class="tag">מעמד: '+esc(({COHEN:"כהן",LEVI:"לוי",ISRAEL:"ישראל",UNKNOWN:"לא ידוע"})[p.tribalStatus]||"לא ידוע")+'</span>':"")+'</div><div class="person-fields"><label>כתובת אימייל<input class="member-email" type="email" maxlength="254" autocomplete="email" value="'+esc(email)+'" placeholder="name@example.com"></label><label class="login-toggle"><input class="member-enabled" type="checkbox" '+(enabled?"checked":"")+' '+(fixed?"disabled":"")+'> התחברות וניהול הדף</label></div></div>';
  }).join("");
- return '<details class="family" data-id="'+esc(f.id)+'"><summary><span>'+esc(displayName)+'</span></summary><div class="family-body"><h3>בני המשפחה והרשאות גישה</h3>'+people+'<div class="family-actions"><button class="save">שמירת פרטי התחברות</button><button type="button" class="delete-family">מחיקת משפחה</button></div><div class="status" role="status"></div></div></details>';
+ const searchValues=[f.id,...f.people.flatMap(p=>[p.id,p.firstName,p.lastName,p.phoneNumber,p.nickname]),...f.permissions.flatMap(p=>[p.contactEmail,p.googleEmail]),...f.mappings.flatMap(m=>[m.sourceAnchor,m.sourceRow])].filter(Boolean).join(" ");
+ return '<details class="family" data-id="'+esc(f.id)+'" data-search="'+esc(searchValues)+'"><summary><span>'+esc(displayName)+'</span></summary><div class="family-body"><h3>בני המשפחה והרשאות גישה</h3>'+people+'<div class="family-actions"><button class="save">שמירת פרטי התחברות</button><button type="button" class="delete-family">מחיקת משפחה</button></div><div class="status" role="status"></div></div></details>';
 }
 function renderReport(d){
  const t=d.totals||{},fmt=n=>Number(n||0).toLocaleString("he-IL");
@@ -33,8 +34,10 @@ function startReportRefresh(){if(reportTimer)clearInterval(reportTimer);refreshR
 $("completion-report").addEventListener("toggle",()=>{if($("completion-report").open)startReportRefresh();else if(reportTimer){clearInterval(reportTimer);reportTimer=null}});
 function filterFamilies(){
  const query=String($("family-search").value||"").trim().toLocaleLowerCase("he");
+ const normalize=value=>String(value??"").toLocaleLowerCase("he").replace(/[\\s\\-().+]/g,"");
+ const needle=normalize(query);
  const cards=[...$("families").querySelectorAll(".family")];let visible=0;
- cards.forEach(card=>{const match=!query||card.textContent.toLocaleLowerCase("he").includes(query);card.hidden=!match;if(match)visible++});
+ cards.forEach(card=>{const haystack=normalize(card.dataset.search||"");const match=!needle||haystack.includes(needle);card.hidden=!match;if(match)visible++});
  $("status").textContent=query?"מציג "+visible+" מתוך "+cards.length+" משפחות":"נמצאו "+cards.length+" משפחות";
 }
 $("family-search").addEventListener("input",filterFamilies);
