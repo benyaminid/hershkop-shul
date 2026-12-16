@@ -178,9 +178,9 @@
     test.addEventListener('click',function(){
       if(!supported){say(warn||'הדפדפן הזה אינו תומך בהתראות מהאתר.',true);return}
       test.disabled=true;say('בודק הרשאות ושולח התראת בדיקה...');
-      var permission=Notification.permission;
-      var permissionPromise=permission==='default'?Notification.requestPermission():Promise.resolve(permission);
-      permissionPromise.then(function(perm){
+      // בקשת הרשאה בכל לחיצה. הדפדפן יציג חלון רק כשההרשאה עדיין במצב default;
+      // אם המשתמש כבר חסם אותה, יש לשנות זאת בהגדרות האתר בדפדפן.
+      Notification.requestPermission().then(function(perm){
         if(perm!=='granted'){
           if(perm==='denied')throw new Error('ההתראות חסומות לאתר. יש לפתוח את הגדרות האתר בדפדפן, לשנות הרשאת התראות ל"אפשר", ואז ללחוץ שוב על בדיקת התראות.');
           throw new Error('לא ניתנה הרשאה להתראות. אפשר ללחוץ שוב ולבחור "אפשר".');
