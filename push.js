@@ -222,7 +222,7 @@
           renotify:true,
           dir:'rtl',
           lang:'he',
-          vibrate:[200,100,200],
+          vibrate:[500,200,500,200,500],
           data:{url:'/'}
         });
       }).then(function(){
