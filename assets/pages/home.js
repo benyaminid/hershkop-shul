@@ -334,6 +334,15 @@ init();
     cancel.type="button";
     cancel.textContent="ביטול";
     cancel.style.cssText="border:1px solid #b8860b;border-radius:12px;padding:11px 18px;background:#fff;color:#7a5b00;font:inherit;font-weight:800";
+    var enablePush=document.createElement("button");
+    enablePush.type="button";
+    enablePush.textContent="הפעלת התראות";
+    enablePush.style.cssText="border:1px solid #b8860b;border-radius:12px;padding:11px 18px;background:#fff4d6;color:#765400;font:inherit;font-weight:800";
+    enablePush.addEventListener("click",function(){
+      overlay.remove();
+      if(window.HSOpenPushModal)window.HSOpenPushModal();
+      else alert("פתחו את כפתור \"התראות מהאתר\" בעמוד הבית כדי להפעיל את ההתראות.");
+    });
     var proceed=document.createElement("button");
     proceed.type="button";
     proceed.textContent="הבנתי, המשך להתקנה";
@@ -353,6 +362,7 @@ init();
       }
     });
     actions.appendChild(cancel);
+    actions.appendChild(enablePush);
     actions.appendChild(proceed);
     panel.appendChild(title);
     panel.appendChild(body);
