@@ -12,6 +12,19 @@ function statusName(x){return({COHEN:"כהן",LEVI:"לוי",ISRAEL:"ישראל",
 function reasonText(reasons){return reasons.map(r=>r.eventType==="YAHRZEIT"?"פטירה של "+(r.subjectName||"קרוב משפחה"):"יומולדת ל"+(r.subjectName||"בן משפחה")).join(" וגם ")}
 function confirmationLabel(status){return status==="YES"?"מעוניין בעלייה":status==="NO"?"לא מעוניין בעלייה":""}
 let activeWeek="";
+function getConfirmationStatus(row,personId){
+  if(!row)return null;
+  const matches=[...row.querySelectorAll(".confirmation-status")];
+  let status=matches.shift()||null;
+  matches.forEach(node=>node.remove());
+  if(!status){
+    status=document.createElement("span");
+    status.className="confirmation-status";
+    row.appendChild(status);
+  }
+  status.id="send-status-"+personId;
+  return status;
+}
 async function refreshConfirmationStatuses(){
   if(!activeWeek||$("app").hidden)return;
   try{
@@ -21,9 +34,9 @@ async function refreshConfirmationStatuses(){
       let send=$("send-status-"+entry.personId);
       const status=entry.confirmation?.status||"";
       if(tag){tag.textContent=confirmationLabel(status);tag.className="aliyah-response-tag "+(status==="YES"?"response-yes":status==="NO"?"response-no":"");tag.hidden=!confirmationLabel(status);}
-      if(status && !send){
+      if(status){
         const row=tag?.closest(".entry")?.querySelector(".confirmation-row");
-        if(row){send=document.createElement("span");send.className="confirmation-status";send.id="send-status-"+entry.personId;row.appendChild(send);}
+        if(row)send=getConfirmationStatus(row,entry.personId);
       }
       if(send){
         if(status==="PENDING")send.textContent="נשלח · ממתין לתשובה";
@@ -36,21 +49,23 @@ async function refreshConfirmationStatuses(){
 }
 function sendStatusLabel(confirmation){if(!confirmation)return "";return confirmation.status==="FAILED"?"אין הרשאות שליחה":"נשלח"}
 async function sendConfirmation(entry,button,week,parsha){
-  let status=document.getElementById("send-status-"+CSS.escape(entry.personId));
-  if(!status){status=document.createElement("span");status.className="confirmation-status";status.id="send-status-"+entry.personId;button.parentElement.appendChild(status);}
+  if(button.dataset.sending==="true")return;
+  button.dataset.sending="true";
+  const row=button.closest(".confirmation-row");
+  const status=getConfirmationStatus(row,entry.personId);
   button.disabled=true;
-  if(status)status.textContent="שולח...";
+  status.textContent="שולח...";
   button.title="";
   try{
     const reason=reasonText(entry.reasons);
     const body="עליה לתורה לשבת פרשת "+parsha+".\nבשבת הקרובה נמצאת מועמד לעליה לתורה עבור "+reason+", נא לאשר הגעה בזמן.";
     const result=await api("/api/family/aliyah-confirmation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({week,personId:entry.personId,parsha,reason,body})});
-    if(status)status.textContent=result.sent?"נשלח":result.queued?"ממתין לשליחה":"אין הרשאות שליחה";
+    status.textContent=result.sent?"נשלח":result.queued?"ממתין לשליחה":"אין הרשאות שליחה";
     button.title=result.sent?"ההתראה נשלחה בהצלחה":result.queued?"ההתראה תישלח לאחר שבת או חג":"לא נמצא מכשיר עם הרשאת התראות המשויך לאיש הקשר";
   }catch(e){
-    if(status)status.textContent="שגיאה בשליחה";
+    status.textContent="שגיאה בשליחה";
     button.title=e.message||"לא ניתן לשלוח את ההתראה";
-  }finally{button.disabled=false}
+  }finally{button.disabled=false;button.dataset.sending="false"}
 }
 async function load(){
   const shabbat=$("parsha").value;if(!shabbat)return;
