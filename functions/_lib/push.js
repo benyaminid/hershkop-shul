@@ -232,6 +232,24 @@ export async function getPrefs(env, endpoint) {
   return data.subs[await hashEndpoint(endpoint)]?.prefs || null;
 }
 
+// Link an existing browser subscription to the authenticated account when settings are opened.
+// This repairs older subscriptions that were saved before identity linking was added.
+export async function linkSubscriptionIdentity(env, endpoint, identity) {
+  if (!identity || typeof identity !== "object") return false;
+  const data = await loadSubs(env);
+  const sub = data.subs[await hashEndpoint(endpoint)];
+  if (!sub) return false;
+  sub.identity = {
+    ...(sub.identity || {}),
+    personId: identity.personId || sub.identity?.personId || null,
+    familyId: identity.familyId || sub.identity?.familyId || null,
+    adminId: identity.adminId || sub.identity?.adminId || null
+  };
+  sub.updatedAt = Date.now();
+  await saveSubs(env, data);
+  return true;
+}
+
 export async function takeOutbox(env, endpoint) {
   const data = await loadSubs(env);
   const sub = data.subs[await hashEndpoint(endpoint)];
