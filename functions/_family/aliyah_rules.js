@@ -38,7 +38,7 @@ function requiredString(value, name) {
 }
 
 function addCandidate(roster, event, person, reasonCode) {
-  const key = event.shabbatDate + "|" + event.familyId + "|" + person.personId;
+  const key = event.shabbatDate + "|" + person.personId;
   let entry = roster.get(key);
   if (!entry) {
     const tribalStatus = person.tribalStatus || "UNKNOWN";
