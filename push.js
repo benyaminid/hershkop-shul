@@ -180,7 +180,7 @@
       }else{
         html='<p><strong>מחשב:</strong></p><ol><li>לחצו על סמל המנעול או הגדרות האתר שליד שורת הכתובת.</li><li>פתחו הרשאות אתר ← התראות.</li><li>שנו את ההרשאה ל"איפוס" או "שאל", או הסירו את החסימה.</li><li>רעננו את האתר, לחצו "בדיקת התראות" ובחרו "אפשר".</li></ol>';
       }
-      if(Notification.permission==='denied')html+='<p><strong>שימו לב:</strong> כשהדפדפן מדווח שההרשאה חסומה, האתר לא יכול לפתוח מחדש את חלון האישור. צריך לשנות את ההרשאה בהגדרות המכשיר או הדפדפן.</p>';
+      if(window.Notification&&Notification.permission==='denied')html+='<p><strong>שימו לב:</strong> כשהדפדפן מדווח שההרשאה חסומה, האתר לא יכול לפתוח מחדש את חלון האישור. צריך לשנות את ההרשאה בהגדרות המכשיר או הדפדפן.</p>';
       helpBox.innerHTML=html;
       helpBox.classList.toggle('show');
       helpBtn.setAttribute('aria-expanded',helpBox.classList.contains('show')?'true':'false');
