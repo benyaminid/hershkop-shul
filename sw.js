@@ -1,4 +1,4 @@
-const CACHE="hershkop-shul-v301";
+const CACHE="hershkop-shul-v302";
 const CORE=["./","./manifest.webmanifest"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
@@ -36,7 +36,7 @@ self.addEventListener("notificationclick",event=>{
         });
         const result=await response.json().catch(()=>({}));
         await self.registration.showNotification(response.ok?"תשובתך נשמרה":"לא ניתן לשמור את התשובה",{
-          body:response.ok?(event.action==="aliyah-yes"?"אישרת הגעה לעלייה לתורה.":"עדכנת שלא תגיע לעלייה לתורה."):(result.error||"נסה שוב או פנה לגבאי."),
+          body:response.ok?(event.action==="aliyah-yes"?"סימנת שאתה מעוניין בעלייה לתורה.":"סימנת שאינך מעוניין בעלייה לתורה."):(result.error||"נסה שוב או פנה לגבאי."),
           tag:"aliyah-response-"+data.week+"-"+data.personId,
           dir:"rtl",lang:"he",vibrate:[200,100,200],data:{url:"/aliyot.html"}
         });
