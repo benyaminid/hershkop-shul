@@ -4,6 +4,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const hebrewNumeral=window.HershkopHebrewNumeral;
 function markedHebrewNumeral(n){return n.length===1?n+"’":n.slice(0,-1)+"״"+n.slice(-1)}
 function hebrewDateWords(s){const d=new Date(s+"T12:00:00Z"),parts=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-hebrew-nu-latn",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jerusalem"}).formatToParts(d).map(x=>[x.type,x.value])),month=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{month:"long",timeZone:"Asia/Jerusalem"}).format(d),day=hebrewNumeral(parts.day),year=hebrewNumeral(Number(parts.year)-5000);return markedHebrewNumeral(day)+" "+month+" "+markedHebrewNumeral(year)}
+function hebrewDateWithWeekday(s){const d=new Date(s+"T12:00:00Z"),weekday=new Intl.DateTimeFormat("he-IL",{weekday:"long",timeZone:"Asia/Jerusalem"}).format(d);return "יום "+weekday+" "+hebrewDateWords(s)}
 function hebrewDate(s){return new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jerusalem"}).format(new Date(s+"T12:00:00Z"))}
 function currentSunday(){const d=new Date(),n=d.getDay();d.setDate(d.getDate()-n);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function sundayForShabbat(s){const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-6);return d.toISOString().slice(0,10)}
@@ -79,7 +80,7 @@ async function load(){
   $("status").textContent="טוען...";
   try{
     const d=await api("/api/family/aliyot?week="+encodeURIComponent(week));
-    $("window").textContent="טווח השבוע: "+hebrewDateWords(d.eventWindowStart)+" עד "+hebrewDateWords(d.eventWindowEnd);
+    $("window").innerHTML="טווח השבוע:\n<strong>מיום "+hebrewDateWords(d.eventWindowStart)+" ("+esc(hebrewDateWithWeekday(d.eventWindowStart).replace(/^יום /,""))+") ועד "+esc(hebrewDateWithWeekday(d.eventWindowEnd))+"</strong>";
     const parsha=$("parsha").selectedOptions[0]?.textContent||"";
     $("roster").innerHTML=d.roster.length?d.roster.map(x=>{
       const confirmation=confirmationLabel(x.confirmation?.status);
@@ -91,7 +92,7 @@ async function load(){
       const entry=d.roster.find(x=>x.personId===button.dataset.person);
       button.addEventListener("click",()=>sendConfirmation(entry,button,week,parsha));
     });
-    if(d.latestRun){const run=d.latestRun,done=run.status==="COMPLETED";$("status").textContent=done?"החישוב האחרון הושלם בהצלחה":"מצב החישוב האחרון: "+esc(run.status)}
+
   }catch(e){$("status").textContent=e.message}
 }
 async function init(){
