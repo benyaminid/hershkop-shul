@@ -436,13 +436,13 @@ export async function resolvePushTargets(env, input = {}) {
   for (const p of personRows.results || []) labels.set("person:" + p.id, [p.firstName, p.lastName].filter(Boolean).join(" "));
   for (const a of adminRows.results || []) labels.set("admin:" + a.id, a.email);
   const recipients = [...recipientKeys].map(key => labels.get(key) || (key.startsWith("device:") ? "מנוי ללא שיוך" : "משתמש")).sort((a, b) => a.localeCompare(b, "he"));
-  return { hashes: matched.map(x => x.hash), recipientCount: recipientKeys.size, deviceCount: matched.length, recipients: recipients.slice(0, 30) };
+  return { hashes: matched.map(x => x.hash), recipientCount: recipientKeys.size, deviceCount: matched.length, recipients: recipients.slice(0, 30), subsData };
 }
 
 // Admin broadcast: send one manual message to the selected audience, deduplicating devices across overlapping groups.
-export async function broadcastEvent(env, body, selection = { all: true }) {
-  const target = await resolvePushTargets(env, selection);
-  const data = await loadSubs(env);
+export async function broadcastEvent(env, body, selection = { all: true }, resolvedTarget = null) {
+  const target = resolvedTarget || await resolvePushTargets(env, selection);
+  const data = target.subsData || await loadSubs(env);
   const now = Date.now();
   const hold = quietEndIfActive(now);
   const msg = { cat: "broadcast", title: "הרשקופ-שול", body, url: "/", at: now };
