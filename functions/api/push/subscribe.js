@@ -21,6 +21,11 @@ export async function onRequest({ request, env }) {
     const actor = await principal(request, env);
     if (actor?.type === "ADMIN") {
       identity = { adminId: actor.userId };
+      if (actor.familyId) {
+        const email = await emailFor(request, env);
+        const member = email ? await env.FAMILY_DB.prepare("SELECT person_id AS personId FROM user_permissions WHERE family_id=? AND lower(google_account_email)=lower(?) AND approval_status='APPROVED' AND is_active=1 LIMIT 1").bind(actor.familyId, email).first() : null;
+        if (member?.personId) identity = { ...identity, personId: member.personId, familyId: actor.familyId };
+      }
     } else if (actor?.type === "FAMILY_USER" && actor.familyId) {
       const email = await emailFor(request, env);
       const member = email ? await env.FAMILY_DB.prepare("SELECT person_id AS personId FROM user_permissions WHERE family_id=? AND lower(google_account_email)=lower(?) AND approval_status='APPROVED' AND is_active=1 LIMIT 1").bind(actor.familyId, email).first() : null;
