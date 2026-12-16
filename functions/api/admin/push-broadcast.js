@@ -1,5 +1,5 @@
 import { json, sameOrigin, isAdmin } from "../../_lib/admin-auth.js";
-import { broadcastEvent } from "../../_lib/push.js";
+import { broadcastEvent, resolvePushTargets } from "../../_lib/push.js";
 
 // Admin-only broadcast to all active Push subscribers, regardless of notification category preferences.
 export async function onRequest({ request, env, waitUntil }) {
@@ -14,9 +14,10 @@ export async function onRequest({ request, env, waitUntil }) {
     const body = typeof input?.body === "string" ? input.body.trim() : "";
     const selection = input?.selection && typeof input.selection === "object" ? input.selection : { all: true };
     if (!body || body.length > 500) return json({ error: "יש להזין הודעה באורך של עד 500 תווים" }, 400);
+    const target = await resolvePushTargets(env, selection);
     if (waitUntil) {
       waitUntil(broadcastEvent(env, body, selection));
-      return json({ success: true, accepted: true });
+      return json({ success: true, accepted: true, recipients: target.recipientCount, devices: target.deviceCount });
     }
     const result = await broadcastEvent(env, body, selection);
     return json({ success: true, ...result });
