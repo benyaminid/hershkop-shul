@@ -16,7 +16,7 @@ export async function onRequest({ request, env, waitUntil }) {
     const reason = String(input.reason || "").trim();
     const body = String(input.body || "").trim();
     const date = new Date(week + "T00:00:00.000Z");
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(week) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== week || date.getUTCDay() !== 0) return json({ error: "תאריך השבוע אינו תקין" }, 400);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== week || date.getUTCDay() !== 0) return json({ error: "תאריך השבוע אינו תקין" }, 400);
     if (!personId || personId.length > 128 || !parsha || parsha.length > 80 || !reason || reason.length > 180 || !body || body.length > 500) return json({ error: "פרטי האימות חסרים או ארוכים מדי" }, 400);
     const result = await sendAliyahConfirmation(env, { week, personId, parsha, reason, body });
     return json({ success: true, ...result });
