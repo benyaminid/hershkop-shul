@@ -26,7 +26,7 @@ function renderBanners(){
   root.innerHTML=current+(previous?'<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:12px 0">מודעות קודמות ('+banners.filter(b=>b!==currentBanner).length+')</summary><div style="padding-top:8px">'+previous+'</div></details>':"");
 }
 async function loadBanners(){
-  try{await loadPushOptions();const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("")}
+  try{const data=await api("/api/banners");banners=Array.isArray(data.banners)?data.banners:[];renderBanners();bannerMessage("")}
   catch(e){bannerMessage("טעינת המודעות נכשלה: "+e.message,true)}
 }
 async function saveBanners(){
@@ -54,8 +54,10 @@ async function loadPushOptions(){
   }catch(e){message($("globalPushPreviewMsg"),"טעינת קהלי היעד נכשלה: "+e.message,true)}
 }
 async function previewPush(){
-  const selection=pushSelection(),button=$("globalPushPreview");
+  const button=$("globalPushPreview");
   button.disabled=true;message($("globalPushPreviewMsg"),"מחשב את רשימת הנמענים...");
+  await loadPushOptions();
+  const selection=pushSelection();
   try{
     const data=await api("/api/admin/push-targets",{method:"POST",body:JSON.stringify({selection})});
     lastPushPreview={key:pushSelectionKey(),data};
@@ -66,6 +68,8 @@ async function previewPush(){
   }catch(e){lastPushPreview=null;message($("globalPushPreviewMsg"),"לא ניתן להציג נמענים: "+e.message,true)}
   finally{button.disabled=false}
 }
+const pushDetails=$("pushAudience").closest("details");
+if(pushDetails)pushDetails.addEventListener("toggle",()=>{if(pushDetails.open)loadPushOptions()});
 document.querySelectorAll("[data-push-audience]").forEach(el=>el.addEventListener("change",invalidatePushPreview));
 $("pushFamilies").addEventListener("change",invalidatePushPreview);
 $("pushPeople").addEventListener("change",invalidatePushPreview);
