@@ -61,22 +61,31 @@ function cleanRows(rows,isPledge=false){
  });
 }
 export async function onRequest({request,env}){
+ let stage="admin_auth";
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  if(!await isAdmin(request,env))return json({error:"נדרשת הרשאת מנהל"},403);
  try{
+  stage="sheets_config";
   if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
   const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
   const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
+  stage="sheets_fetch";
   const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},cf:{cacheTtl:0}});
   if(!response.ok)throw new Error("SHEETS_FETCH_FAILED");
+  stage="sheets_json";
   const source=await response.json();
   if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
+  stage="normalize_sheets";
   const donations=cleanRows(source.donations,false).map(row=>({...row,isGeneralDonation:isGeneralDonation(row)}));
+  stage="derive_pledge_dates";
   const pledges=await addDerivedPledgeMonths(cleanRows(source.pledges,true));
+  stage="standing_orders_db";
   const standingOrdersResult=await env.FAMILY_DB.prepare("SELECT so.standing_order_id AS id,so.person_id AS personId,so.family_id AS familyId,so.customer_name AS customerName,so.phone_number AS phone,so.email,so.payment_progress AS paymentProgress,so.amount_ils AS amount,p.first_name || ' ' || p.last_name AS personName,f.family_name AS familyName,so.source_row AS sourceRow FROM standing_orders so LEFT JOIN persons p ON p.person_id=so.person_id AND p.family_id=so.family_id LEFT JOIN families f ON f.family_id=so.family_id WHERE (p.is_active=1 OR p.person_id IS NULL) AND (f.is_active=1 OR f.family_id IS NULL) ORDER BY f.family_name,p.last_name,p.first_name,so.source_row").all();
+  stage="normalize_standing_orders";
   const standingOrdersFromSheet=Array.isArray(source.standingOrders);
   const standingOrders=standingOrdersFromSheet?cleanStandingOrders(source.standingOrders,standingOrdersResult.results||[]):(standingOrdersResult.results||[]);
 
+  stage="build_response";
   const donationTotal=donations.reduce((s,x)=>s+x._displayAmount,0);
   // Every family donation, including general donations, reduces the family's outstanding pledges.
   const creditedDonations=donationTotal;
@@ -84,5 +93,5 @@ export async function onRequest({request,env}){
   const balance=pledgeTotalRaw-creditedDonations;
   const outstandingPledgeTotal=Math.max(0,balance);
   return json({donations,pledges,standingOrders,standingOrdersFromSheet,summary:{donationCount:donations.length,pledgeCount:pledges.length,standingOrderCount:standingOrders.length,donationTotal,pledgeTotal:outstandingPledgeTotal,pledgeTotalRaw,creditedDonations,balance,isDebt:balance>0},updatedAt:source.generatedAt||new Date().toISOString()});
- }catch(e){console.error("Admin donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את כלל התרומות וההתחייבויות"},503)}
+ }catch(e){const detail=String(e?.message||e||"Unknown").slice(0,240);console.error("Admin donations load failed",stage,detail);return json({error:"לא ניתן לטעון את כלל התרומות וההתחייבויות",diagnostic:{stage,detail}},503)}
 }
