@@ -34,7 +34,7 @@ function startReportRefresh(){if(reportTimer)clearInterval(reportTimer);refreshR
 $("completion-report").addEventListener("toggle",()=>{if($("completion-report").open)startReportRefresh();else if(reportTimer){clearInterval(reportTimer);reportTimer=null}});
 function filterFamilies(){
  const query=String($("family-search").value||"").trim().toLocaleLowerCase("he");
- const normalize=value=>String(value??"").toLocaleLowerCase("he").replace(/[\\s\\-().+]/g,"");
+ const normalize=value=>String(value??"").toLocaleLowerCase("he").replace(/[\s().+-]/g,"");
  const needle=normalize(query);
  const cards=[...$("families").querySelectorAll(".family")];let visible=0;
  cards.forEach(card=>{const haystack=normalize(card.dataset.search||"");const match=!needle||haystack.includes(needle);card.hidden=!match;if(match)visible++});
