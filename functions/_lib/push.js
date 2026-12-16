@@ -254,7 +254,7 @@ export async function takeOutbox(env, endpoint) {
   const data = await loadSubs(env);
   const sub = data.subs[await hashEndpoint(endpoint)];
   if (!sub || !sub.outbox?.length) return [];
-  const messages = sub.outbox.map(({ cat, title, body, url }) => ({ cat, title, body, url }));
+  const messages = sub.outbox.map(({ cat, title, body, url, actions, data }) => ({ cat, title, body, url, ...(Array.isArray(actions) ? { actions } : {}), ...(data && typeof data === "object" ? { data } : {}) }));
   sub.outbox = [];
   await saveSubs(env, data);
   return messages;
@@ -493,4 +493,74 @@ export async function broadcastEvent(env, body, selection = { all: true }, resol
   await saveSubs(env, data);
   if (!hold) await deliver(env, data, target.hashes);
   return { recipients: target.recipientCount, devices: target.deviceCount, queued };
+}
+
+
+// ---------- Torah aliyah confirmations ----------
+function aliyahConfirmationKey(week, personId) {
+  return "aliyah-confirmations/" + week + "/" + personId + ".json";
+}
+
+export async function getAliyahConfirmationStatus(env, week, personId) {
+  if (!env.PRODUCT_IMAGES || !/^\\d{4}-\\d{2}-\\d{2}$/.test(week || "") || !personId) return null;
+  return readJson(env, aliyahConfirmationKey(week, personId), null);
+}
+
+export async function sendAliyahConfirmation(env, { week, personId, parsha, reason, body }) {
+  if (!env.PRODUCT_IMAGES || !env.FAMILY_DB) throw new Error("PushStorageUnavailable");
+  const person = await env.FAMILY_DB.prepare(
+    "SELECT person_id AS id FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.person_id=? AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' LIMIT 1"
+  ).bind(personId).first();
+  if (!person) throw new Error("PersonNotFound");
+
+  const data = await loadSubs(env);
+  const matches = Object.entries(data.subs || {}).filter(([, sub]) => sub.identity?.personId === personId);
+  const devices = matches.map(([id]) => id);
+  if (!devices.length) return { devices: 0, queued: false };
+
+  const token = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  const record = {
+    week, personId, parsha, reason, status: "PENDING",
+    token, sentAt: new Date().toISOString(), response: null, respondedAt: null
+  };
+  await writeJson(env, aliyahConfirmationKey(week, personId), record);
+
+  const now = Date.now();
+  const hold = quietEndIfActive(now);
+  for (const id of devices) {
+    const sub = data.subs[id];
+    const message = {
+      cat: "aliyah",
+      title: "אימות עליה לתורה",
+      body,
+      url: "/aliyot.html",
+      actions: [
+        { action: "aliyah-yes", title: "כן, אגיע" },
+        { action: "aliyah-no", title: "לא אגיע" }
+      ],
+      data: { kind: "aliyah-confirmation", week, personId, token, url: "/aliyot.html" },
+      at: now
+    };
+    if (hold) sub.pending = (sub.pending || []).concat({ ...message, dueAt: hold }).slice(-20);
+    else sub.outbox = (sub.outbox || []).concat(message).slice(-5);
+  }
+  await saveSubs(env, data);
+  if (!hold) await deliver(env, data, devices);
+  return { devices: devices.length, queued: !!hold };
+}
+
+export async function recordAliyahResponse(env, { endpoint, week, personId, token, response }) {
+  if (!validEndpoint(endpoint) || !["YES", "NO"].includes(response)) throw new Error("InvalidResponse");
+  const data = await loadSubs(env);
+  const sub = data.subs[await hashEndpoint(endpoint)];
+  if (!sub || sub.identity?.personId !== personId) throw new Error("SubscriptionIdentityMismatch");
+  const key = aliyahConfirmationKey(week, personId);
+  const record = await readJson(env, key, null);
+  if (!record || !token || record.token !== token) throw new Error("ConfirmationNotFound");
+  if (record.status !== "PENDING") return { status: record.status, alreadyAnswered: true };
+  record.status = response;
+  record.response = response;
+  record.respondedAt = new Date().toISOString();
+  await writeJson(env, key, record);
+  return { status: response, alreadyAnswered: false };
 }
