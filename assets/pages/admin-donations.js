@@ -46,12 +46,37 @@ function renderOutstandingDebtors(){
  $("pledge-count").textContent=people.length+" חייבים";
  target.innerHTML=people.length?'<strong>רשימת החייבים ('+people.length+')</strong><ol>'+people.map((p,i)=>'<li><details class="debtor-detail"><summary class="debt-row"><span>'+esc(p.name)+'</span><strong>'+money(p.debt)+'</strong></summary><div class="debtor-detail-body"><div class="debtor-balance">יתרה לתשלום: <strong>'+money(p.debt)+'</strong></div>'+debtorDetailsHtml(p.pledgeRows,"פירוט התחייבויות")+debtorDetailsHtml(p.donationRows,"תרומות שנזקפו לזכותו")+'</div></details></li>').join("")+'</ol>':'<p class="debt-empty">אין כרגע יתרות התחייבות לתשלום.</p>';
 }
+function progressStatus(value){
+ const s=String(value??"").normalize("NFC").trim();
+ if(/^ללא\\s+הגבלה$/i.test(s))return "active";
+ const m=s.match(/^(\\d+)\\s*\\/\\s*(\\d+)$/);
+ if(!m)return "unknown";
+ return Number(m[1])>=Number(m[2])?"completed":"active";
+}
+function standingOrderSummary(){
+ const rows=data.standingOrders||[];
+ const active=rows.filter(r=>progressStatus(r.paymentProgress)==="active");
+ const completed=rows.filter(r=>progressStatus(r.paymentProgress)==="completed");
+ $("standing-active-count").textContent=active.length+" הוראות פעילות";
+ $("standing-active-total").textContent=totalMoney(active.reduce((s,r)=>s+(Number(r.amount)||0),0));
+ $("standing-completed-count").textContent=completed.length+" הוראות שהסתיימו";
+ $("standing-completed-total").textContent=totalMoney(completed.reduce((s,r)=>s+(Number(r.amount)||0),0));
+ $("standing-completed-toggle").setAttribute("aria-expanded",String(!$("standing-completed-list").hidden));
+ const people=new Map();
+ completed.forEach(r=>{
+  const key=r.personId||r.phone||r.customerName||"unknown";
+  if(!people.has(key))people.set(key,{name:r.personName||r.familyName||r.customerName||"איש קשר",orders:[]});
+  people.get(key).orders.push(r);
+ });
+ $("standing-completed-list").innerHTML=completed.length?'<strong>אנשי קשר והוראות שהסתיימו ('+completed.length+')</strong>'+Array.from(people.values()).map(p=>'<details class="standing-order-person"><summary><span>'+esc(p.name)+'</span><span>'+p.orders.length+' הוראות</span></summary><div class="standing-order-list">'+p.orders.map(o=>'<article class="standing-order-row"><div><strong>'+money(o.amount)+'</strong><span>'+esc(o.customerName||"")+'</span></div><small>סבב חיוב אחרון: '+esc(o.paymentProgress||"לא צוין")+'</small><small>'+esc(o.phone||"")+(o.email?" · "+esc(o.email):"")+'</small></article>').join("")+'</div></details>').join(""):'<p class="debt-empty">לא נמצאו הוראות קבע שהגיעו למכסה.</p>';
+}
 function renderStandingOrders(){
  const target=$("standing-orders-list"),rows=data.standingOrders||[],q=$("search").value.trim().toLocaleLowerCase("he"),filtered=rows.filter(r=>!q||[r.customerName,r.personName,r.familyName,r.phone,r.email,r.paymentProgress,String(r.amount)].some(v=>String(v??"").toLocaleLowerCase("he").includes(q)));
  const people=new Map();filtered.forEach(r=>{const key=r.personId;if(!people.has(key))people.set(key,{personName:r.personName,familyName:r.familyName,orders:[]});people.get(key).orders.push(r)});
- const html=Array.from(people.values()).map(p=>"<details class=\"standing-order-person\"><summary><span>"+esc(p.personName||p.familyName||"איש קשר")+"</span><span>"+p.orders.length+" הוראות</span></summary><div class=\"standing-order-list\">"+p.orders.map(o=>"<article class=\"standing-order-row\"><div><strong>"+money(o.amount)+"</strong><span>"+esc(o.customerName||"")+"</span></div><small>התקדמות: "+esc(o.paymentProgress||"לא צוין")+" · "+esc(o.phone||"")+"</small><small>"+esc(o.email||"")+"</small></article>").join("")+"</div></details>").join("");
- target.innerHTML=html||"<p class=\"status\">לא נמצאו הוראות קבע מתאימות.</p>";
+ const html=Array.from(people.values()).map(p=>"<details class=\\"standing-order-person\\"><summary><span>"+esc(p.personName||p.familyName||"איש קשר")+"</span><span>"+p.orders.length+" הוראות</span></summary><div class=\\"standing-order-list\\">"+p.orders.map(o=>"<article class=\\"standing-order-row\\"><div><strong>"+money(o.amount)+"</strong><span>"+esc(o.customerName||"")+"</span></div><small>התקדמות: "+esc(o.paymentProgress||"לא צוין")+" · "+esc(o.phone||"")+"</small><small>"+esc(o.email||"")+"</small></article>").join("")+"</div></details>").join("");
+ target.innerHTML=html||"<p class=\\"status\\">לא נמצאו הוראות קבע מתאימות.</p>";
  $("standing-orders-count").textContent=filtered.length+" הוראות · "+people.size+" אנשי קשר";
+ standingOrderSummary();
 }
 async function render(){const s=data.summary;$("donation-total").textContent=totalMoney(s.donationTotal);$("pledge-total").textContent=totalMoney(s.pledgeTotal);$("donation-count").textContent=s.donationCount+" רשומות";$("pledge-count").textContent=s.pledgeCount+" רשומות";$("updated").textContent="עודכן: "+new Date(data.updatedAt).toLocaleString("he-IL");renderList(data.donations,"donations-list");renderList(data.pledges,"pledges-list");renderOutstandingDebtors();renderStandingOrders()}
 async function load(){const b=$("refresh");if(b)b.disabled=true;$("gate").hidden=false;$("gate").textContent="טוען נתוני תרומות והתחייבויות...";try{const r=await fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}),s=await r.json();if(!r.ok||!s.authenticated||s.role!=="ADMIN")throw Error("העמוד זמין למנהלי האתר בלבד. התחבר תחילה דרך ניהול האתר.");const response=await fetch("/api/admin/donations",{credentials:"same-origin",cache:"no-store"}),result=await response.json();if(!response.ok)throw Error(result.error||"לא ניתן לטעון נתונים");data=result;$("gate").hidden=true;$("content").hidden=false;render()}catch(e){$("gate").innerHTML='<p class="muted error">'+esc(e.message)+'</p><a class="btn" href="./admin.html">מעבר להתחברות מנהלים</a>'}finally{if(b)b.disabled=false}}
