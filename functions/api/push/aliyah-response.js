@@ -1,9 +1,8 @@
-import { json, sameOrigin } from "../../_lib/admin-auth.js";
+import { json } from "../../_lib/admin-auth.js";
 import { recordAliyahResponse } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!sameOrigin(request)) return json({ error: "Request rejected" }, 403);
   if (!env.PRODUCT_IMAGES) return json({ error: "Push storage unavailable" }, 503);
   try {
     const raw = await request.text();
