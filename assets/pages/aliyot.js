@@ -11,6 +11,25 @@ function reviewReasonLabel(code){const labels={ACTIVE_HEAD_MISSING:"לא נמצ�
 function statusName(x){return({COHEN:"כהן",LEVI:"לוי",ISRAEL:"ישראל",UNKNOWN:"לא ידוע",NOT_APPLICABLE:"לא רלוונטי"})[x]||x||"לא ידוע"}
 function reasonText(reasons){return reasons.map(r=>r.eventType==="YAHRZEIT"?"פטירה של "+(r.subjectName||"קרוב משפחה"):"יומולדת ל"+(r.subjectName||"בן משפחה")).join(" וגם ")}
 function confirmationLabel(status){return status==="YES"?"מעוניין בעלייה":status==="NO"?"לא מעוניין בעלייה":""}
+let activeWeek="";
+async function refreshConfirmationStatuses(){
+  if(!activeWeek||$("app").hidden)return;
+  try{
+    const d=await api("/api/family/aliyot?week="+encodeURIComponent(activeWeek));
+    for(const entry of d.roster||[]){
+      const tag=$("response-status-"+entry.personId);
+      const send=$("send-status-"+entry.personId);
+      const status=entry.confirmation?.status||"";
+      if(tag){tag.textContent=confirmationLabel(status);tag.className="aliyah-response-tag "+(status==="YES"?"response-yes":status==="NO"?"response-no":"");tag.hidden=!confirmationLabel(status);}
+      if(send){
+        if(status==="PENDING")send.textContent="נשלח · ממתין לתשובה";
+        else if(status==="FAILED")send.textContent="אין הרשאות שליחה";
+        else if(status==="YES")send.textContent="אושר";
+        else if(status==="NO")send.textContent="סורב";
+      }
+    }
+  }catch(e){/* Keep the last displayed status when a background refresh fails. */}
+}
 function sendStatusLabel(confirmation){if(!confirmation)return "";return confirmation.status==="FAILED"?"אין הרשאות שליחה":"נשלח"}
 async function sendConfirmation(entry,button,week,parsha){
   const status=document.getElementById("send-status-"+CSS.escape(entry.personId));
@@ -30,7 +49,7 @@ async function sendConfirmation(entry,button,week,parsha){
 }
 async function load(){
   const shabbat=$("parsha").value;if(!shabbat)return;
-  const week=sundayForShabbat(shabbat);
+  const week=sundayForShabbat(shabbat);activeWeek=week;
   $("status").textContent="טוען...";
   try{
     const d=await api("/api/family/aliyot?week="+encodeURIComponent(week));
@@ -39,7 +58,7 @@ async function load(){
     $("roster").innerHTML=d.roster.length?d.roster.map(x=>{
       const confirmation=confirmationLabel(x.confirmation?.status);
       const sendStatus=sendStatusLabel(x.confirmation);
-      const responseTag=confirmation?'<span class="aliyah-response-tag '+(x.confirmation.status==="YES"?"response-yes":"response-no")+'">'+esc(confirmation)+'</span>':"";
+      const responseTag='<span id="response-status-'+esc(x.personId)+'" class="aliyah-response-tag '+(x.confirmation?.status==="YES"?"response-yes":x.confirmation?.status==="NO"?"response-no":"")+'"'+(confirmation?"":" hidden")+'>'+esc(confirmation)+'</span>';
       return '<div class="entry"><div class="name">'+esc(x.personName)+' '+responseTag+'</div><div class="entry-meta"><span class="tag">מעמד: '+esc(statusName(x.tribalStatus))+'</span>'+(x.isActiveCommunityMember?' <span class="community-active-tag">חבר קהילה פעיל</span>':'')+'</div><div class="reason">'+x.reasons.map(r=>esc(r.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+esc(r.subjectName||"")+" · "+hebrewDateWords(r.eventDate)).join("<br>")+'</div><div class="confirmation-row"><button type="button" class="confirm-aliyah" data-person="'+esc(x.personId)+'">שליחת בקשת אימות</button><span class="confirmation-status" id="send-status-'+esc(x.personId)+'">'+esc(sendStatus)+'</span></div></div>';
     }).join(""):'<p class="muted">אין כרגע מועמדים לעלייה בשבוע זה.</p>';
     $("roster").querySelectorAll(".confirm-aliyah").forEach(button=>{
@@ -65,3 +84,4 @@ async function init(){
 }
 $("parsha").onchange=load;
 init();
+setInterval(refreshConfirmationStatuses,5000);
