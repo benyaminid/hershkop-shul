@@ -48,7 +48,7 @@ export async function onRequest({request,env}){
   ops.push(person(headId,familyId,"HEAD",r.firstName,r.lastName,"M",r.tribalStatus,r.nickname||null));
   if(r.birthDate)ops.push(birth(headId,familyId,r.birthDate));
   if(r.spouseName){const id=crypto.randomUUID();ops.push(person(id,familyId,"SPOUSE",r.spouseName,r.lastName,"F","NOT_APPLICABLE"));}
-  r.children.forEach((c,i)=>{const id=crypto.randomUUID(),trib=c.gender==="M"?r.tribalStatus:(c.gender==="F"?"NOT_APPLICABLE":"UNKNOWN");ops.push(person(id,familyId,"CHILD",c.name,r.lastName,c.gender,trib,null,i+1));if(c.birthDate)ops.push(birth(id,familyId,c.birthDate));});
+  r.children.forEach((c,i)=>{const id=crypto.randomUUID(),trib=c.gender==="F"?"NOT_APPLICABLE":"UNKNOWN";ops.push(person(id,familyId,"CHILD",c.name,r.lastName,c.gender,trib,null,i+1));if(c.birthDate)ops.push(birth(id,familyId,c.birthDate));});
   for(const [role,name,date] of [["FATHER",r.fatherName,r.fatherDate],["MOTHER",r.motherName,r.motherDate]]){
    if(!name)continue;const parentId=crypto.randomUUID();
    ops.push({table:"deceased_parents",action:"INSERT",payload:{deceased_parent_id:parentId,family_id:familyId,parent_role:role,full_name:name,death_gregorian_date:date,date_origin:date?"FROM_GREGORIAN":"UNKNOWN",death_after_sunset:"UNKNOWN",date_status:"NEEDS_REVIEW"}});
