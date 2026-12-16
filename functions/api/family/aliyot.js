@@ -1,5 +1,6 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
 import { buildAliyahRoster } from "../../_family/aliyah_rules.js";
+import { getAliyahConfirmationStatus } from "../../_lib/push.js";
 
 function eventWindowEnd(shabbat) {
   const date = new Date(shabbat + "T00:00:00.000Z");
@@ -94,6 +95,12 @@ export async function onRequest({ request, env }) {
       env.FAMILY_DB.prepare("SELECT generation_id AS generationId,started_at AS startedAt,completed_at AS completedAt,status,occurrence_count AS occurrenceCount,review_count AS reviewCount FROM event_generation_runs ORDER BY started_at DESC LIMIT 1").first()
     ]);
     const generatedAt = rows.reduce((latest, row) => row.generated_at > latest ? row.generated_at : latest, "") || latestRun?.completedAt || null;
+    if (env.PRODUCT_IMAGES) {
+      await Promise.all(roster.map(async entry => {
+        const confirmation = await getAliyahConfirmationStatus(env, week, entry.personId);
+        entry.confirmation = confirmation ? { status: confirmation.status, sentAt: confirmation.sentAt, respondedAt: confirmation.respondedAt } : null;
+      }));
+    }
     return json({
       weekStart: week,
       eventWindowStart: week,
