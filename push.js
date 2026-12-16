@@ -183,6 +183,7 @@
       if(window.Notification&&Notification.permission==='denied')html+='<p><strong>שימו לב:</strong> כשהדפדפן מדווח שההרשאה חסומה, האתר לא יכול לפתוח מחדש את חלון האישור. צריך לשנות את ההרשאה בהגדרות המכשיר או הדפדפן.</p>';
       helpBox.innerHTML=html;
       helpBox.classList.toggle('show');
+      if(helpBox.classList.contains('show'))helpBtn.insertAdjacentElement('afterend',helpBox);
       helpBtn.setAttribute('aria-expanded',helpBox.classList.contains('show')?'true':'false');
     });
 
