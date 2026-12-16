@@ -12,6 +12,7 @@ function statusName(x){return({COHEN:"כהן",LEVI:"לוי",ISRAEL:"ישראל",
 function reasonText(reasons){return reasons.map(r=>r.eventType==="YAHRZEIT"?"פטירה של "+(r.subjectName||"קרוב משפחה"):"יומולדת ל"+(r.subjectName||"בן משפחה")).join(" וגם ")}
 function confirmationLabel(status){return status==="YES"?"מעוניין בעלייה":status==="NO"?"לא מעוניין בעלייה":""}
 let activeWeek="";
+const confirmationRequestsInFlight=new Set();
 function getConfirmationStatus(row,personId){
   if(!row)return null;
   const statusId="send-status-"+personId;
@@ -49,7 +50,8 @@ async function refreshConfirmationStatuses(){
 }
 function sendStatusLabel(confirmation){if(!confirmation)return "";return confirmation.status==="FAILED"?"אין הרשאות שליחה":"נשלח"}
 async function sendConfirmation(entry,button,week,parsha){
-  if(button.dataset.sending==="true")return;
+  if(confirmationRequestsInFlight.has(entry.personId))return;
+  confirmationRequestsInFlight.add(entry.personId);
   button.dataset.sending="true";
   const row=button.closest(".confirmation-row");
   const status=getConfirmationStatus(row,entry.personId);
@@ -65,7 +67,11 @@ async function sendConfirmation(entry,button,week,parsha){
   }catch(e){
     status.textContent="שגיאה בשליחה";
     button.title=e.message||"לא ניתן לשלוח את ההתראה";
-  }finally{button.disabled=false;button.dataset.sending="false"}
+  }finally{
+    confirmationRequestsInFlight.delete(entry.personId);
+    button.disabled=false;
+    button.dataset.sending="false";
+  }
 }
 async function load(){
   const shabbat=$("parsha").value;if(!shabbat)return;
