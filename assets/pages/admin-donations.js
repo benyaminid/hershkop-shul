@@ -48,8 +48,8 @@ function renderOutstandingDebtors(){
 }
 function progressStatus(value){
  const s=String(value??"").normalize("NFC").trim();
- if(/^ללא\\s+הגבלה$/i.test(s))return "active";
- const m=s.match(/^(\\d+)\\s*\\/\\s*(\\d+)$/);
+ if(/^ללא\s+הגבלה$/i.test(s))return "active";
+ const m=s.match(/^(\d+)\s*\/\s*(\d+)$/);
  if(!m)return "unknown";
  return Number(m[1])>=Number(m[2])?"completed":"active";
 }
@@ -73,8 +73,8 @@ function standingOrderSummary(){
 function renderStandingOrders(){
  const target=$("standing-orders-list"),rows=data.standingOrders||[],q=$("search").value.trim().toLocaleLowerCase("he"),filtered=rows.filter(r=>!q||[r.customerName,r.personName,r.familyName,r.phone,r.email,r.paymentProgress,String(r.amount)].some(v=>String(v??"").toLocaleLowerCase("he").includes(q)));
  const people=new Map();filtered.forEach(r=>{const key=r.personId;if(!people.has(key))people.set(key,{personName:r.personName,familyName:r.familyName,orders:[]});people.get(key).orders.push(r)});
- const html=Array.from(people.values()).map(p=>"<details class=\\"standing-order-person\\"><summary><span>"+esc(p.personName||p.familyName||"איש קשר")+"</span><span>"+p.orders.length+" הוראות</span></summary><div class=\\"standing-order-list\\">"+p.orders.map(o=>"<article class=\\"standing-order-row\\"><div><strong>"+money(o.amount)+"</strong><span>"+esc(o.customerName||"")+"</span></div><small>התקדמות: "+esc(o.paymentProgress||"לא צוין")+" · "+esc(o.phone||"")+"</small><small>"+esc(o.email||"")+"</small></article>").join("")+"</div></details>").join("");
- target.innerHTML=html||"<p class=\\"status\\">לא נמצאו הוראות קבע מתאימות.</p>";
+ const html=Array.from(people.values()).map(p=>"<details class=\"standing-order-person\"><summary><span>"+esc(p.personName||p.familyName||"איש קשר")+"</span><span>"+p.orders.length+" הוראות</span></summary><div class=\"standing-order-list\">"+p.orders.map(o=>"<article class=\"standing-order-row\"><div><strong>"+money(o.amount)+"</strong><span>"+esc(o.customerName||"")+"</span></div><small>התקדמות: "+esc(o.paymentProgress||"לא צוין")+" · "+esc(o.phone||"")+"</small><small>"+esc(o.email||"")+"</small></article>").join("")+"</div></details>").join("");
+ target.innerHTML=html||"<p class=\"status\">לא נמצאו הוראות קבע מתאימות.</p>";
  $("standing-orders-count").textContent=filtered.length+" הוראות · "+people.size+" אנשי קשר";
  standingOrderSummary();
 }
