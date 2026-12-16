@@ -380,9 +380,9 @@ export async function resolvePushTargets(env, input = {}) {
 
   const db = env.FAMILY_DB;
   if (selection.birthdayWeek) {
-    const state = await db.prepare("SELECT (SELECT MAX(updated_at) FROM person_birth_dates) AS sourceUpdatedAt,(SELECT MAX(completed_at) FROM event_generation_runs WHERE status='COMPLETED') AS generatedAt,(SELECT COUNT(*) FROM persons p JOIN person_birth_dates b ON b.person_id=p.person_id AND b.family_id=p.family_id WHERE p.is_active=1 AND p.publish_birthday=1 AND b.date_status='COMPLETE' AND b.date_origin IN ('FROM_GREGORIAN','EXPLICIT_HEBREW') AND NOT EXISTS(SELECT 1 FROM event_occurrences e WHERE e.event_key='BIRTHDAY:'||p.person_id) AND NOT EXISTS(SELECT 1 FROM event_calculation_reviews v WHERE v.event_key='BIRTHDAY:'||p.person_id)) AS missingSharedBirthdays").first();
+    const state = await db.prepare("SELECT (SELECT MAX(updated_at) FROM person_birth_dates) AS sourceUpdatedAt,(SELECT MAX(completed_at) FROM event_generation_runs WHERE status='COMPLETED') AS generatedAt,(SELECT COUNT(*) FROM persons p JOIN person_birth_dates b ON b.person_id=p.person_id AND b.family_id=p.family_id JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND b.date_status='COMPLETE' AND b.date_origin IN ('FROM_GREGORIAN','EXPLICIT_HEBREW') AND NOT EXISTS(SELECT 1 FROM event_occurrences e WHERE e.event_key='BIRTHDAY:'||p.person_id) AND NOT EXISTS(SELECT 1 FROM event_calculation_reviews v WHERE v.event_key='BIRTHDAY:'||p.person_id)) AS missingBirthdays").first();
     const stale = state?.sourceUpdatedAt && (!state.generatedAt || Date.parse(state.generatedAt) < Date.parse(state.sourceUpdatedAt));
-    const missing = Number(state?.missingSharedBirthdays) > 0;
+    const missing = Number(state?.missingBirthdays) > 0;
     if (stale || missing) {
       const running = await db.prepare("SELECT generation_id FROM event_generation_runs WHERE status='RUNNING' LIMIT 1").first();
       if (!running) {
