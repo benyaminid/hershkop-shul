@@ -46,7 +46,7 @@ export async function onRequest(context){
    }
    if(op.table==="user_permissions"){
     const current=await env.FAMILY_DB.prepare("SELECT u.person_id,p.role,p.is_active AS personActive FROM user_permissions u LEFT JOIN persons p ON p.person_id=u.person_id AND p.family_id=u.family_id WHERE u.permission_id=? AND u.family_id=?").bind(p.permission_id,body.familyId).first();
-    if(current&&(Number(current.personActive)===0||deactivatingPeople.has(current.person_id))){p.is_active=0;p.approval_status="REVOKED";p.can_manage_family=0;p.google_account_email=null;}
+    if(current&&((current.personActive!==null&&Number(current.personActive)===0)||deactivatingPeople.has(current.person_id))){p.is_active=0;p.approval_status="REVOKED";p.can_manage_family=0;p.google_account_email=null;}
     else if(current&&["HEAD","SPOUSE"].includes(current.role)&&Number(p.is_active)===1&&p.approval_status==="APPROVED"){p.can_manage_family=1;}
     for(const key of ["contact_email","google_account_email"])if(p[key]&&(!EMAIL.test(String(p[key]))||String(p[key]).length>254))return json({error:"כתובת אימייל אינה תקינה"},400);
     if(p.approval_status!==undefined&&!["PENDING_ADMIN","APPROVED","REVOKED"].includes(p.approval_status))return json({error:"סטטוס הרשאה אינו תקין"},400);
