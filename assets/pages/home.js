@@ -312,16 +312,58 @@ init();
     deferredInstall=event;
     installButton.hidden=false;
   });
-  installButton.addEventListener("click",function(){
-    if(deferredInstall){
-      deferredInstall.prompt();
-      deferredInstall.userChoice.then(function(){deferredInstall=null;installButton.hidden=true});
-    }else if(isIOS){
-      alert('להתקנה באייפון: פתח את תפריט השיתוף בדפדפן ובחר "הוספה למסך הבית".');
-    }else{
-      alert('אם אפשרות ההתקנה לא מופיעה, פתח את תפריט הדפדפן ובחר "התקנת אפליקציה" או "הוספה למסך הבית".');
-    }
-  });
+
+  function showInstallNotice(){
+    if(document.getElementById("hs-install-notice"))return;
+    var overlay=document.createElement("div");
+    overlay.id="hs-install-notice";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.style.cssText="position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,10,25,.82);direction:rtl;font-family:Heebo,'Segoe UI',Arial,sans-serif";
+    var panel=document.createElement("div");
+    panel.style.cssText="width:100%;max-width:420px;box-sizing:border-box;padding:22px 18px;border:2px solid #e2b04a;border-radius:22px;background:#fffdf7;color:#2b2112;box-shadow:0 20px 55px #0008;text-align:right";
+    var title=document.createElement("h2");
+    title.textContent="חשוב לדעת לפני התקנת האפליקציה";
+    title.style.cssText="margin:0 0 12px;text-align:center;font-size:1.25rem";
+    var body=document.createElement("p");
+    body.textContent='כדי לקבל התראות, יש לאשר את קבלת ההתראות בחלון "התראות מהאתר" לאחר ההתקנה. אם לא אישרתם את קבלת ההתראות בחלון הזה, יש למחוק את האפליקציה מהמכשיר, להפעיל את הרשאות ההתראות דרך הדפדפן, ואז להתקין את האפליקציה מחדש.';
+    body.style.cssText="margin:0 0 18px;line-height:1.7;font-size:1rem";
+    var actions=document.createElement("div");
+    actions.style.cssText="display:flex;gap:9px;justify-content:center;flex-wrap:wrap";
+    var cancel=document.createElement("button");
+    cancel.type="button";
+    cancel.textContent="ביטול";
+    cancel.style.cssText="border:1px solid #b8860b;border-radius:12px;padding:11px 18px;background:#fff;color:#7a5b00;font:inherit;font-weight:800";
+    var proceed=document.createElement("button");
+    proceed.type="button";
+    proceed.textContent="הבנתי, המשך להתקנה";
+    proceed.style.cssText="border:0;border-radius:12px;padding:11px 18px;background:#b8860b;color:#fff;font:inherit;font-weight:800";
+    cancel.addEventListener("click",function(){overlay.remove()});
+    proceed.addEventListener("click",function(){
+      overlay.remove();
+      if(deferredInstall){
+        var promptEvent=deferredInstall;
+        deferredInstall=null;
+        promptEvent.prompt();
+        promptEvent.userChoice.then(function(){installButton.hidden=true}).catch(function(){});
+      }else if(isIOS){
+        alert('להתקנה באייפון: פתחו את תפריט השיתוף בדפדפן ובחרו "הוספה למסך הבית".');
+      }else{
+        alert('כעת פתחו את תפריט הדפדפן ובחרו "התקנת אפליקציה" או "הוספה למסך הבית".');
+      }
+    });
+    actions.appendChild(cancel);
+    actions.appendChild(proceed);
+    panel.appendChild(title);
+    panel.appendChild(body);
+    panel.appendChild(actions);
+    overlay.appendChild(panel);
+    overlay.addEventListener("click",function(event){if(event.target===overlay)overlay.remove()});
+    document.body.appendChild(overlay);
+    proceed.focus();
+  }
+
+  installButton.addEventListener("click",function(){showInstallNotice()});
   window.addEventListener("appinstalled",function(){installButton.hidden=true});
   if("serviceWorker" in navigator){
     window.addEventListener("load",function(){
