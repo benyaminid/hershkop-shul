@@ -7,6 +7,13 @@ function eventWindowEnd(shabbat) {
   return date.toISOString().slice(0, 10);
 }
 
+function isActiveStandingOrder(progress) {
+  const value = String(progress ?? "").normalize("NFC").trim();
+  if (/^ללא\s+הגבלה$/i.test(value)) return true;
+  const match = value.match(/^(\d+)\s*\/\s*(\d+)$/);
+  return Boolean(match && Number(match[1]) < Number(match[2]));
+}
+
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
   if (!(await isAdmin(request, env))) return json({ error: "נדרשת התחברות" }, 401);
@@ -50,6 +57,17 @@ export async function onRequest({ request, env }) {
       }
     }));
     const roster = buildAliyahRoster(ready);
+    const standingOrders = await env.FAMILY_DB.prepare(
+      "SELECT person_id AS personId, payment_progress AS paymentProgress FROM standing_orders WHERE person_id IS NOT NULL"
+    ).all();
+    const activeCommunityPersonIds = new Set(
+      (standingOrders.results || [])
+        .filter(order => isActiveStandingOrder(order.paymentProgress))
+        .map(order => order.personId)
+    );
+    for (const entry of roster) {
+      entry.isActiveCommunityMember = activeCommunityPersonIds.has(entry.personId);
+    }
     const review = rows.filter(row => row.calculation_status === "NEEDS_REVIEW").map(row => ({
       occurrenceId: row.occurrence_id,
       familyId: row.family_id,
