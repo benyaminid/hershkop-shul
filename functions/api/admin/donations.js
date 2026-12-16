@@ -81,7 +81,7 @@ export async function onRequest({request,env}){
    const contentType=response.headers.get("content-type")||"unknown";
    const finalUrl=new URL(response.url);
    const safeUrl=finalUrl.origin+finalUrl.pathname;
-   const preview=responseText.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,180);
+   const preview=responseText.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,180);
    throw new Error("SHEETS_NON_JSON_RESPONSE content-type="+contentType+" url="+safeUrl+" body="+preview);
   }
   if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
