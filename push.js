@@ -78,7 +78,7 @@
     if(!supported){
       warn=isIOS?'כדי לקבל התראות באייפון: פתחו את האתר בספארי, לחצו על שיתוף ← "הוסף למסך הבית", ופתחו את האתר מהאייקון שנוסף במסך הבית (נדרש iOS 16.4 ומעלה).':'הדפדפן הזה אינו תומך בהתראות מהאתר.';
     }else if(window.Notification&&Notification.permission==='denied'){
-      warn='ההתראות חסומות בדפדפן עבור האתר. יש לאפשר אותן בהגדרות הדפדפן ואז לנסות שוב.';
+      warn='הדפדפן מדווח כרגע שהרשאת ההתראות היא "חסומה". גם אם רק סגרת או התעלמת מבקשת האישור, ייתכן שהדפדפן שינה את מצב ההרשאה. כדי להציג שוב את בקשת האישור, צריך לאפס את הרשאת האתר בהגדרות הדפדפן.';
     }
     var ov=document.createElement('div');
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
@@ -182,7 +182,7 @@
       // אם המשתמש כבר חסם אותה, יש לשנות זאת בהגדרות האתר בדפדפן.
       Notification.requestPermission().then(function(perm){
         if(perm!=='granted'){
-          if(perm==='denied')throw new Error('ההתראות חסומות לאתר. יש לפתוח את הגדרות האתר בדפדפן, לשנות הרשאת התראות ל"אפשר", ואז ללחוץ שוב על בדיקת התראות.');
+          if(perm==='denied')throw new Error('הדפדפן לא מאפשר לאתר להציג כרגע את חלון האישור. צריך לאפס את הרשאת האתר בהגדרות Chrome: הגדרות האתר ← התראות ← איפוס/מחיקת ההרשאה. לאחר מכן חזור לאתר ולחץ שוב על בדיקת התראות.');
           throw new Error('לא ניתנה הרשאה להתראות. אפשר ללחוץ שוב ולבחור "אפשר".');
         }
         return getReg();
@@ -210,7 +210,7 @@
       if(!any){say('לא נבחרה אף קטגוריה. כדי לכבות הכול לחצו על "כיבוי כל ההתראות".',true);return}
       save.disabled=true;say('שומר...');
       Notification.requestPermission().then(function(perm){
-        if(perm!=='granted')throw new Error('לא ניתנה הרשאה להתראות.');
+        if(perm!=='granted')throw new Error(perm==='denied'?'הדפדפן לא מאפשר להציג את חלון האישור. אפס את הרשאת האתר בהגדרות Chrome (הגדרות האתר ← התראות ← איפוס/מחיקה), ואז נסה שוב.':'לא ניתנה הרשאה להתראות.');
         return getReg();
       }).then(function(reg){
         return reg.pushManager.getSubscription().then(function(sub){
