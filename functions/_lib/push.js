@@ -417,9 +417,22 @@ export async function resolvePushTargets(env, input = {}) {
     ...(women.results || []).map(x => x.id),
     ...(birthdayPeople.results || []).map(x => x.id)
   ]);
+
+  // Some people also have an administrator account. Older Push subscriptions
+  // stored only adminId, so resolve their approved family/person identity here.
+  const adminMembers = (selection.familyIds.length || selection.personIds.length || selection.men || selection.women || selection.birthdayWeek)
+    ? await db.prepare("SELECT a.admin_id AS adminId,u.person_id AS personId,u.family_id AS familyId FROM admin_users a JOIN user_permissions u ON lower(u.google_account_email)=lower(a.google_account_email) AND u.approval_status='APPROVED' AND u.is_active=1 JOIN families f ON f.family_id=u.family_id AND f.is_active=1 AND f.match_status='CONFIRMED' WHERE a.is_active=1 AND u.person_id IS NOT NULL").all()
+    : { results: [] };
+  const adminMemberMap = new Map((adminMembers.results || []).map(x => [x.adminId, { personId: x.personId, familyId: x.familyId }]));
   const matched = [];
   for (const [hash, sub] of Object.entries(subsData.subs || {})) {
-    const identity = sub.identity || {};
+    const storedIdentity = sub.identity || {};
+    const linked = storedIdentity.adminId ? adminMemberMap.get(storedIdentity.adminId) : null;
+    const identity = {
+      ...storedIdentity,
+      personId: storedIdentity.personId || linked?.personId || null,
+      familyId: storedIdentity.familyId || linked?.familyId || null
+    };
     const hit = selection.all ||
       (selection.admins && adminSet.has(identity.adminId)) ||
       (identity.familyId && familySet.has(identity.familyId)) ||
