@@ -11,3 +11,5 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 
 .community-active-tag{display:inline-block;padding:2px 8px;border-radius:8px;background:#1f513e;border:1px solid #347b5b;color:#d1fae5;margin-inline-start:6px;font-size:.78rem;font-weight:700;vertical-align:middle}
+
+.entry-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px}.entry-meta .tag,.entry-meta .community-active-tag{margin-inline-start:0}
