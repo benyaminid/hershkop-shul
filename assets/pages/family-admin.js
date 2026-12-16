@@ -24,6 +24,40 @@ function familyCard(f){
  const searchValues=[f.id,...f.people.flatMap(p=>[p.id,p.firstName,p.lastName,p.phoneNumber,p.nickname]),...f.permissions.flatMap(p=>[p.contactEmail,p.googleEmail]),...f.mappings.flatMap(m=>[m.sourceAnchor,m.sourceRow])].filter(Boolean).join(" ");
  return '<details class="family" data-id="'+esc(f.id)+'" data-version="'+Number(f.version)+'" data-search="'+esc(searchValues)+'"><summary><span>'+esc(displayName)+'</span></summary><div class="family-body"><section class="family-record"><h3>פרטי המשפחה</h3><div class="edit-grid">'+field("שם משפחה","family_name",f.name,"text",'maxlength="150" required')+selectField("מצב התאמה","family_match_status",f.matchStatus,[["CONFIRMED","מאומת"],["NEEDS_REVIEW","דורש בדיקה"],["REJECTED","נדחה"]])+'</div></section><h3>בני המשפחה ופרטים אישיים</h3>'+people+'<h3>הורים שנפטרו ופרטי אזכרה</h3>'+(deceased||'<p class="muted">לא נשמרו פרטי הורים שנפטרו.</p>')+'<h3>קשרים בין הורים לבני המשפחה</h3>'+(links||'<p class="muted">לא נשמרו קשרים.</p>')+'<h3>הרשאות גישה</h3>'+(permissions||'<p class="muted">לא קיימות רשומות הרשאה.</p>')+'<div class="family-actions"><button class="save-data">שמירת כל פרטי המשפחה</button><button type="button" class="save">שמירת פרטי התחברות מהירה</button><button type="button" class="delete-family">מחיקת משפחה</button></div><div class="status" role="status"></div></div></details>';
 }
+
+function renderDuplicateContacts(families){
+ const types=[
+  {key:"phone",label:"פלאפון",get:p=>p.phoneNumber,normalize:v=>String(v??"").replace(/\\D/g,"")},
+  {key:"email",label:"אימייל",get:(p,f)=>{const x=f.permissions.find(q=>q.personId===p.id);return [x?.contactEmail,x?.googleEmail].filter(Boolean)},normalize:v=>String(v??"").trim().toLocaleLowerCase("he")},
+  {key:"surname",label:"שם משפחה",get:(p,f)=>p.lastName||f.name,normalize:v=>String(v??"").trim().toLocaleLowerCase("he").replace(/\\s+/g," ")}
+ ];
+ const groups=[];
+ types.forEach(type=>{
+  const buckets=new Map();
+  families.forEach(f=>{
+   (f.people||[]).forEach(p=>{
+    const raw=type.get(p,f),values=Array.isArray(raw)?raw:[raw];
+    values.forEach(value=>{
+     const normalized=type.normalize(value);if(!normalized)return;
+     if(!buckets.has(normalized))buckets.set(normalized,{value:String(value).trim(),families:new Map()});
+     const bucket=buckets.get(normalized);
+     if(!bucket.families.has(f.id))bucket.families.set(f.id,{family:f,people:[]});
+     const entry=bucket.families.get(f.id);
+     if(!entry.people.some(x=>x.id===p.id))entry.people.push(p);
+    });
+   });
+  });
+  buckets.forEach(bucket=>{
+   if(bucket.families.size<2)return;
+   groups.push({type,value:bucket.value,matches:[...bucket.families.values()]});
+  });
+ });
+ groups.sort((a,b)=>a.type.key.localeCompare(b.type.key)||a.value.localeCompare(b.value,"he"));
+ const root=$("duplicate-contacts");
+ if(!root)return;
+ root.innerHTML=groups.length?groups.map(g=>'<section class="duplicate-group"><h4>'+esc(g.type.label)+': <bdi>'+esc(g.value)+'</bdi></h4>'+g.matches.map(m=>'<div class="duplicate-match"><b>'+esc(m.family.name||"משפחה ללא שם")+'</b><div>'+m.people.map(p=>esc(personName(p))).join(", ")+'</div></div>').join("")+'</section>').join(""):'<p class="muted">לא נמצאו נתונים כפולים בין משפחות שונות.</p>';
+ $("duplicate-count").textContent=" ("+groups.length+")";
+}
 function renderReport(d){
  const t=d.totals||{},fmt=n=>Number(n||0).toLocaleString("he-IL");
  const roleNames={HEAD:"ראשי בתי אב",SPOUSE:"בני ובנות זוג",CHILD:"ילדים"};
@@ -58,6 +92,7 @@ $("family-search").addEventListener("input",filterFamilies);
 async function load(){
  const d=await api("/api/family/admin/roster");
  $("families").innerHTML=d.families.length?d.families.map(familyCard).join(""):'<p class="muted">עדיין לא יובאו משפחות.</p>';
+ renderDuplicateContacts(d.families||[]);
  filterFamilies();
  $("families").querySelectorAll(".family").forEach(card=>{
   card.querySelector(".delete-family").onclick=async()=>{const familyName=card.querySelector("summary span").textContent;if(!confirm("למחוק את המשפחה "+familyName+" מרשימת המשפחות הפעילות? כל הרשאות ההתחברות יבוטלו, והמשפחה לא תופיע עוד במערכת. יומן השינויים יישמר."))return;const del=card.querySelector(".delete-family"),status=card.querySelector(".status");del.disabled=true;status.textContent="מוחק את המשפחה...";try{await api("/api/family/admin/delete",{method:"POST",body:JSON.stringify({familyId:card.dataset.id})});await load();$("status").textContent="המשפחה נמחקה מרשימת המשפחות הפעילות. נתוני הביקורת נשמרו."}catch(e){status.textContent="מחיקת המשפחה נכשלה: "+e.message;del.disabled=false}};
