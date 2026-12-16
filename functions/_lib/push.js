@@ -261,18 +261,26 @@ export async function takeOutbox(env, endpoint) {
 }
 
 async function deliver(env, data, hashes) {
-  if (!hashes.length) return;
-  const dead = [];
+  if (!hashes.length) return { accepted: [], failed: [], dead: [] };
+  const accepted = [], failed = [], dead = [];
   for (let i = 0; i < hashes.length; i += 25) {
     const part = hashes.slice(i, i + 25);
     const results = await Promise.allSettled(part.map(h => ping(env, data.subs[h].endpoint)));
-    results.forEach((r, k) => { if (r.status === "fulfilled" && (r.value === 404 || r.value === 410)) dead.push(part[k]); });
+    results.forEach((r, k) => {
+      const id = part[k];
+      if (r.status === "fulfilled" && r.value >= 200 && r.value < 300) accepted.push(id);
+      else {
+        failed.push(id);
+        if (r.status === "fulfilled" && (r.value === 404 || r.value === 410)) dead.push(id);
+      }
+    });
   }
   if (dead.length) {
     const fresh = await loadSubs(env);
     dead.forEach(h => { delete fresh.subs[h]; });
     await saveSubs(env, fresh);
   }
+  return { accepted, failed, dead };
 }
 
 // ---------- events ----------
@@ -545,8 +553,23 @@ export async function sendAliyahConfirmation(env, { week, personId, parsha, reas
     else sub.outbox = (sub.outbox || []).concat(message).slice(-5);
   }
   await saveSubs(env, data);
-  if (!hold) await deliver(env, data, devices);
-  return { devices: devices.length, queued: !!hold };
+  if (hold) return { devices: devices.length, queued: true, sent: false };
+
+  const delivery = await deliver(env, data, devices);
+  if (delivery.failed.length) {
+    const fresh = await loadSubs(env);
+    for (const id of delivery.failed) {
+      const sub = fresh.subs[id];
+      if (sub) sub.outbox = (sub.outbox || []).filter(message => message.data?.token !== token);
+    }
+    await saveSubs(env, fresh);
+  }
+  if (!delivery.accepted.length) {
+    record.status = "FAILED";
+    await writeJson(env, aliyahConfirmationKey(week, personId), record);
+    return { devices: 0, queued: false, sent: false };
+  }
+  return { devices: delivery.accepted.length, queued: false, sent: true };
 }
 
 export async function recordAliyahResponse(env, { endpoint, week, personId, token, response }) {
