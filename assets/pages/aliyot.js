@@ -14,15 +14,15 @@ function confirmationLabel(status){return status==="YES"?"מעוניין בעל�
 let activeWeek="";
 function getConfirmationStatus(row,personId){
   if(!row)return null;
-  const matches=[...row.querySelectorAll(".confirmation-status")];
+  const statusId="send-status-"+personId;
+  const all=[...document.querySelectorAll(".confirmation-status")];
+  const matches=all.filter(node=>node.id===statusId||node.dataset.statusPerson===personId);
   let status=matches.shift()||null;
   matches.forEach(node=>node.remove());
-  if(!status){
-    status=document.createElement("span");
-    status.className="confirmation-status";
-    row.appendChild(status);
-  }
-  status.id="send-status-"+personId;
+  if(!status){status=document.createElement("span");status.className="confirmation-status";}
+  status.id=statusId;
+  status.dataset.statusPerson=personId;
+  if(status.parentElement!==row)row.appendChild(status);
   return status;
 }
 async function refreshConfirmationStatuses(){
@@ -79,7 +79,7 @@ async function load(){
       const confirmation=confirmationLabel(x.confirmation?.status);
       const sendStatus=sendStatusLabel(x.confirmation);
       const responseTag='<span id="response-status-'+esc(x.personId)+'" class="aliyah-response-tag '+(x.confirmation?.status==="YES"?"response-yes":x.confirmation?.status==="NO"?"response-no":"")+'"'+(confirmation?"":" hidden")+'>'+esc(confirmation)+'</span>';
-      return '<div class="entry"><div class="name">'+esc(x.personName)+' '+responseTag+'</div><div class="entry-meta"><span class="tag">מעמד: '+esc(statusName(x.tribalStatus))+'</span>'+(x.isActiveCommunityMember?' <span class="community-active-tag">חבר קהילה פעיל</span>':'')+'</div><div class="reason">'+x.reasons.map(r=>esc(r.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+esc(r.subjectName||"")+" · "+hebrewDateWords(r.eventDate)).join("<br>")+'</div><div class="confirmation-row"><button type="button" class="confirm-aliyah" data-person="'+esc(x.personId)+'">שליחת בקשת אימות</button>'+(sendStatus?'<span class="confirmation-status" id="send-status-'+esc(x.personId)+'">'+esc(sendStatus)+'</span>':'')+'</div></div>';
+      return '<div class="entry"><div class="name">'+esc(x.personName)+' '+responseTag+'</div><div class="entry-meta"><span class="tag">מעמד: '+esc(statusName(x.tribalStatus))+'</span>'+(x.isActiveCommunityMember?' <span class="community-active-tag">חבר קהילה פעיל</span>':'')+'</div><div class="reason">'+x.reasons.map(r=>esc(r.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+esc(r.subjectName||"")+" · "+hebrewDateWords(r.eventDate)).join("<br>")+'</div><div class="confirmation-row"><button type="button" class="confirm-aliyah" data-person="'+esc(x.personId)+'">שליחת בקשת אימות</button>'+(sendStatus?'<span class="confirmation-status" data-status-person="'+esc(x.personId)+'" id="send-status-'+esc(x.personId)+'">'+esc(sendStatus)+'</span>':'')+'</div></div>';
     }).join(""):'<p class="muted">אין כרגע מועמדים לעלייה בשבוע זה.</p>';
     $("roster").querySelectorAll(".confirm-aliyah").forEach(button=>{
       const entry=d.roster.find(x=>x.personId===button.dataset.person);
