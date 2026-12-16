@@ -18,9 +18,13 @@ async function refreshConfirmationStatuses(){
     const d=await api("/api/family/aliyot?week="+encodeURIComponent(activeWeek));
     for(const entry of d.roster||[]){
       const tag=$("response-status-"+entry.personId);
-      const send=$("send-status-"+entry.personId);
+      let send=$("send-status-"+entry.personId);
       const status=entry.confirmation?.status||"";
       if(tag){tag.textContent=confirmationLabel(status);tag.className="aliyah-response-tag "+(status==="YES"?"response-yes":status==="NO"?"response-no":"");tag.hidden=!confirmationLabel(status);}
+      if(status && !send){
+        const row=tag?.closest(".entry")?.querySelector(".confirmation-row");
+        if(row){send=document.createElement("span");send.className="confirmation-status";send.id="send-status-"+entry.personId;row.appendChild(send);}
+      }
       if(send){
         if(status==="PENDING")send.textContent="נשלח · ממתין לתשובה";
         else if(status==="FAILED")send.textContent="אין הרשאות שליחה";
@@ -32,7 +36,8 @@ async function refreshConfirmationStatuses(){
 }
 function sendStatusLabel(confirmation){if(!confirmation)return "";return confirmation.status==="FAILED"?"אין הרשאות שליחה":"נשלח"}
 async function sendConfirmation(entry,button,week,parsha){
-  const status=document.getElementById("send-status-"+CSS.escape(entry.personId));
+  let status=document.getElementById("send-status-"+CSS.escape(entry.personId));
+  if(!status){status=document.createElement("span");status.className="confirmation-status";status.id="send-status-"+entry.personId;button.parentElement.appendChild(status);}
   button.disabled=true;
   if(status)status.textContent="שולח...";
   button.title="";
