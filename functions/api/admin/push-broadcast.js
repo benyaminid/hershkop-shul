@@ -16,10 +16,10 @@ export async function onRequest({ request, env, waitUntil }) {
     if (!body || body.length > 500) return json({ error: "יש להזין הודעה באורך של עד 500 תווים" }, 400);
     const target = await resolvePushTargets(env, selection);
     if (waitUntil) {
-      waitUntil(broadcastEvent(env, body, selection));
+      waitUntil(broadcastEvent(env, body, selection, target));
       return json({ success: true, accepted: true, recipients: target.recipientCount, devices: target.deviceCount });
     }
-    const result = await broadcastEvent(env, body, selection);
+    const result = await broadcastEvent(env, body, selection, target);
     return json({ success: true, ...result });
   } catch (error) {
     console.error("Push broadcast failed:", error?.message || "UnknownError");
