@@ -8,12 +8,9 @@ function create({$,api,message,showLogin,escapeHtml,detectParsha,canvasBlob,pars
 function bulletinMessage(text,error=false){message($("bulletinMsg"),text,error)}
 function renderBulletin(){
   const box=$("bulletinCurrent");
-  if(!bulletinState||!Array.isArray(bulletinState.pages)||!bulletinState.pages.length){
-    box.textContent="לא הועלה עדיין עלון דרך לשונית זו. העלון הקיים באתר נשאר ללא שינוי עד להעלאה מוצלחת.";
-    return;
-  }
-  const date=bulletinState&&bulletinState.updatedAt?new Date(bulletinState.updatedAt).toLocaleString("he-IL"):"";
-  box.textContent=bulletinState&&Array.isArray(bulletinState.pages)&&bulletinState.pages.length?"העלון הנוכחי: פרשת "+bulletinState.parsha+" · "+bulletinState.pages.length+" עמודים"+(date?" · עודכן: "+date:"")+(bulletinState.sourceName?" · קובץ: "+bulletinState.sourceName:""):"לא הוגדר עדיין עלון פעיל דרך לשונית זו.";
+  const hasCurrent=!!(bulletinState&&Array.isArray(bulletinState.pages)&&bulletinState.pages.length);
+  const date=hasCurrent&&bulletinState.updatedAt?new Date(bulletinState.updatedAt).toLocaleString("he-IL"):"";
+  box.textContent=hasCurrent?"העלון הנוכחי: פרשת "+bulletinState.parsha+" · "+bulletinState.pages.length+" עמודים"+(date?" · עודכן: "+date:"")+(bulletinState.sourceName?" · קובץ: "+bulletinState.sourceName:""):"לא הוגדר עדיין עלון פעיל דרך לשונית זו.";
   const scheduledBox=$("bulletinScheduled"),cancel=$("bulletinCancelSchedule");
   if(scheduledBulletin&&scheduledBulletin.publishAt){
     const when=new Date(scheduledBulletin.publishAt);
