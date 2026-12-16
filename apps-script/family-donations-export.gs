@@ -103,6 +103,7 @@ function jsonOutput_(value) {
  */
 function testDonationsExportSetup() {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const standingOrdersSheet = ss.getSheetByName(STANDING_ORDERS_TAB);
   const result = {
     spreadsheet: ss.getName(),
     donationsTabExists: !!ss.getSheetByName(DONATIONS_TAB),
@@ -110,7 +111,7 @@ function testDonationsExportSetup() {
     standingOrdersTabExists: !!ss.getSheetByName(STANDING_ORDERS_TAB),
     donationsRows: ss.getSheetByName(DONATIONS_TAB).getLastRow(),
     pledgesRows: ss.getSheetByName(PLEDGES_TAB).getLastRow(),
-    standingOrdersRows: ss.getSheetByName(STANDING_ORDERS_TAB).getLastRow(),
+    standingOrdersRows: standingOrdersSheet ? standingOrdersSheet.getLastRow() : 0,
     hasSyncSecret: !!PropertiesService.getScriptProperties().getProperty("SHEETS_SYNC_HMAC_SECRET")
   };
   console.log(JSON.stringify(result));
