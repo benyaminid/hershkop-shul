@@ -26,3 +26,19 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .aliyah-response-tag{display:inline-block;margin-inline-start:7px;padding:2px 9px;border-radius:8px;font-size:.78rem;font-weight:800;vertical-align:middle}
 .aliyah-response-tag.response-yes{background:#1f513e;border:1px solid #347b5b;color:#d1fae5}
 .aliyah-response-tag.response-no{background:#63302f;border:1px solid #9a4b48;color:#ffe0dc}
+
+/* Refined aliyah confirmation controls */
+.confirmation-row{gap:12px;margin-top:14px;}
+.confirm-aliyah{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;min-width:0;padding:10px 17px;border:1px solid #e7c66d;border-radius:12px;background:linear-gradient(135deg,#f4d889 0%,#d4a638 52%,#a97817 100%);color:#172033;font-size:.92rem;font-weight:900;letter-spacing:.1px;box-shadow:0 4px 12px #0005,inset 0 1px #fff8;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;}
+.confirm-aliyah::before{content:"↗";font-size:1.05rem;line-height:1;}
+.confirm-aliyah:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 6px 16px #0007,inset 0 1px #fff8;}
+.confirm-aliyah:active{transform:translateY(0);}
+.confirm-aliyah:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+.confirm-aliyah:disabled{opacity:.58;filter:grayscale(.25);box-shadow:none;}
+.confirmation-status{display:inline-flex;align-items:center;min-height:28px;padding:4px 10px;border:1px solid #52627b;border-radius:999px;background:#1b2940;color:#d7e1f3;font-size:.8rem;font-weight:700;}
+.aliyah-response-tag{display:inline-flex;align-items:center;gap:6px;margin-inline-start:8px;padding:5px 11px;border-radius:999px;font-size:.78rem;font-weight:900;letter-spacing:.1px;vertical-align:middle;box-shadow:0 2px 8px #0004;}
+.aliyah-response-tag.response-yes{background:linear-gradient(135deg,#174d3b,#21694d);border:1px solid #55a77e;color:#e0ffed;}
+.aliyah-response-tag.response-yes::before{content:"✓";font-size:.9rem;}
+.aliyah-response-tag.response-no{background:linear-gradient(135deg,#592d35,#783942);border:1px solid #c06a75;color:#ffe7e9;}
+.aliyah-response-tag.response-no::before{content:"×";font-size:1rem;}
+@media(max-width:480px){.confirmation-row{align-items:flex-start;flex-direction:column;gap:8px}.confirm-aliyah{width:100%;}.confirmation-status{align-self:flex-start}}
