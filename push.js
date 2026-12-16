@@ -48,6 +48,11 @@
   +'#hs-push .msg{min-height:1.3em;margin:6px 2px 0;font-size:.93rem;text-align:center;color:#2b2112;line-height:1.5}'
   +'#hs-push .msg.err{color:#b00020}'
   +'#hs-push .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}'
+  +'#hs-push button.help{grid-column:1/-1;background:#fff8e7;border-style:dashed}'
+  +'#hs-push .helpbox{display:none;margin-top:10px;padding:12px;background:#fff;border:1px solid #e2b04a;border-radius:14px;font-size:.9rem;line-height:1.65;color:#493918;text-align:right}'
+  +'#hs-push .helpbox.show{display:block}'
+  +'#hs-push .helpbox ol{margin:6px 0;padding-right:20px}'
+  +'#hs-push .helpbox p{margin:4px 0}'
   +'#hs-push button{font:inherit;font-weight:800;border-radius:14px;padding:12px 10px;cursor:pointer;border:2px solid #b8860b;background:#fff;color:#7a5b00;min-height:48px}'
   +'#hs-push button.test{grid-column:1/-1}#hs-push button.pri{grid-column:1/-1;background:linear-gradient(135deg,#c9971c,#a87408);border-color:#a87408;color:#fff;font-size:1.05rem;box-shadow:0 6px 14px rgba(168,116,8,.35)}'
   +'#hs-push button.off{border-color:#d9a3a3;color:#9b2c2c}'
@@ -84,7 +89,7 @@
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
     ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
       +'<div class="msg'+(warn?' err':'')+'">'+esc(warn)+'</div>'
-      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="pri" id="hs-save">שמירה</button><button type="button" class="off" id="hs-off">כיבוי כל ההתראות</button><button type="button" id="hs-close">סגירה</button></div>'
+      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירה</button><button type="button" class="off" id="hs-off">כיבוי כל ההתראות</button><button type="button" id="hs-close">סגירה</button></div>'+'<div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div>'
       +'<p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
     document.body.appendChild(ov);
     var msg=ov.querySelector('.msg');
@@ -157,6 +162,29 @@
     ov.addEventListener('click',function(e){if(e.target===ov)close()});
     ov.querySelector('#hs-close').addEventListener('click',close);
     ov.querySelector('#hs-x').addEventListener('click',close);
+
+    var helpBtn=ov.querySelector('#hs-help'),helpBox=ov.querySelector('#hs-helpbox');
+    helpBtn.addEventListener('click',function(){
+      var ua=navigator.userAgent||'';
+      var android=/android/i.test(ua),ios=isIOS;
+      var standalone=!!(navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches));
+      var html='';
+      if(android){
+        if(standalone){
+          html='<p><strong>האפליקציה מותקנת באנדרואיד:</strong></p><ol><li>לחצו לחיצה ארוכה על סמל הרשקופ-שול במסך הבית.</li><li>בחרו "פרטי אפליקציה" ואז "התראות", והפעילו אותן.</li><li>אם עדיין כתוב שההרשאה חסומה: פתחו Chrome ← ⋮ ← הגדרות ← הגדרות אתרים ← התראות.</li><li>מצאו את hershkop-shul.pages.dev, הסירו את החסימה או אפסו את ההרשאה.</li><li>חזרו לאפליקציה ולחצו "בדיקת התראות", ואז בחרו "אפשר".</li></ol>';
+        }else{
+          html='<p><strong>אנדרואיד, פתיחה דרך Chrome:</strong></p><ol><li>לחצו על סמל ההגדרות של האתר ליד שורת הכתובת, או על ⋮ ← הגדרות ← הגדרות אתרים ← התראות.</li><li>מצאו את hershkop-shul.pages.dev והסירו חסימה או אפסו את ההרשאה.</li><li>חזרו לאתר ולחצו "בדיקת התראות", ואז בחרו "אפשר".</li></ol><p>אם האפליקציה כבר מותקנת, בדקו גם בפרטי האפליקציה ← התראות שהן מופעלות.</p>';
+        }
+      }else if(ios){
+        html='<p><strong>אייפון או אייפד:</strong></p><ol><li>ודאו שהאתר נוסף למסך הבית ונפתח מהסמל שלו. התראות Web Push באייפון זמינות לאפליקציית אתר שהוספה למסך הבית.</li><li>פתחו הגדרות במכשיר ← עדכונים ← הרשקופ-שול, והפעילו "אפשר עדכונים" אם האפשרות מופיעה.</li><li>חזרו לאפליקציה ולחצו "בדיקת התראות". אם מופיעה בקשת אישור, בחרו "אפשר".</li></ol><p>אם הרשקופ-שול לא מופיעה תחת "עדכונים", פתחו אותה ממסך הבית ונסו שוב.</p>';
+      }else{
+        html='<p><strong>מחשב:</strong></p><ol><li>לחצו על סמל המנעול או הגדרות האתר שליד שורת הכתובת.</li><li>פתחו הרשאות אתר ← התראות.</li><li>שנו את ההרשאה ל"איפוס" או "שאל", או הסירו את החסימה.</li><li>רעננו את האתר, לחצו "בדיקת התראות" ובחרו "אפשר".</li></ol>';
+      }
+      if(Notification.permission==='denied')html+='<p><strong>שימו לב:</strong> כשהדפדפן מדווח שההרשאה חסומה, האתר לא יכול לפתוח מחדש את חלון האישור. צריך לשנות את ההרשאה בהגדרות המכשיר או הדפדפן.</p>';
+      helpBox.innerHTML=html;
+      helpBox.classList.toggle('show');
+      helpBtn.setAttribute('aria-expanded',helpBox.classList.contains('show')?'true':'false');
+    });
 
     if(supported){
       getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
