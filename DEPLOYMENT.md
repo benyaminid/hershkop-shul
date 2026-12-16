@@ -10,7 +10,7 @@
 ## Cloudflare
 - Pages project: `hershkop-shul`.
 - Cloudflare Dashboard: https://dash.cloudflare.com/
-- Pages Functions נמצאות בתיקיית `functions/`.
+- Pages Functions נמצאות בתיקיית `functions/`.\n- Worker `hershkop-bulletin-scheduler` בודק בכל דקה פרסום עלון מתוזמן מול R2 `hershkop-product-images`; קוד המקור נמצא ב-`workers/bulletin-scheduler.js`.
 - R2 ו-D1 הם חלק ממקורות הנתונים; ראו [DATABASE.md](DATABASE.md).
 - אין להניח שהגדרות Build, bindings, secrets או מכסות נשארו כפי שתועדו בעבר. יש לבדוק בחשבון לפני שינוי.
 
