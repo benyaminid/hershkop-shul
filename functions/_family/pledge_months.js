@@ -136,7 +136,7 @@ async function calendarForYear(year){
  const end=String(gregorianStart+1)+"-10-01";
  const url=new URL("https://www.hebcal.com/hebcal");
  for(const [k,v] of Object.entries({v:"1",cfg:"json",start,end,s:"on",leyning:"off",lg:"he",i:"on"}))url.searchParams.set(k,v);
- const response=await fetch(url.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:86400,cacheEverything:true}});
+ const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000),cf:{cacheTtl:86400,cacheEverything:true}});
  if(!response.ok)throw new Error("HEBCAL_LOOKUP_FAILED_"+response.status);
  const payload=await response.json();
  if(!Array.isArray(payload.items))throw new Error("HEBCAL_INVALID_RESPONSE");
