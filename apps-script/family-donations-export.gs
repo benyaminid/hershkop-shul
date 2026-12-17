@@ -76,7 +76,7 @@ function normalizeDonationNameForValidation_(value) {
     .replace(/\s+/g, " ");
 }
 
-function donationNameViolatesValidation_(value, validation) {
+function donationNameViolatesValidation_(value, validation, allowedCache) {
   const name = normalizeDonationNameForValidation_(value);
   if (!name || !validation) return false;
 
@@ -90,14 +90,25 @@ function donationNameViolatesValidation_(value, validation) {
     const sourceRange = args[0];
     if (!sourceRange || typeof sourceRange.getDisplayValues !== "function") return false;
     const sourceSheet = sourceRange.getSheet();
-    const firstRow = sourceRange.getRow();
-    const firstColumn = sourceRange.getColumn();
-    const lastUsedRow = sourceSheet.getLastRow();
-    const rowCount = Math.max(0, Math.min(sourceRange.getNumRows(), lastUsedRow - firstRow + 1));
-    if (!rowCount) return true;
-    allowed = sourceSheet.getRange(firstRow, firstColumn, rowCount, sourceRange.getNumColumns())
-      .getDisplayValues()
-      .reduce(function (all, row) { return all.concat(row); }, []);
+    const cacheKey = sourceSheet.getSheetId() + ":" + sourceRange.getA1Notation();
+
+    // A dropdown source range is shared by many donation rows. Read it only once.
+    if (allowedCache && allowedCache.has(cacheKey)) {
+      allowed = allowedCache.get(cacheKey);
+    } else {
+      const firstRow = sourceRange.getRow();
+      const firstColumn = sourceRange.getColumn();
+      const lastUsedRow = sourceSheet.getLastRow();
+      const rowCount = Math.max(0, Math.min(sourceRange.getNumRows(), lastUsedRow - firstRow + 1));
+      if (!rowCount) {
+        allowed = [];
+      } else {
+        allowed = sourceSheet.getRange(firstRow, firstColumn, rowCount, sourceRange.getNumColumns())
+          .getDisplayValues()
+          .reduce(function (all, row) { return all.concat(row); }, []);
+      }
+      if (allowedCache) allowedCache.set(cacheKey, allowed);
+    }
   } else {
     // Leave other validation types to the existing formula/error checks.
     return false;
@@ -116,6 +127,7 @@ function readDonationsExportSheet_(ss, tabName) {
   const formulas = range.getFormulas();
   const notes = range.getNotes();
   const validations = range.getDataValidations();
+  const validationAllowedCache = new Map();
   if (!values || values.length < 2) return [];
   const headers = values[0].map(function (h) { return String(h == null ? "" : h).trim(); });
   if (!headers.some(Boolean)) throw new Error("Missing headers in tab: " + tabName);
@@ -140,7 +152,7 @@ function readDonationsExportSheet_(ss, tabName) {
         const formula = String(formulas[r][nameCol] || "");
         const note = String(notes[r][nameCol] || "");
         const errorPattern = /^#(?:N\/A|REF!|VALUE!|ERROR!|NAME\?|DIV\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
-        const validationError = donationNameViolatesValidation_(shown, validations[r][nameCol]);
+        const validationError = donationNameViolatesValidation_(shown, validations[r][nameCol], validationAllowedCache);
         row.__nameCellDisplay = shown;
         row.__nameCellValidationError = validationError;
         row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\b|:)/i.test(shown) || validationError;
