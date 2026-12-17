@@ -40,7 +40,7 @@ export async function onRequest({request,env}){
   const source=await response.json();
   if(!source||source.ok===false)throw new Error("SHEETS_EXPORT_REJECTED");
   const donationRows=normalizeRows(source.donations),pledgeRows=normalizeRows(source.pledges);
-  if(!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
+  if(!Array.isArray(source.donations)||!Array.isArray(source.pledges)||!Array.isArray(source.calculations))throw new Error("BAD_SHEETS_PAYLOAD_OR_CALCULATIONS");
   const people=await env.FAMILY_DB.prepare("SELECT person_id,family_id,first_name,last_name FROM persons WHERE is_active=1").all();
   const byName=new Map();
   function addName(key,person){if(!key)return;const list=byName.get(key)||[];if(!list.some(x=>x.person_id===person.person_id))list.push(person);byName.set(key,list)}
@@ -59,12 +59,25 @@ export async function onRequest({request,env}){
    else{row.paymentMethod=field(row,["paymentMethod","payment_method","צורת תשלום"]);row.notes=field(row,["notes","הערות"]);row.isGeneralDonation=isGeneralDonation(row)}
    out.push(row);
   }return out}
-  const donations=matchRows(donationRows),pledges=await addDerivedPledgeMonths(matchRows(pledgeRows,true));
-  const donationTotal=donations.reduce((s,x)=>s+x.amount,0);
-  // Every family donation, including general donations, reduces the family's outstanding pledges.
-  const creditedDonations=donationTotal;
-  const pledgeTotalRaw=pledges.reduce((s,x)=>s+x.amount,0),balance=pledgeTotalRaw-creditedDonations;
+  const calculations=source.calculations.map(row=>({...row,name:String(row.name||"").trim()}));
+  const headPerson=(people.results||[]).find(person=>person.family_id===head.familyId&&person.person_id);
+  const headFirst=norm(headPerson?.first_name),headLast=norm(headPerson?.last_name);
+  const calcKeys=[norm(headFirst+" "+headLast),norm(headLast+" "+headFirst)];
+  const calculation=calculations.find(row=>calcKeys.includes(norm(row.name)));
+  if(!calculation)throw new Error("FAMILY_CALCULATION_ROW_NOT_FOUND");
+  const rawFamilyDonations=donationRows;
+  const donations=matchRows(donationRows);
+  const familyPending=rawFamilyDonations.filter(row=>{
+   if(!row.__nameCellError)return false;
+   const raw=norm(field(row,["מידע גולמי","מידע","הערות"]));
+   return Boolean(raw&&calcKeys.some(key=>key&&raw.includes(key)));
+  }).map(row=>({...row,name:String(field(row,["שם מלא"])||row.__nameCellDisplay||"תרומה ללא שיוך"),amount:amount(field(row,["סכום"])),date:dateText(row),pendingAssignment:true,statusLabel:"ממתינה לשיוך למשתמש"}));
+  const combinedDonations=[...donations,...familyPending];
+  const pledges=await addDerivedPledgeMonths(matchRows(pledgeRows,true));
+  const donationTotal=Number(calculation.donationTotal)||0;
+  const pledgeTotalRaw=Number(calculation.pledgeTotal)||0;
+  const balance=Number(calculation.balance)||0;
   const outstandingPledgeTotal=Math.max(0,balance);
-  return json({donations,pledges,summary:{donationTotal,pledgeTotal:outstandingPledgeTotal,balance,creditedDonations,isDebt:balance>0},updatedAt:new Date().toISOString()});
+  return json({donations:combinedDonations,pledges,summary:{donationTotal,pledgeTotal:outstandingPledgeTotal,pledgeTotalRaw,balance,creditedDonations:donationTotal,isDebt:balance>0},updatedAt:source.generatedAt||new Date().toISOString()});
  }catch(e){console.error("Family donations load failed",e?.message||"Unknown");return json({error:"לא ניתן לטעון את התרומות וההתחייבויות"},503)}
 }
