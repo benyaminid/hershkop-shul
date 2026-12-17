@@ -84,7 +84,7 @@ export async function onRequest({request,env}){
    const preview=responseText.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,180);
    throw new Error("SHEETS_NON_JSON_RESPONSE content-type="+contentType+" url="+safeUrl+" body="+preview);
   }
-  if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges))throw new Error("BAD_SHEETS_PAYLOAD");
+  if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges)||!Array.isArray(source.calculations))throw new Error("BAD_SHEETS_PAYLOAD_OR_CALCULATIONS");
   stage="normalize_sheets";
   const donations=cleanRows(source.donations,false).map(row=>({...row,isGeneralDonation:isGeneralDonation(row)}));
   stage="derive_pledge_dates";
@@ -93,14 +93,14 @@ export async function onRequest({request,env}){
   if(!Array.isArray(source.standingOrders))throw new Error("MISSING_STANDING_ORDERS_IN_SHEETS");
   const standingOrdersFromSheet=true;
   const standingOrders=cleanStandingOrders(source.standingOrders,[]);
+  const calculations=(source.calculations||[]).map(row=>({...row,name:String(row.name||"").trim(),pledgeTotal:amount(row.pledgeTotal),donationTotal:amount(row.donationTotal),balance:amount(row.balance)})).filter(row=>row.name);
+  const donationNameIssues=donations.filter(row=>row.__nameCellError).map(row=>({...row,_displayName:row.__nameCellDisplay||row._displayName}));
 
   stage="build_response";
-  const donationTotal=donations.reduce((s,x)=>s+x._displayAmount,0);
-  // Every family donation, including general donations, reduces the family's outstanding pledges.
-  const creditedDonations=donationTotal;
-  const pledgeTotalRaw=pledges.reduce((s,x)=>s+x._displayAmount,0);
-  const balance=pledgeTotalRaw-creditedDonations;
-  const outstandingPledgeTotal=Math.max(0,balance);
-  return json({donations,pledges,standingOrders,standingOrdersFromSheet,summary:{donationCount:donations.length,pledgeCount:pledges.length,standingOrderCount:standingOrders.length,donationTotal,pledgeTotal:outstandingPledgeTotal,pledgeTotalRaw,creditedDonations,balance,isDebt:balance>0},updatedAt:source.generatedAt||new Date().toISOString()});
+  const donationTotal=calculations.reduce((s,x)=>s+x.donationTotal,0);
+  const pledgeTotalRaw=calculations.reduce((s,x)=>s+x.pledgeTotal,0);
+  const outstandingPledgeTotal=calculations.reduce((s,x)=>s+Math.max(0,x.balance),0);
+  const balance=calculations.reduce((s,x)=>s+x.balance,0);
+  return json({donations,pledges,standingOrders,calculations,donationNameIssues,standingOrdersFromSheet,summary:{donationCount:donations.length,pledgeCount:pledges.length,standingOrderCount:standingOrders.length,donationTotal,pledgeTotal:outstandingPledgeTotal,pledgeTotalRaw,creditedDonations:donationTotal,balance,isDebt:balance>0},updatedAt:source.generatedAt||new Date().toISOString()});
  }catch(e){const detail=String(e?.message||e||"Unknown").slice(0,240);console.error("Admin donations load failed",stage,detail);return json({error:"לא ניתן לטעון את כלל התרומות וההתחייבויות",diagnostic:{stage,detail}},503)}
 }
