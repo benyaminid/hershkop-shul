@@ -35,7 +35,7 @@ export async function onRequest({request,env}){
   if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
   const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
   const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
-  const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},cf:{cacheTtl:0}});
+  const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(20000),cf:{cacheTtl:0}});
   if(!response.ok)throw new Error("SHEETS_FETCH_FAILED");
   const source=await response.json();
   if(!source||source.ok===false)throw new Error("SHEETS_EXPORT_REJECTED");
