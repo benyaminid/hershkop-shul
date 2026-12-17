@@ -73,7 +73,7 @@ function normalizeDonationNameForValidation_(value) {
   return String(value == null ? "" : value)
     .normalize("NFC")
     .trim()
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 function donationNameViolatesValidation_(value, validation) {
@@ -139,11 +139,11 @@ function readDonationsExportSheet_(ss, tabName) {
         const shown = String(displayValues[r][nameCol] || "").trim();
         const formula = String(formulas[r][nameCol] || "");
         const note = String(notes[r][nameCol] || "");
-        const errorPattern = /^#(?:N\\/A|REF!|VALUE!|ERROR!|NAME\\?|DIV\\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
+        const errorPattern = /^#(?:N\/A|REF!|VALUE!|ERROR!|NAME\?|DIV\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
         const validationError = donationNameViolatesValidation_(shown, validations[r][nameCol]);
         row.__nameCellDisplay = shown;
         row.__nameCellValidationError = validationError;
-        row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\\b|:)/i.test(shown) || validationError;
+        row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\b|:)/i.test(shown) || validationError;
         row.__nameCellFormula = formula;
         row.__nameCellNote = note;
       }
