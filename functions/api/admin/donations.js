@@ -16,6 +16,16 @@ function normalizeRows(rows){
  return rows.filter(row=>row&&typeof row==="object"&&!Array.isArray(row));
 }
 function normalizePhone(value){let digits=String(value??"").replace(/\D/g,"");if(digits.startsWith("972"))digits="0"+digits.slice(3);return digits}
+function normalizeStandingOrderProgress(value){
+ const raw=String(value??"").trim();
+ // Google Sheets can auto-convert values such as 1/5 into a date.
+ // Apps Script exports those dates as dd.MM.yyyy; recover the original M/D progress.
+ let match=raw.match(/^(\\d{1,2})\\.(\\d{1,2})\\.\\d{4}$/);
+ if(match){const day=Number(match[1]),month=Number(match[2]);if(month>=1&&month<=12&&day>=1&&day<=31)return month+"/"+day;}
+ match=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+ if(match){const month=Number(match[2]),day=Number(match[3]);if(month>=1&&month<=12&&day>=1&&day<=31)return month+"/"+day;}
+ return raw;
+}
 function cleanStandingOrders(rows,existing){
  const pool=[...existing],used=new Set();
  return normalizeRows(rows).map((row,index)=>{
@@ -23,7 +33,7 @@ function cleanStandingOrders(rows,existing){
   const phone=String(first(row,["phone","phone_number","טלפון","נייד"])).trim();
   const email=String(first(row,["email","אימייל","דוא״ל","דואר אלקטרוני"])).trim();
   const rawAmount=first(row,["amount","amount_ils","סכום עסקה","סכום"]);
-  const rawProgress=String(first(row,["paymentProgress","payment_progress","מספר ריצות","התקדמות","מספר תשלומים"])).trim();
+  const rawProgress=normalizeStandingOrderProgress(first(row,["paymentProgress","payment_progress","מספר ריצות","התקדמות","מספר תשלומים"]));
   const phoneKey=normalizePhone(phone),nameKey=customerName.normalize("NFC").toLocaleLowerCase("he");
   let match=pool.find(x=>!used.has(x.id)&&phoneKey&&normalizePhone(x.phone)===phoneKey&&nameKey&&String(x.customerName||"").normalize("NFC").toLocaleLowerCase("he")===nameKey&&rawAmount!==""&&Number(x.amount)===amount(rawAmount));
   if(!match)match=pool.find(x=>!used.has(x.id)&&phoneKey&&normalizePhone(x.phone)===phoneKey&&nameKey&&String(x.customerName||"").normalize("NFC").toLocaleLowerCase("he")===nameKey);
