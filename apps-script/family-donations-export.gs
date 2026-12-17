@@ -121,21 +121,44 @@ function donationNameViolatesValidation_(value, validation, allowedCache) {
 function readDonationsExportSheet_(ss, tabName) {
   const sheet = ss.getSheetByName(tabName);
   if (!sheet) throw new Error("Missing sheet tab: " + tabName);
-  const range = sheet.getDataRange();
+
+  // Avoid getDataRange(): sheets often have formatting/validation far below
+  // their actual data. Read only the used rectangle.
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  if (lastRow < 2 || lastColumn < 1) return [];
+
+  const range = sheet.getRange(1, 1, lastRow, lastColumn);
   const values = range.getValues();
-  const displayValues = range.getDisplayValues();
-  const formulas = range.getFormulas();
-  const notes = range.getNotes();
-  const validations = range.getDataValidations();
-  const validationAllowedCache = new Map();
   if (!values || values.length < 2) return [];
+
   const headers = values[0].map(function (h) { return String(h == null ? "" : h).trim(); });
   if (!headers.some(Boolean)) throw new Error("Missing headers in tab: " + tabName);
+
+  const isDonations = tabName === DONATIONS_EXPORT_DONATIONS_TAB;
+  const nameCol = isDonations ? headers.indexOf("שם מלא") : -1;
+  let nameDisplay = null;
+  let nameFormulas = null;
+  let nameNotes = null;
+  let nameValidations = null;
+  const validationAllowedCache = new Map();
+
+  // The expensive display/formula/note/validation reads are needed only for
+  // the donations "שם מלא" column, not for every cell in the sheet.
+  if (nameCol >= 0) {
+    const nameRange = sheet.getRange(1, nameCol + 1, lastRow, 1);
+    nameDisplay = nameRange.getDisplayValues();
+    nameFormulas = nameRange.getFormulas();
+    nameNotes = nameRange.getNotes();
+    nameValidations = nameRange.getDataValidations();
+  }
+
   const timezone = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || "Asia/Jerusalem";
   const rows = [];
   for (let r = 1; r < values.length; r++) {
     const cells = values[r];
     if (cells.every(function (v) { return v === "" || v === null; })) continue;
+
     const row = {};
     for (let c = 0; c < headers.length; c++) {
       if (!headers[c]) continue;
@@ -145,20 +168,18 @@ function readDonationsExportSheet_(ss, tabName) {
         : value;
     }
     row.__sourceRow = r + 1;
-    if (tabName === DONATIONS_EXPORT_DONATIONS_TAB) {
-      const nameCol = headers.indexOf("שם מלא");
-      if (nameCol >= 0) {
-        const shown = String(displayValues[r][nameCol] || "").trim();
-        const formula = String(formulas[r][nameCol] || "");
-        const note = String(notes[r][nameCol] || "");
-        const errorPattern = /^#(?:N\/A|REF!|VALUE!|ERROR!|NAME\?|DIV\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
-        const validationError = donationNameViolatesValidation_(shown, validations[r][nameCol], validationAllowedCache);
-        row.__nameCellDisplay = shown;
-        row.__nameCellValidationError = validationError;
-        row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\b|:)/i.test(shown) || validationError;
-        row.__nameCellFormula = formula;
-        row.__nameCellNote = note;
-      }
+
+    if (nameCol >= 0) {
+      const shown = String(nameDisplay[r][0] || "").trim();
+      const formula = String(nameFormulas[r][0] || "");
+      const note = String(nameNotes[r][0] || "");
+      const errorPattern = /^#(?:N\\/A|REF!|VALUE!|ERROR!|NAME\\?|DIV\\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
+      const validationError = donationNameViolatesValidation_(shown, nameValidations[r][0], validationAllowedCache);
+      row.__nameCellDisplay = shown;
+      row.__nameCellValidationError = validationError;
+      row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\\b|:)/i.test(shown) || validationError;
+      row.__nameCellFormula = formula;
+      row.__nameCellNote = note;
     }
     rows.push(row);
   }
