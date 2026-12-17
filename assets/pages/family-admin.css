@@ -35,4 +35,4 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .duplicate-match b{display:block;color:var(--ink);margin-bottom:3px}
 .duplicate-match div{color:var(--muted)}
 
-.family-summary-heading{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}.community-active-tag{display:inline-flex;align-items:center;padding:2px 9px;border:1px solid #4b8b70;border-radius:999px;background:#173b32;color:#a9e7c8;font-size:.78rem;font-weight:700;line-height:1.5;white-space:nowrap}
+.family-summary-heading{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.community-active-tag{display:inline-flex;align-items:center;padding:2px 9px;border:1px solid #4b8b70;border-radius:999px;background:#173b32;color:#a9e7c8;font-size:.78rem;font-weight:700;line-height:1.5;white-space:nowrap}
