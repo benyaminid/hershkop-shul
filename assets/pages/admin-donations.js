@@ -43,6 +43,8 @@ function debtorDetailsHtml(rows,title){
 }
 function renderOutstandingDebtors(){
  const target=$("outstanding-debt-list"),people=outstandingDebtors();
+ const outstandingTotal=people.reduce((sum,person)=>sum+person.debt,0);
+ $("pledge-total").textContent=totalMoney(outstandingTotal);
  $("pledge-count").textContent=people.length+" חייבים";
  target.innerHTML=people.length?'<strong>רשימת החייבים ('+people.length+')</strong><ol>'+people.map((p,i)=>'<li><details class="debtor-detail"><summary class="debt-row"><span>'+esc(p.name)+'</span><strong>'+money(p.debt)+'</strong></summary><div class="debtor-detail-body"><div class="debtor-balance">יתרה לתשלום: <strong>'+money(p.debt)+'</strong></div>'+debtorDetailsHtml(p.pledgeRows,"פירוט התחייבויות")+debtorDetailsHtml(p.donationRows,"תרומות שנזקפו לזכותו")+'</div></details></li>').join("")+'</ol>':'<p class="debt-empty">אין כרגע יתרות התחייבות לתשלום.</p>';
 }
