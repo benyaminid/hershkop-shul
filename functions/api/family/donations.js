@@ -66,11 +66,18 @@ export async function onRequest({request,env}){
   if(!calculation)throw new Error("FAMILY_CALCULATION_ROW_NOT_FOUND");
   const rawFamilyDonations=donationRows;
   const donations=matchRows(donationRows);
-  const familyPending=rawFamilyDonations.filter(row=>{
-   if(!row.__nameCellError)return false;
-   const raw=norm(field(row,["מידע גולמי","מידע","הערות"]));
-   return Boolean(raw&&calcKeys.some(key=>key&&raw.includes(key)));
-  }).map(row=>({...row,name:String(field(row,["שם מלא"])||row.__nameCellDisplay||"תרומה ללא שיוך"),amount:amount(field(row,["סכום"])),date:dateText(row),pendingAssignment:true,statusLabel:"ממתינה לשיוך למשתמש"}));
+  const familyPeople=(people.results||[]).filter(person=>person.family_id===head.familyId);
+  const familyPending=rawFamilyDonations.flatMap(row=>{
+   if(!row.__nameCellError)return [];
+   const raw=norm([field(row,["מידע גולמי","מידע","הערות"]),field(row,["באמצעות"]),field(row,["הערות"])].join(" "));
+   const candidates=familyPeople.filter(person=>{
+    const first=norm(person.first_name),last=norm(person.last_name);
+    return first&&last&&(raw.includes(first+" "+last)||raw.includes(last+" "+first));
+   });
+   if(candidates.length!==1)return [];
+   const person=candidates[0];
+   return [{...row,name:person.first_name+" "+person.last_name,amount:amount(field(row,["סכום"])),date:dateText(row),pendingAssignment:true,statusLabel:"ממתינה לשיוך למשתמש"}];
+  });
   const combinedDonations=[...donations,...familyPending];
   const pledges=await addDerivedPledgeMonths(matchRows(pledgeRows,true));
   const donationTotal=Number(calculation.donationTotal)||0;
