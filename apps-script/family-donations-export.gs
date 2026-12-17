@@ -22,11 +22,13 @@ function doGet(e) {
     const donations = readDonationsExportSheet_(ss, DONATIONS_EXPORT_DONATIONS_TAB);
     const pledges = readDonationsExportSheet_(ss, DONATIONS_EXPORT_PLEDGES_TAB);
     const standingOrders = readDonationsExportSheet_(ss, DONATIONS_EXPORT_STANDING_ORDERS_TAB);
+    const calculations = readDonationsCalculations_(ss);
     return donationsExportJsonOutput_({
       ok: true,
       donations: donations,
       pledges: pledges,
       standingOrders: standingOrders,
+      calculations: calculations,
       generatedAt: new Date().toISOString()
     });
   } catch (err) {
@@ -70,7 +72,11 @@ function donationsExportConstantTimeEquals_(a, b) {
 function readDonationsExportSheet_(ss, tabName) {
   const sheet = ss.getSheetByName(tabName);
   if (!sheet) throw new Error("Missing sheet tab: " + tabName);
-  const values = sheet.getDataRange().getValues();
+  const range = sheet.getDataRange();
+  const values = range.getValues();
+  const displayValues = range.getDisplayValues();
+  const formulas = range.getFormulas();
+  const notes = range.getNotes();
   if (!values || values.length < 2) return [];
   const headers = values[0].map(function (h) { return String(h == null ? "" : h).trim(); });
   if (!headers.some(Boolean)) throw new Error("Missing headers in tab: " + tabName);
@@ -87,7 +93,42 @@ function readDonationsExportSheet_(ss, tabName) {
         ? Utilities.formatDate(value, timezone, "dd.MM.yyyy")
         : value;
     }
+    row.__sourceRow = r + 1;
+    if (tabName === DONATIONS_EXPORT_DONATIONS_TAB) {
+      const nameCol = headers.indexOf("שם מלא");
+      if (nameCol >= 0) {
+        const shown = String(displayValues[r][nameCol] || "").trim();
+        const formula = String(formulas[r][nameCol] || "");
+        const note = String(notes[r][nameCol] || "");
+        const errorPattern = /^#(?:N\\/A|REF!|VALUE!|ERROR!|NAME\\?|DIV\\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
+        row.__nameCellDisplay = shown;
+        row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\\b|:)/i.test(shown);
+        row.__nameCellFormula = formula;
+        row.__nameCellNote = note;
+      }
+    }
     rows.push(row);
+  }
+  return rows;
+}
+
+function readDonationsCalculations_(ss) {
+  const sheet = ss.getSheetByName("חישובים");
+  if (!sheet) throw new Error('Missing sheet tab: חישובים');
+  const range = sheet.getRange(1, 1, Math.max(1, sheet.getLastRow()), 4);
+  const values = range.getValues();
+  const display = range.getDisplayValues();
+  const rows = [];
+  for (let r = 1; r < values.length; r++) {
+    const name = String(display[r][0] || "").trim();
+    if (!name) continue;
+    rows.push({
+      name: name,
+      pledgeTotal: Number(values[r][1]) || 0,
+      donationTotal: Number(values[r][2]) || 0,
+      balance: Number(values[r][3]) || 0,
+      sourceRow: r + 1
+    });
   }
   return rows;
 }
