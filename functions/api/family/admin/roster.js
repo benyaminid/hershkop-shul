@@ -2,8 +2,8 @@ import{json}from "../../../_lib/admin-auth.js";
 import{principal}from "../../../_family/google_auth.js";
 function isActiveStandingOrder(progress){
  const value=String(progress??"").normalize("NFC").trim();
- if(/^ללא\\s+הגבלה$/i.test(value))return true;
- const match=value.match(/^(\\d+)\\s*\\/\\s*(\\d+)$/);
+ if(/^ללא\s+הגבלה$/i.test(value))return true;
+ const match=value.match(/^(\d+)\s*\/\s*(\d+)$/);
  return Boolean(match&&Number(match[1])<Number(match[2]));
 }
 export async function onRequest({request,env}){
