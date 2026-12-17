@@ -80,7 +80,7 @@ export async function onRequest({request,env}){
   const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
   const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
   stage="sheets_fetch";
-  const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(20000),cf:{cacheTtl:0}});
+  const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(45000),cf:{cacheTtl:0}});
   if(!response.ok){const finalUrl=new URL(response.url);throw new Error("SHEETS_FETCH_FAILED HTTP "+response.status+" "+response.statusText+" content-type="+(response.headers.get("content-type")||"unknown")+" url="+finalUrl.origin+finalUrl.pathname)}
   stage="sheets_json";
   const responseText=await response.text();
