@@ -30,7 +30,7 @@ export async function onRequest({request,env}){
  try{
   const p=await principal(request,env);if(!p||!["FAMILY_USER","ADMIN"].includes(p.type))return json({error:"אין הרשאה"},403);
   const email=await emailFor(request,env);if(!email)return json({error:"נדרשת התחברות"},401);
-  const head=await env.FAMILY_DB.prepare(`SELECT u.family_id AS familyId,p.role AS personRole FROM user_permissions u JOIN persons p ON p.person_id=u.person_id AND p.family_id=u.family_id JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND ((p.role='HEAD' AND u.can_manage_family=1) OR p.role='SPOUSE') AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' LIMIT 1`).bind(email).first();
+  const head=await env.FAMILY_DB.prepare(`SELECT u.family_id AS familyId,p.role AS personRole,p.first_name AS firstName,p.last_name AS lastName FROM user_permissions u JOIN persons p ON p.person_id=u.person_id AND p.family_id=u.family_id JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND ((p.role='HEAD' AND u.can_manage_family=1) OR p.role='SPOUSE') AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' LIMIT 1`).bind(email).first();
   if(!head|| (p.familyId&&p.familyId!==head.familyId))return json({error:"העמוד זמין לראש בית האב או לבת זוגו בלבד"},403);
   if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
   const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
@@ -60,8 +60,7 @@ export async function onRequest({request,env}){
    out.push(row);
   }return out}
   const calculations=source.calculations.map(row=>({...row,name:String(row.name||"").trim()}));
-  const headPerson=(people.results||[]).find(person=>person.family_id===head.familyId&&person.person_id);
-  const headFirst=norm(headPerson?.first_name),headLast=norm(headPerson?.last_name);
+  const headFirst=norm(head.firstName),headLast=norm(head.lastName);
   const calcKeys=[norm(headFirst+" "+headLast),norm(headLast+" "+headFirst)];
   const calculation=calculations.find(row=>calcKeys.includes(norm(row.name)));
   if(!calculation)throw new Error("FAMILY_CALCULATION_ROW_NOT_FOUND");
