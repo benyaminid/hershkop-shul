@@ -173,11 +173,11 @@ function readDonationsExportSheet_(ss, tabName) {
       const shown = String(nameDisplay[r][0] || "").trim();
       const formula = String(nameFormulas[r][0] || "");
       const note = String(nameNotes[r][0] || "");
-      const errorPattern = /^#(?:N\\/A|REF!|VALUE!|ERROR!|NAME\\?|DIV\\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
+      const errorPattern = /^#(?:N\/A|REF!|VALUE!|ERROR!|NAME\?|DIV\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
       const validationError = donationNameViolatesValidation_(shown, nameValidations[r][0], validationAllowedCache);
       row.__nameCellDisplay = shown;
       row.__nameCellValidationError = validationError;
-      row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\\b|:)/i.test(shown) || validationError;
+      row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\b|:)/i.test(shown) || validationError;
       row.__nameCellFormula = formula;
       row.__nameCellNote = note;
     }
