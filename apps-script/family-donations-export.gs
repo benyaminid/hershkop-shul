@@ -100,9 +100,9 @@ function readDonationsExportSheet_(ss, tabName) {
         const shown = String(displayValues[r][nameCol] || "").trim();
         const formula = String(formulas[r][nameCol] || "");
         const note = String(notes[r][nameCol] || "");
-        const errorPattern = /^#(?:N\\/A|REF!|VALUE!|ERROR!|NAME\\?|DIV\\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
+        const errorPattern = /^#(?:N\/A|REF!|VALUE!|ERROR!|NAME\\?|DIV\/0!|NUM!|NULL!|SPILL!|CALC!|FIELD!|BLOCKED!)/i;
         row.__nameCellDisplay = shown;
-        row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\\b|:)/i.test(shown);
+        row.__nameCellError = errorPattern.test(shown) || /^שגיאה(?:\b|:)/i.test(shown);
         row.__nameCellFormula = formula;
         row.__nameCellNote = note;
       }
