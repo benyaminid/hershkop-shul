@@ -89,11 +89,10 @@ export async function onRequest({request,env}){
   const donations=cleanRows(source.donations,false).map(row=>({...row,isGeneralDonation:isGeneralDonation(row)}));
   stage="derive_pledge_dates";
   const pledges=await addDerivedPledgeMonths(cleanRows(source.pledges,true));
-  stage="standing_orders_db";
-  const standingOrdersResult=await env.FAMILY_DB.prepare("SELECT so.standing_order_id AS id,so.person_id AS personId,so.family_id AS familyId,so.customer_name AS customerName,so.phone_number AS phone,so.email,so.payment_progress AS paymentProgress,so.amount_ils AS amount,p.first_name || ' ' || p.last_name AS personName,f.family_name AS familyName,so.source_row AS sourceRow FROM standing_orders so LEFT JOIN persons p ON p.person_id=so.person_id AND p.family_id=so.family_id LEFT JOIN families f ON f.family_id=so.family_id WHERE (p.is_active=1 OR p.person_id IS NULL) AND (f.is_active=1 OR f.family_id IS NULL) ORDER BY f.family_name,p.last_name,p.first_name,so.source_row").all();
   stage="normalize_standing_orders";
-  const standingOrdersFromSheet=Array.isArray(source.standingOrders);
-  const standingOrders=standingOrdersFromSheet?cleanStandingOrders(source.standingOrders,standingOrdersResult.results||[]):(standingOrdersResult.results||[]);
+  if(!Array.isArray(source.standingOrders))throw new Error("MISSING_STANDING_ORDERS_IN_SHEETS");
+  const standingOrdersFromSheet=true;
+  const standingOrders=cleanStandingOrders(source.standingOrders,[]);
 
   stage="build_response";
   const donationTotal=donations.reduce((s,x)=>s+x._displayAmount,0);
