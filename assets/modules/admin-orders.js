@@ -69,7 +69,6 @@ async function approveRequest(id,index,button){
   await loadRequests();
  }catch(e){requestsMessage("האישור נכשל: "+e.message,true);button.disabled=false;button.textContent="אישור והפחתה מהמלאי"}
 }
-$("requestsRefresh").addEventListener("click",loadRequests);
 $("requestsList").addEventListener("click",e=>{
  const approve=e.target.closest("button[data-request-approve]");
  if(approve){approveRequest(approve.dataset.requestApprove,Number(approve.dataset.requestIndex),approve);return}
