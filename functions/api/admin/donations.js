@@ -21,9 +21,9 @@ function normalizeStandingOrderProgress(value){
  const raw=String(value??"").trim();
  // Google Sheets can auto-convert values such as 1/5 into a date.
  // Apps Script exports those dates as dd.MM.yyyy; recover the original M/D progress.
- let match=raw.match(/^(\\d{1,2})\\.(\\d{1,2})\\.\\d{4}$/);
+ let match=raw.match(/^(\d{1,2})\\.(\d{1,2})\\.\d{4}$/);
  if(match){const day=Number(match[1]),month=Number(match[2]);if(month>=1&&month<=12&&day>=1&&day<=31)return month+"/"+day;}
- match=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+ match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
  if(match){const month=Number(match[2]),day=Number(match[3]);if(month>=1&&month<=12&&day>=1&&day<=31)return month+"/"+day;}
  return raw;
 }
