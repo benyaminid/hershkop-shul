@@ -280,3 +280,93 @@ function testDonationsExportSetup() {
   console.log(JSON.stringify(result));
   return result;
 }
+
+
+/**
+ * Install once from the Apps Script editor. Google Sheets remains the source
+ * of truth; this pushes a secure snapshot to the Production D1 mirror.
+ * Also installs a five-minute safety sync for formula/API-driven changes.
+ */
+function installDonationsSheetSyncTriggers() {
+  const spreadsheet = SpreadsheetApp.openById(DONATIONS_EXPORT_SPREADSHEET_ID);
+  const handlers = ["syncDonationsSheetToCloudflare"];
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (handlers.indexOf(trigger.getHandlerFunction()) !== -1) {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+  ScriptApp.newTrigger("syncDonationsSheetToCloudflare")
+    .forSpreadsheet(spreadsheet)
+    .onEdit()
+    .create();
+  ScriptApp.newTrigger("syncDonationsSheetToCloudflare")
+    .timeBased()
+    .everyMinutes(5)
+    .create();
+  return syncDonationsSheetToCloudflare();
+}
+
+/** Run manually at any time to force an immediate full sync. */
+function syncDonationsSheetToCloudflare() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) {
+    console.log("DONATIONS_SHEETS_SYNC_SKIPPED lock_busy");
+    return { ok: false, skipped: true, reason: "lock_busy" };
+  }
+  try {
+    const secret = PropertiesService.getScriptProperties().getProperty("SHEETS_SYNC_HMAC_SECRET");
+    if (!secret) throw new Error("Missing SHEETS_SYNC_HMAC_SECRET Script Property");
+    const ss = SpreadsheetApp.openById(DONATIONS_EXPORT_SPREADSHEET_ID);
+    const payload = {
+      donations: readDonationsExportSheet_(ss, DONATIONS_EXPORT_DONATIONS_TAB),
+      pledges: readDonationsExportSheet_(ss, DONATIONS_EXPORT_PLEDGES_TAB),
+      standingOrders: readDonationsExportSheet_(ss, DONATIONS_EXPORT_STANDING_ORDERS_TAB),
+      calculations: readDonationsCalculations_(ss),
+      generatedAt: new Date().toISOString()
+    };
+    const body = JSON.stringify(payload);
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const nonce = Utilities.getUuid().replace(/-/g, "");
+    const digestBytes = Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_256, body, Utilities.Charset.UTF_8
+    );
+    const digest = donationsSyncHex_(digestBytes);
+    const message = timestamp + "." + nonce + "." + digest;
+    const signatureBytes = Utilities.computeHmacSha256Signature(message, secret);
+    const signature = Utilities.base64EncodeWebSafe(signatureBytes).replace(/=+$/, "");
+    const response = UrlFetchApp.fetch(
+      "https://hershkop-shul.pages.dev/api/internal/sheets-sync",
+      {
+        method: "post",
+        contentType: "application/json",
+        payload: body,
+        headers: {
+          "X-Sheets-Timestamp": timestamp,
+          "X-Sheets-Nonce": nonce,
+          "X-Sheets-Content-SHA256": digest,
+          "X-Sheets-Signature": signature
+        },
+        muteHttpExceptions: true
+      }
+    );
+    const status = response.getResponseCode();
+    const responseText = response.getContentText();
+    if (status < 200 || status >= 300) {
+      throw new Error("Cloudflare sync failed HTTP " + status + ": " + responseText.slice(0, 200));
+    }
+    const result = JSON.parse(responseText);
+    console.log("DONATIONS_SHEETS_SYNC_OK " + JSON.stringify({
+      syncedAt: result.syncedAt,
+      rowCounts: result.rowCounts
+    }));
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function donationsSyncHex_(bytes) {
+  return bytes.map(function (byte) {
+    return (byte < 0 ? byte + 256 : byte).toString(16).padStart(2, "0");
+  }).join("");
+}
