@@ -8,6 +8,18 @@ function renderRequests(rows){
  const inProgress=rows.filter(r=>!isComplete(r));
  const completed=rows.filter(isComplete);
  $("ordersCount").textContent=String(inProgress.length);
+ // Preserve expanded order panels while refreshing the list after an action.
+ const expandedDetails=Array.from(root.querySelectorAll("details[open]")).map(details=>details.querySelector("summary")?.textContent?.replace(/\\s+/g," ").trim()).filter(Boolean);
+ const expandedCounts=new Map();
+ expandedDetails.forEach(label=>expandedCounts.set(label,(expandedCounts.get(label)||0)+1));
+ function restoreExpandedDetails(){
+  const remaining=new Map(expandedCounts);
+  root.querySelectorAll("details").forEach(details=>{
+   const label=details.querySelector("summary")?.textContent?.replace(/\\s+/g," ").trim();
+   const count=remaining.get(label)||0;
+   if(count>0){details.open=true;remaining.set(label,count-1)}
+  });
+ }
  function renderGroups(source,emptyText){
   if(!source.length)return '<div class="empty">'+emptyText+'</div>';
   const groups=new Map();
@@ -42,6 +54,7 @@ function renderRequests(rows){
  root.innerHTML=
   '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c;padding:10px 2px">בטיפול ('+inProgress.length+')</summary><div id="inProgressOrders">'+renderGroups(inProgress,"אין הזמנות בטיפול.")+'</div></details>'+
   '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c;padding:10px 2px">הזמנות שהושלמו ('+completed.length+')</summary><div id="completedOrders">'+renderGroups(completed,"אין הזמנות שהושלמו.")+'</div></details>';
+ restoreExpandedDetails();
 }
 async function loadRequests(){
  try{const data=await api("/api/order-requests");renderRequests(data.requests||[]);}
