@@ -1,6 +1,6 @@
 # הרשקופ-שול | מדריך הפרויקט
 
-עודכן: 17.12.2026 12:00 (שעון ישראל)
+עודכן: 18.12.2026 (שעון ישראל)
 מאגר: [benyaminid/hershkop-shul](https://github.com/benyaminid/hershkop-shul)  
 Production: [hershkop-shul.pages.dev](https://hershkop-shul.pages.dev/)  
 ניהול: [admin.html](https://hershkop-shul.pages.dev/admin.html)
