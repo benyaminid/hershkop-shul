@@ -77,11 +77,9 @@ function standingOrderSummary(){
 }
 function renderPendingDonations(){
  const rows=[...(data.donationNameIssues||[])].sort((a,b)=>rowPeriod(b).sort-rowPeriod(a).sort||Number(b.__sourceRow||0)-Number(a.__sourceRow||0));
- const target=$("donations-list"),count=$("pending-donations-count");
- count.textContent="("+rows.length+" ממתינות לשיוך)";
- if(!rows.length)return;
- const html='<section class="pending-donations-section" style="margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #344765"><h3 class="section-title" style="margin-top:12px">תרומות שממתינות לשיוך ('+rows.length+')</h3><div class="record-list">'+rows.map(row=>'<details class="record"><summary><span class="record-name">שורה '+esc(row.__sourceRow||"")+' · ממתינה לשיוך</span><span class="record-amount">'+money(row._displayAmount)+'</span><span class="record-meta">'+esc(row.__nameCellDisplay||"שגיאה בשדה שם מלא")+'</span></summary><div class="record-body"><dl>'+detailRows(row)+'</dl></div></details>').join("")+'</div></section>';
- target.insertAdjacentHTML("afterbegin",html);
+ const target=$("pending-donations-list"),count=$("pending-donations-count");
+ count.textContent=String(rows.length);
+ target.innerHTML=rows.length?rows.map(row=>'<details class="record"><summary><span class="record-name">שורה '+esc(row.__sourceRow||"")+' · ממתינה לשיוך</span><span class="record-amount">'+money(row._displayAmount)+'</span><span class="record-meta">'+esc(row.__nameCellDisplay||"שגיאה בשדה שם מלא")+'</span></summary><div class="record-body"><dl>'+detailRows(row)+'</dl></div></details>').join(""):'<p class="status">אין כרגע תרומות שממתינות לשיוך.</p>';
 }
 function renderStandingOrders(){
  const target=$("standing-orders-list"),rows=data.standingOrders||[],q=$("search").value.trim().toLocaleLowerCase("he"),filtered=rows.filter(r=>!q||[r.customerName,r.personName,r.familyName,r.phone,r.email,r.paymentProgress,String(r.amount)].some(v=>String(v??"").toLocaleLowerCase("he").includes(q)));
