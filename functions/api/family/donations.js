@@ -100,8 +100,7 @@ export async function onRequest({request,env}){
    return [{...row,name:person.first_name+" "+person.last_name,amount:amount(field(row,["סכום"])),date:dateText(row),pendingAssignment:true,statusLabel:"ממתינה לשיוך למשתמש"}];
   });
   const combinedDonations=[...donations,...familyPending];
-  mark("donation_pledge_matching_ms");
-  mark("calculation_matching_ms");
+  mark("calculations_and_family_mapping_ms");
   stage="derive_pledge_dates";
   const pledgeDateStarted=performance.now();
   const pledges=await addDerivedPledgeMonths(matchRows(pledgeRows,true));
