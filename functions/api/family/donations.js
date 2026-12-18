@@ -1,6 +1,7 @@
 import{json}from "../../_lib/admin-auth.js";
 import{principal,emailFor}from "../../_family/google_auth.js";
 import{addDerivedPledgeMonths}from "../../_family/pledge_months.js";
+import{readDonationsSheetSnapshot}from "../../_family/donations_snapshot.js";
 const enc=new TextEncoder();
 function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
@@ -40,22 +41,29 @@ export async function onRequest({request,env}){
   const head=await env.FAMILY_DB.prepare(`SELECT u.family_id AS familyId,p.role AS personRole,p.first_name AS firstName,p.last_name AS lastName FROM user_permissions u JOIN persons p ON p.person_id=u.person_id AND p.family_id=u.family_id JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND ((p.role='HEAD' AND u.can_manage_family=1) OR p.role='SPOUSE') AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' LIMIT 1`).bind(email).first();
   if(!head|| (p.familyId&&p.familyId!==head.familyId))return json({error:"העמוד זמין לראש בית האב או לבת זוגו בלבד"},403);
   mark("family_db_lookup_ms");
-  if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
-  stage="sheets_signature";
-  const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
-  const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
-  mark("signature_ms");
-  stage="sheets_fetch";
-  const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(90000),cf:{cacheTtl:0}});
-  mark("sheets_response_wait_ms");
-  if(!response.ok)throw new Error("SHEETS_FETCH_FAILED_"+response.status);
-  stage="sheets_json";
-  const bodyText=await response.text();
-  timings.sheets_payload_bytes=new TextEncoder().encode(bodyText).length;
-  const parseStarted=performance.now();
-  const source=JSON.parse(bodyText);
-  timings.sheets_json_parse_ms=Math.round((performance.now()-parseStarted)*100)/100;
-  mark("sheets_body_read_ms");
+  stage="snapshot_read";
+  let source=await readDonationsSheetSnapshot(env);
+  if(source){
+   mark("snapshot_read_ms");
+  }else{
+    if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
+    stage="sheets_signature";
+    const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
+    const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
+    mark("signature_ms");
+    stage="sheets_fetch";
+    const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(90000),cf:{cacheTtl:0}});
+    mark("sheets_response_wait_ms");
+    if(!response.ok)throw new Error("SHEETS_FETCH_FAILED_"+response.status);
+    stage="sheets_json";
+    const bodyText=await response.text();
+    timings.sheets_payload_bytes=new TextEncoder().encode(bodyText).length;
+    const parseStarted=performance.now();
+    source=JSON.parse(bodyText);
+    timings.sheets_json_parse_ms=Math.round((performance.now()-parseStarted)*100)/100;
+    mark("sheets_body_read_ms");
+  
+  }
   if(!source||source.ok===false)throw new Error("SHEETS_EXPORT_REJECTED");
   const donationRows=normalizeRows(source.donations),pledgeRows=normalizeRows(source.pledges);
   if(!Array.isArray(source.donations)||!Array.isArray(source.pledges)||!Array.isArray(source.calculations))throw new Error("BAD_SHEETS_PAYLOAD_OR_CALCULATIONS");
