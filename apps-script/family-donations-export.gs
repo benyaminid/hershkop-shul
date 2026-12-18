@@ -16,23 +16,71 @@ const DONATIONS_EXPORT_STANDING_ORDERS_TAB = "הוראות קבע";
 const DONATIONS_EXPORT_MAX_CLOCK_SKEW_SECONDS = 300;
 
 function doGet(e) {
+  const startedAt = Date.now();
+  let stage = "signature";
+  const timings = {};
   try {
     verifyDonationsExportRequest_(e);
+    stage = "open_spreadsheet";
+    let mark = Date.now();
     const ss = SpreadsheetApp.openById(DONATIONS_EXPORT_SPREADSHEET_ID);
+    timings.open_spreadsheet_ms = Date.now() - mark;
+
+    stage = "read_donations";
+    mark = Date.now();
     const donations = readDonationsExportSheet_(ss, DONATIONS_EXPORT_DONATIONS_TAB);
+    timings.read_donations_ms = Date.now() - mark;
+
+    stage = "read_pledges";
+    mark = Date.now();
     const pledges = readDonationsExportSheet_(ss, DONATIONS_EXPORT_PLEDGES_TAB);
+    timings.read_pledges_ms = Date.now() - mark;
+
+    stage = "read_standing_orders";
+    mark = Date.now();
     const standingOrders = readDonationsExportSheet_(ss, DONATIONS_EXPORT_STANDING_ORDERS_TAB);
+    timings.read_standing_orders_ms = Date.now() - mark;
+
+    stage = "read_calculations";
+    mark = Date.now();
     const calculations = readDonationsCalculations_(ss);
-    return donationsExportJsonOutput_({
+    timings.read_calculations_ms = Date.now() - mark;
+
+    stage = "build_response";
+    mark = Date.now();
+    const payload = {
       ok: true,
       donations: donations,
       pledges: pledges,
       standingOrders: standingOrders,
       calculations: calculations,
       generatedAt: new Date().toISOString()
-    });
+    };
+    const json = JSON.stringify(payload);
+    timings.serialize_ms = Date.now() - mark;
+    timings.total_ms = Date.now() - startedAt;
+    const bytes = Utilities.newBlob(json).getBytes().length;
+
+    // Log timings and row counts only. Never log names, amounts, or sheet contents.
+    console.log("FAMILY_DONATIONS_EXPORT_TIMING " + JSON.stringify({
+      ok: true,
+      timings: timings,
+      row_counts: {
+        donations: donations.length,
+        pledges: pledges.length,
+        standing_orders: standingOrders.length,
+        calculations: calculations.length
+      },
+      response_bytes: bytes
+    }));
+    return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
-    console.error("Family donations export failed: " + String(err && err.message || err));
+    timings.total_ms = Date.now() - startedAt;
+    console.error("FAMILY_DONATIONS_EXPORT_FAILED " + JSON.stringify({
+      stage: stage,
+      error: String(err && err.message || err),
+      timings: timings
+    }));
     return donationsExportJsonOutput_({ ok: false, error: "UNAUTHORIZED_OR_EXPORT_FAILED" });
   }
 }
