@@ -401,7 +401,7 @@ input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 .loader-coin{width:144px;height:144px;position:relative;display:grid;place-items:center;perspective:700px;filter:drop-shadow(0 10px 15px rgba(0,0,0,.55))}
 .loader-coin:before{content:"";position:absolute;inset:0;border:0;border-radius:50%;background:transparent;box-shadow:none}
 .loader-coin img{position:relative;width:140px;height:140px;border-radius:50%;object-fit:cover;border:0;outline:0;box-shadow:0 0 0 5px #a87927,0 0 0 9px #e7c36b,0 0 0 12px #79501a,inset 0 0 0 2px rgba(255,255,255,.25);backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:loaderCoinFlip 1.25s ease-in-out infinite}
-@keyframes loaderCoinFlip{0%{transform:rotateY(0deg)}50%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+@keyframes loaderCoinFlip{0%,100%{transform:rotateY(0deg) scaleX(1)}25%{transform:rotateY(90deg) scaleX(.16)}50%{transform:rotateY(180deg) scaleX(1)}75%{transform:rotateY(270deg) scaleX(.16)}}
 .loader-caption{font-size:1rem;font-weight:700;letter-spacing:.3px;color:#f3d58a;text-shadow:0 2px 8px #000}
 @media(prefers-reduced-motion:reduce){.loader-coin img{animation:none}}
 </style>
