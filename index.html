@@ -410,13 +410,13 @@ input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 .loader-sparks i:nth-child(3){left:68%;top:69%;animation-delay:-2.5s}
 .loader-sparks i:nth-child(4){left:28%;top:74%;animation-delay:-3s}
 .loader-sparks i:nth-child(5){left:50%;top:19%;animation-delay:-2s}
-.loader-progress{width:150px;height:3px;margin-top:-8px;border-radius:99px;background:rgba(243,213,138,.18);overflow:hidden;box-shadow:0 0 12px rgba(217,170,72,.12)}
-.loader-progress:after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#f3d58a,#fff4c8);box-shadow:0 0 10px rgba(243,213,138,.85);animation:loaderProgressSweep 1.45s ease-in-out infinite}
+.loader-progress{width:150px;height:3px;margin-top:-8px;border-radius:99px;background:rgba(243,213,138,.18);overflow:hidden;box-shadow:0 0 12px rgba(217,170,72,.12);direction:ltr}
+.loader-progress:after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent 0%,#d9aa48 28%,#fff4c8 50%,#d9aa48 72%,transparent 100%);box-shadow:0 0 10px rgba(243,213,138,.85);animation:loaderProgressSweep 1.45s linear infinite}
 @keyframes loaderRingSpin{to{transform:rotate(360deg)}}
 @keyframes loaderRingPulse{0%,100%{transform:scale(.96);opacity:.45}50%{transform:scale(1.04);opacity:1}}
 @keyframes loaderAuraPulse{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.08);opacity:1}}
 @keyframes loaderSparkFloat{0%,100%{transform:translate3d(0,5px,0) scale(.65);opacity:.25}50%{transform:translate3d(3px,-9px,0) scale(1.25);opacity:.95}}
-@keyframes loaderProgressSweep{0%{transform:translateX(360%)}100%{transform:translateX(-150%)}}
+@keyframes loaderProgressSweep{0%{transform:translateX(240%)}100%{transform:translateX(-140%)}}
 .loader-caption{font-size:1rem;font-weight:700;letter-spacing:.3px;color:#f3d58a;text-shadow:0 2px 8px #000}
 @media(prefers-reduced-motion:reduce){.loader-coin:before,.loader-coin:after,.loader-aura,.loader-sparks i,.loader-progress:after{animation:none}}
 </style>
