@@ -3,7 +3,7 @@ import{json}from "../../_lib/admin-auth.js";
 const enc=new TextEncoder();
 const SECTIONS=["donations","pledges","standingOrders","calculations"];
 function hex(bytes){return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("")}
-function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"")}
+function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sha256(value){return hex(await crypto.subtle.digest("SHA-256",enc.encode(value)))}
 async function hmac(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
 function equal(a,b){if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0}
@@ -25,7 +25,7 @@ export async function onRequest({request,env}){
     const nonce=request.headers.get("x-sheets-nonce")||"";
     const suppliedHash=request.headers.get("x-sheets-content-sha256")||"";
     const suppliedSignature=request.headers.get("x-sheets-signature")||"";
-    if(!/^\\d{10}$/.test(timestamp)||!/^[A-Za-z0-9_-]{16,80}$/.test(nonce)||!/^[a-f0-9]{64}$/.test(suppliedHash)||!suppliedSignature)return json({error:"Invalid signature headers"},401);
+    if(!/^\d{10}$/.test(timestamp)||!/^[A-Za-z0-9_-]{16,80}$/.test(nonce)||!/^[a-f0-9]{64}$/.test(suppliedHash)||!suppliedSignature)return json({error:"Invalid signature headers"},401);
     if(Math.abs(Math.floor(Date.now()/1000)-Number(timestamp))>300)return json({error:"Expired sync request"},401);
     const body=await request.text();
     if(enc.encode(body).length>5*1024*1024)return json({error:"Sync payload too large"},413);
