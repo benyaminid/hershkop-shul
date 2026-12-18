@@ -44,6 +44,7 @@ export async function onRequest({request,env}){
   stage="sheets_signature";
   const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
   const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
+  mark("signature_ms");
   stage="sheets_fetch";
   const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(90000),cf:{cacheTtl:0}});
   mark("sheets_response_wait_ms");
@@ -78,7 +79,6 @@ export async function onRequest({request,env}){
    else{row.paymentMethod=field(row,["paymentMethod","payment_method","צורת תשלום"]);row.notes=field(row,["notes","הערות"]);row.isGeneralDonation=isGeneralDonation(row)}
    out.push(row);
   }return out}
-  mark("donation_pledge_matching_ms");
   stage="match_calculations";
   const calculations=source.calculations.map(row=>({...row,name:String(row.name||"").trim()}));
   const headFirst=norm(head.firstName),headLast=norm(head.lastName);
@@ -100,6 +100,7 @@ export async function onRequest({request,env}){
    return [{...row,name:person.first_name+" "+person.last_name,amount:amount(field(row,["סכום"])),date:dateText(row),pendingAssignment:true,statusLabel:"ממתינה לשיוך למשתמש"}];
   });
   const combinedDonations=[...donations,...familyPending];
+  mark("donation_pledge_matching_ms");
   mark("calculation_matching_ms");
   stage="derive_pledge_dates";
   const pledgeDateStarted=performance.now();
