@@ -1,5 +1,6 @@
 import{json,isAdmin}from "../../_lib/admin-auth.js";
 import{addDerivedPledgeMonths}from "../../_family/pledge_months.js";
+import{readDonationsSheetSnapshot}from "../../_family/donations_snapshot.js";
 const enc=new TextEncoder();
 function b64url(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 async function sign(secret,message){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(message)))}
@@ -75,26 +76,31 @@ export async function onRequest({request,env}){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  if(!await isAdmin(request,env))return json({error:"נדרשת הרשאת מנהל"},403);
  try{
-  stage="sheets_config";
-  if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
-  const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
-  const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
-  stage="sheets_fetch";
-  const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(90000),cf:{cacheTtl:0}});
-  if(!response.ok){const finalUrl=new URL(response.url);throw new Error("SHEETS_FETCH_FAILED HTTP "+response.status+" "+response.statusText+" content-type="+(response.headers.get("content-type")||"unknown")+" url="+finalUrl.origin+finalUrl.pathname)}
-  stage="sheets_json";
-  const responseText=await response.text();
-  let source;
-  try{
-   source=JSON.parse(responseText);
-  }catch(parseError){
-   const contentType=response.headers.get("content-type")||"unknown";
-   const finalUrl=new URL(response.url);
-   const safeUrl=finalUrl.origin+finalUrl.pathname;
-   const preview=responseText.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,180);
-   throw new Error("SHEETS_NON_JSON_RESPONSE content-type="+contentType+" url="+safeUrl+" body="+preview);
+  stage="snapshot_read";
+  let source=await readDonationsSheetSnapshot(env);
+  if(!source){
+    stage="sheets_config";
+    if(!env.DONATIONS_SHEETS_WEBAPP_URL||!env.SHEETS_SYNC_HMAC_SECRET)return json({error:"חיבור Google Sheets עדיין לא הוגדר"},503);
+    const timestamp=String(Math.floor(Date.now()/1000)),nonce=b64url(crypto.getRandomValues(new Uint8Array(18))),signature=await sign(env.SHEETS_SYNC_HMAC_SECRET,timestamp+"."+nonce);
+    const url=new URL(env.DONATIONS_SHEETS_WEBAPP_URL);url.searchParams.set("ts",timestamp);url.searchParams.set("nonce",nonce);url.searchParams.set("sig",signature);
+    stage="sheets_fetch";
+    const response=await fetch(url.toString(),{method:"GET",redirect:"follow",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(90000),cf:{cacheTtl:0}});
+    if(!response.ok){const finalUrl=new URL(response.url);throw new Error("SHEETS_FETCH_FAILED HTTP "+response.status+" "+response.statusText+" content-type="+(response.headers.get("content-type")||"unknown")+" url="+finalUrl.origin+finalUrl.pathname)}
+    stage="sheets_json";
+    const responseText=await response.text();
+    source=undefined;
+    try{
+     source=JSON.parse(responseText);
+    }catch(parseError){
+     const contentType=response.headers.get("content-type")||"unknown";
+     const finalUrl=new URL(response.url);
+     const safeUrl=finalUrl.origin+finalUrl.pathname;
+     const preview=responseText.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,180);
+     throw new Error("SHEETS_NON_JSON_RESPONSE content-type="+contentType+" url="+safeUrl+" body="+preview);
+    }
+    if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges)||!Array.isArray(source.calculations))throw new Error("BAD_SHEETS_PAYLOAD_OR_CALCULATIONS");
+  
   }
-  if(!source||source.ok===false||!Array.isArray(source.donations)||!Array.isArray(source.pledges)||!Array.isArray(source.calculations))throw new Error("BAD_SHEETS_PAYLOAD_OR_CALCULATIONS");
   stage="normalize_sheets";
   const donations=cleanRows(source.donations,false).map(row=>({...row,isGeneralDonation:isGeneralDonation(row)}));
   stage="derive_pledge_dates";
