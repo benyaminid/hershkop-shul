@@ -396,20 +396,33 @@ input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 </style>
 
 <style id="preview-coin-loader">
-#app-loader{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse at center,#202b43 0%,#0b1020 72%);color:#f3d58a;opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
+#app-loader{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse at center,#202b43 0%,#0b1020 72%);color:#f3d58a;opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease;overflow:hidden}
 #app-loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 .loader-coin{width:178px;height:178px;position:relative;display:grid;place-items:center;isolation:isolate}
 .loader-coin:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,#d9aa48 65deg,#fff0b2 105deg,#b77d20 155deg,transparent 205deg,transparent 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));animation:loaderRingSpin 1.15s linear infinite;filter:drop-shadow(0 0 7px rgba(243,213,138,.55))}
 .loader-coin:after{content:"";position:absolute;inset:8px;border:1px solid rgba(243,213,138,.2);border-radius:50%;box-shadow:0 0 24px rgba(217,170,72,.12),inset 0 0 18px rgba(217,170,72,.08);animation:loaderRingPulse 1.8s ease-in-out infinite}
 .loader-coin img{position:relative;z-index:1;width:132px;height:132px;display:block;object-fit:contain;border-radius:50%;filter:drop-shadow(0 7px 13px rgba(0,0,0,.55))}
+.loader-aura{position:absolute;width:225px;height:225px;border-radius:50%;background:radial-gradient(circle,rgba(226,177,76,.2) 0%,rgba(226,177,76,.09) 42%,transparent 72%);filter:blur(8px);animation:loaderAuraPulse 2.6s ease-in-out infinite;pointer-events:none}
+.loader-sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.loader-sparks i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe8a1;box-shadow:0 0 9px 2px rgba(255,218,125,.7);animation:loaderSparkFloat 3.8s ease-in-out infinite}
+.loader-sparks i:nth-child(1){left:22%;top:34%;animation-delay:-.4s}
+.loader-sparks i:nth-child(2){left:75%;top:27%;animation-delay:-1.6s}
+.loader-sparks i:nth-child(3){left:68%;top:69%;animation-delay:-2.5s}
+.loader-sparks i:nth-child(4){left:28%;top:74%;animation-delay:-3s}
+.loader-sparks i:nth-child(5){left:50%;top:19%;animation-delay:-2s}
+.loader-progress{width:150px;height:3px;margin-top:-8px;border-radius:99px;background:rgba(243,213,138,.18);overflow:hidden;box-shadow:0 0 12px rgba(217,170,72,.12)}
+.loader-progress:after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#f3d58a,#fff4c8);box-shadow:0 0 10px rgba(243,213,138,.85);animation:loaderProgressSweep 1.45s ease-in-out infinite}
 @keyframes loaderRingSpin{to{transform:rotate(360deg)}}
 @keyframes loaderRingPulse{0%,100%{transform:scale(.96);opacity:.45}50%{transform:scale(1.04);opacity:1}}
+@keyframes loaderAuraPulse{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.08);opacity:1}}
+@keyframes loaderSparkFloat{0%,100%{transform:translate3d(0,5px,0) scale(.65);opacity:.25}50%{transform:translate3d(3px,-9px,0) scale(1.25);opacity:.95}}
+@keyframes loaderProgressSweep{0%{transform:translateX(-150%)}100%{transform:translateX(360%)}}
 .loader-caption{font-size:1rem;font-weight:700;letter-spacing:.3px;color:#f3d58a;text-shadow:0 2px 8px #000}
-@media(prefers-reduced-motion:reduce){.loader-coin:before,.loader-coin:after{animation:none}}
+@media(prefers-reduced-motion:reduce){.loader-coin:before,.loader-coin:after,.loader-aura,.loader-sparks i,.loader-progress:after{animation:none}}
 </style>
 </head>
 <body>
-<div id="app-loader" role="status" aria-live="polite"><div class="loader-coin"><img src="https://raw.githubusercontent.com/benyaminid/hershkop-shul/main/img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול"></div><div class="loader-caption">טוען את האתר...</div></div>
+<div id="app-loader" role="status" aria-live="polite"><div class="loader-aura"></div><div class="loader-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="loader-coin"><img src="https://raw.githubusercontent.com/benyaminid/hershkop-shul/main/img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול"></div><div class="loader-caption">טוען את האתר...</div><div class="loader-progress" aria-hidden="true"></div></div>
 <header><div class="bar">
 <a class="brand" href="#home">הרשקופ שול</a><div style="display:flex;align-items:center;gap:8px"><button type="button" id="install-app" class="chip" style="font-size:.9rem;padding:7px 10px">התקנה</button><button type="button" id="burger" aria-label="תפריט">☰</button></div>
 <nav>
