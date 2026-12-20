@@ -33,7 +33,18 @@
     overlay.classList.remove("show");
     setTimeout(function(){if(overlay.parentNode)overlay.parentNode.removeChild(overlay)},300);
   }
+  function isRunningAsInstalledApp(){
+    try{
+      return (window.matchMedia && (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: minimal-ui)").matches
+      )) || window.navigator.standalone===true;
+    }catch(e){return window.navigator.standalone===true}
+  }
   function showNotice(){
+    // The app-specific reminder is relevant only in a regular browser, not inside the installed app.
+    if(isRunningAsInstalledApp())return;
     var overlay=document.createElement("div");
     overlay.id="hs-welcome";
     overlay.setAttribute("role","dialog");
