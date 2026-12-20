@@ -1,41 +1,93 @@
-/* First-visit welcome dialog for the Hershkop-Shul homepage. */
+/* First-visit welcome and notification permission flow for Hershkop-Shul. */
 (function(){
   "use strict";
-  var KEY="hs-welcome-seen-v1";
+  var KEY="hs-welcome-seen-v2";
   var hash=window.location.hash||"";
   if(hash!==""&&hash!=="#home")return;
   try{if(localStorage.getItem(KEY)==="1")return}catch(e){}
-  function show(){
-    if(document.getElementById("hs-welcome"))return;
-    var style=document.createElement("style");
-    style.textContent=
-      "#hs-welcome{position:fixed;inset:0;z-index:2100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,7,18,.78);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:0;transition:opacity .3s ease;direction:rtl;font-family:Heebo,'Segoe UI',Arial,sans-serif}" +
-      "#hs-welcome.show{opacity:1}#hs-welcome .hs-w-card{position:relative;width:min(100%,460px);padding:34px 26px 26px;text-align:center;color:#f8f5ec;background:radial-gradient(ellipse at top,#1c2b46 0%,#101a2d 52%,#0b1020 100%);border:1.5px solid rgba(243,213,138,.8);border-radius:25px;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 0 28px rgba(243,213,138,.06);transform:translateY(18px) scale(.97);transition:transform .42s cubic-bezier(.2,1.25,.35,1)}" +
-      "#hs-welcome.show .hs-w-card{transform:none}#hs-welcome .hs-w-card:before{content:'';position:absolute;inset:8px;border:1px solid rgba(243,213,138,.24);border-radius:18px;pointer-events:none}" +
-      "#hs-welcome .hs-w-emblem{width:76px;height:76px;object-fit:contain;border-radius:50%;margin:0 auto 13px;filter:drop-shadow(0 5px 12px rgba(0,0,0,.5))}" +
-      "#hs-welcome h2{position:relative;margin:0 0 18px;color:#f3d58a;font-size:clamp(1.35rem,5vw,1.75rem);font-weight:800;line-height:1.35}" +
-      "#hs-welcome .hs-w-copy{position:relative;margin:0 auto 24px;max-width:370px;font-size:1.08rem;line-height:1.85;font-weight:500;color:#f4f1e8}" +
-      "#hs-welcome .hs-w-close{position:relative;min-width:145px;border:1px solid #f3d58a;border-radius:999px;padding:11px 28px;background:linear-gradient(135deg,#f3d58a,#c9971c);color:#17130a;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 5px 18px rgba(201,151,28,.22)}" +
-      "#hs-welcome .hs-w-close:focus-visible{outline:3px solid #fff;outline-offset:4px}@media(prefers-reduced-motion:reduce){#hs-welcome,#hs-welcome .hs-w-card{transition:none}}";
-    document.head.appendChild(style);
+
+  var styleText=
+    "#hs-welcome,#hs-welcome *{box-sizing:border-box}" +
+    "#hs-welcome{position:fixed;inset:0;z-index:2200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,7,18,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);direction:rtl;font-family:Heebo,'Segoe UI',Arial,sans-serif;opacity:0;transition:opacity .28s ease}" +
+    "#hs-welcome.show{opacity:1}" +
+    "#hs-welcome .hs-w-card{position:relative;width:min(100%,490px);max-height:min(90dvh,760px);overflow-y:auto;padding:30px 25px 24px;text-align:center;color:#f8f5ec;background:radial-gradient(ellipse at top,#1c2b46 0%,#101a2d 55%,#0b1020 100%);border:1.5px solid rgba(243,213,138,.85);border-radius:25px;box-shadow:0 24px 70px rgba(0,0,0,.58),inset 0 0 28px rgba(243,213,138,.06);transform:translateY(18px) scale(.97);transition:transform .38s cubic-bezier(.2,1.15,.35,1)}" +
+    "#hs-welcome.show .hs-w-card{transform:none}" +
+    "#hs-welcome .hs-w-card:before{content:'';position:absolute;inset:8px;border:1px solid rgba(243,213,138,.22);border-radius:18px;pointer-events:none}" +
+    "#hs-welcome .hs-w-emblem{position:relative;width:70px;height:70px;object-fit:contain;border-radius:50%;margin:0 auto 12px;filter:drop-shadow(0 5px 12px rgba(0,0,0,.5))}" +
+    "#hs-welcome h2{position:relative;margin:0 0 16px;color:#f3d58a;font-size:clamp(1.3rem,5vw,1.7rem);font-weight:800;line-height:1.4}" +
+    "#hs-welcome .hs-w-copy{position:relative;margin:0 auto 14px;max-width:410px;font-size:1rem;line-height:1.8;font-weight:500;color:#f4f1e8;text-align:right}" +
+    "#hs-welcome .hs-w-copy:last-of-type{margin-bottom:22px}" +
+    "#hs-welcome .hs-w-actions{position:relative;display:flex;justify-content:center}" +
+    "#hs-welcome .hs-w-primary{width:100%;max-width:340px;border:1px solid #2f75df;border-radius:14px;padding:14px 20px;background:linear-gradient(135deg,#3688f5,#1558bd);color:#fff;font:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 7px 20px rgba(21,88,189,.38);transition:transform .15s,filter .15s}" +
+    "#hs-welcome .hs-w-primary:active{transform:scale(.98);filter:brightness(.95)}" +
+    "#hs-welcome .hs-w-primary:focus-visible{outline:3px solid #fff;outline-offset:4px}" +
+    "#hs-welcome .hs-w-note{position:relative;margin:0 auto 20px;max-width:390px;color:#f4f1e8;font-size:1.05rem;line-height:1.85;font-weight:600}" +
+    "#hs-welcome .hs-w-note-icon{position:relative;font-size:2rem;margin-bottom:8px}" +
+    "@media(max-width:420px){#hs-welcome{padding:10px}#hs-welcome .hs-w-card{padding:25px 18px 20px;border-radius:21px}#hs-welcome .hs-w-copy{font-size:.96rem;line-height:1.72}}" +
+    "@media(prefers-reduced-motion:reduce){#hs-welcome,#hs-welcome .hs-w-card{transition:none}}";
+  var style=document.createElement("style");
+  style.textContent=styleText;
+  document.head.appendChild(style);
+
+  function removeOverlay(overlay){
+    overlay.classList.remove("show");
+    setTimeout(function(){if(overlay.parentNode)overlay.parentNode.removeChild(overlay)},300);
+  }
+  function showNotice(){
     var overlay=document.createElement("div");
     overlay.id="hs-welcome";
     overlay.setAttribute("role","dialog");
     overlay.setAttribute("aria-modal","true");
     overlay.setAttribute("aria-labelledby","hs-welcome-title");
-    overlay.innerHTML='<div class="hs-w-card"><img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול"><h2 id="hs-welcome-title">ברוכים הבאים לאתר הקהילתי של קהילת הרשקופ שול</h2><p class="hs-w-copy">באתר זה ניתן לבצע רכישות משחקים באמצעות ההרשקלים, להתעדכן אודות אירועים, ימי הולדת, תרומות והתחייבויות.</p><button type="button" class="hs-w-close">כניסה לאתר</button></div>';
-    function close(){
-      try{localStorage.setItem(KEY,"1")}catch(e){}
-      overlay.classList.remove("show");
-      setTimeout(function(){if(overlay.parentNode)overlay.parentNode.removeChild(overlay)},320);
-      document.removeEventListener("keydown",onKey);
-    }
-    function onKey(e){if(e.key==="Escape"||e.key==="Enter"&&e.target===overlay)close()}
-    overlay.querySelector(".hs-w-close").addEventListener("click",close);
-    overlay.addEventListener("click",function(e){if(e.target===overlay)close()});
-    document.addEventListener("keydown",onKey);
+    overlay.innerHTML='<div class="hs-w-card"><div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לתשומת לבכם</h2><p class="hs-w-note">אלו שהורידו את האפליקציה של האתר נדרשים לאשר את קבלת ההתראות גם באפליקציה.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>';
+    overlay.querySelector("button").addEventListener("click",function(){removeOverlay(overlay)});
     document.body.appendChild(overlay);
     requestAnimationFrame(function(){requestAnimationFrame(function(){overlay.classList.add("show");overlay.querySelector("button").focus({preventScroll:true})})});
+  }
+  function show(){
+    if(document.getElementById("hs-welcome"))return;
+    var overlay=document.createElement("div");
+    overlay.id="hs-welcome";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-labelledby","hs-welcome-title");
+    overlay.innerHTML=
+      '<div class="hs-w-card">' +
+      '<img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול">' +
+      '<h2 id="hs-welcome-title">ברוכים הבאים לאתר הקהילתי של קהילת הרשקופ שול</h2>' +
+      '<p class="hs-w-copy">באתר זה ניתן לבצע רכישות משחקים, להתעדכן אודות ההגרלות, הפעילויות וימי ההולדת הקהילתיים, וכן באזור האישי ניתן לעדכן את פרטי המשפחה ולצפות בתרומות וההתחייבויות האישיים מול קופת הקהילה.</p>' +
+      '<p class="hs-w-copy">בחלון הבא יש לאשר את קבלת ההתראות לפלאפון לצורך אישורי עליה לתורה לפני ימי הולדת ואזכרות שיישלחו מטעם הגבאי וכן לצורך עדכונים אודות הגרלות, מוצרים, עלונים ומודעות חדשות אותן ניתן להגדיר פרטנית באזור ההתראות.</p>' +
+      '<div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאישור ההתראות</button></div>' +
+      '</div>';
+    var button=overlay.querySelector("button");
+    button.addEventListener("click",function(){
+      button.disabled=true;
+      button.textContent="ממתין לאישור...";
+      try{localStorage.setItem(KEY,"1")}catch(e){}
+      if(!("Notification" in window)){
+        removeOverlay(overlay);
+        showNotice();
+        return;
+      }
+      if(Notification.permission==="granted"){
+        removeOverlay(overlay);
+        showNotice();
+        return;
+      }
+      if(Notification.permission==="denied"){
+        removeOverlay(overlay);
+        showNotice();
+        return;
+      }
+      Notification.requestPermission().then(function(permission){
+        removeOverlay(overlay);
+        if(permission==="granted")setTimeout(showNotice,320);
+      }).catch(function(){
+        removeOverlay(overlay);
+      });
+    });
+    document.body.appendChild(overlay);
+    requestAnimationFrame(function(){requestAnimationFrame(function(){overlay.classList.add("show");button.focus({preventScroll:true})})});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show,{once:true});
   else show();
