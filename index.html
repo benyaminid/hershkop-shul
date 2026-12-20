@@ -26,76 +26,31 @@
 <a href="#shop-all" data-p="shop-all">הרש-שופ</a>
 <a href="#bulletin" data-p="bulletin">עלון שבועי</a>
 <a href="#links" data-p="links">הרש-קישורים</a>
-
-
-
 <a href="/admin.html">⚙ ניהול האתר</a>
 <button type="button" id="adm" class="chip" hidden>⚙ ניהול</button>
 <div class="menu-updated">עדכון אחרון:<br><span dir="ltr" style="display:inline-block;unicode-bidi:isolate">18/12/26</span><br>גרסת מטמון: <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">v304</span></div>
 </nav></div></header>
 <div id="menu-backdrop" aria-hidden="true"></div>
-
 <main>
-<section class="sec" id="home">
-<div class="herob" id="hero"></div>
-<div id="tiles"></div>
-<a class="newsbtn" id="newsbtn" href="#news"></a>
-</section>
-
-<section class="sec" id="shop">
-<h1 id="shoptitle"></h1><div id="shopedit"></div><div class="shban" id="shban"></div><div class="chips shop-category-filters" id="schips"></div><div class="chips shop-tag-filters" id="tagfilters"></div>
-<div class="grid" id="shopgrid"></div>
-</section>
-
-<section class="sec" id="fathers">
-<h1>אבות ובנים</h1><p class="lead">לימוד משותף של אבות ובנים.</p>
-<div class="panel"><h3>מועד הלימוד</h3><p>יום וזמן קבועים – מלאו כאן.</p></div>
-<div class="panel"><h3>הצטרפות</h3><p>מוזמנים להגיע, אין צורך בהרשמה מראש.</p></div>
-
-</section>
-
-<section class="sec" id="bulletin">
-<h1>עלון שבועי</h1><p class="lead">העלון האחרון של בית הכנסת.</p>
-<div class="panel"><h3>פרשת השבוע</h3><p>דבר תורה קצר, הודעות וזמנים.</p></div>
-<div class="panel"><h3>הודעות</h3><p>שמחות, שיעורים ואירועים קרובים.</p></div>
-</section>
-
-<section class="sec" id="links">
-<h1>הרש-קישורים</h1><p class="lead">קישורים שימושיים.</p>
-<ul class="list">
-<li><a href="#home">הזמנת מוצרים</a></li>
-<li><a href="#bulletin">העלון השבועי</a></li>
-<li><a href="#fathers">אבות ובנים</a></li>
-</ul>
-</section>
+<section class="sec" id="home"><div class="herob" id="hero"></div><div id="tiles"></div><a class="newsbtn" id="newsbtn" href="#news"></a></section>
+<section class="sec" id="shop"><h1 id="shoptitle"></h1><div id="shopedit"></div><div class="shban" id="shban"></div><div class="chips shop-category-filters" id="schips"></div><div class="chips shop-tag-filters" id="tagfilters"></div><div class="grid" id="shopgrid"></div></section>
+<section class="sec" id="fathers"><h1>אבות ובנים</h1><p class="lead">לימוד משותף של אבות ובנים.</p><div class="panel"><h3>מועד הלימוד</h3><p>יום וזמן קבועים – מלאו כאן.</p></div><div class="panel"><h3>הצטרפות</h3><p>מוזמנים להגיע, אין צורך בהרשמה מראש.</p></div></section>
+<section class="sec" id="bulletin"><h1>עלון שבועי</h1><p class="lead">העלון האחרון של בית הכנסת.</p><div class="panel"><h3>פרשת השבוע</h3><p>דבר תורה קצר, הודעות וזמנים.</p></div><div class="panel"><h3>הודעות</h3><p>שמחות, שיעורים ואירועים קרובים.</p></div></section>
+<section class="sec" id="links"><h1>הרש-קישורים</h1><p class="lead">קישורים שימושיים.</p><ul class="list"><li><a href="#home">הזמנת מוצרים</a></li><li><a href="#bulletin">העלון השבועי</a></li><li><a href="#fathers">אבות ובנים</a></li></ul></section>
 <section class="sec" id="news"></section>
 <section class="sec" id="admin"><h1>ניהול האתר</h1><div class="chips" id="atabs"></div><p class="lead">ערכו שם, מחיר ותמונה, ולחצו שמירה.</p><div id="alist"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="addp">+ מוצר חדש</button><button class="btn" id="savep">שמירה</button><button class="btn alt" id="cnl" hidden>ביטול שינויים</button></div><p class="lead" id="amsg"></p></section>
 </main>
-
 <div id="cartbar"><div class="in"><span id="cartsum"></span><button class="btn" id="open">צפייה בעגלה והזמנה</button></div></div>
-
-<div class="modal" id="modal"><div class="sheet">
-<h2 style="margin-top:0">ההזמנה שלך</h2>
-<div id="lines"></div>
-<p><b>סה״כ: <span id="total"></span></b></p>
-<label>שם ושם משפחה<input id="nm" placeholder="שם ושם משפחה" autocomplete="name" required></label>
-<label>הערות<textarea id="nt" rows="2" placeholder="דגם / צבע / מקום השארת המוצר / זמן איסוף וכו'"></textarea></label>
-<div class="cart-actions">
-<a class="btn" id="wa" target="_blank" rel="noopener" href="#" style="text-decoration:none">שליחה בוואטסאפ</a>
-<button class="btn alt" id="close">סגירה</button>
-</div>
-<p id="msg" class="lead"></p>
-</div></div>
-
+<div class="modal" id="modal"><div class="sheet"><h2 style="margin-top:0">ההזמנה שלך</h2><div id="lines"></div><p><b>סה״כ: <span id="total"></span></b></p><label>שם ושם משפחה<input id="nm" placeholder="שם ושם משפחה" autocomplete="name" required></label><label>הערות<textarea id="nt" rows="2" placeholder="דגם / צבע / מקום השארת המוצר / זמן איסוף וכו'"></textarea></label><div class="cart-actions"><a class="btn" id="wa" target="_blank" rel="noopener" href="#" style="text-decoration:none">שליחה בוואטסאפ</a><button class="btn alt" id="close">סגירה</button></div><p id="msg" class="lead"></p></div></div>
 <div class="modal" id="lbx" style="align-items:center"><img id="lbi" alt="" style="max-width:96vw;max-height:88vh;border-radius:10px;background:#fff"></div>
 <div class="modal" id="shm"><div class="sheet"><h3 style="margin:0 0 12px">שיתוף העלון</h3><div class="shg" id="shg"></div><p id="shmsg" class="lead"></p><button type="button" class="btn alt" id="shx">סגירה</button></div></div>
 <div class="modal" id="winner-modal"><div class="sheet"><button type="button" class="btn alt" id="winner-exit">סגירה ✕</button><h3>רישום זוכה</h3><p id="winner-picked" class="lead"></p><form id="winner-form"><label>שם הילד<input id="winner-first" name="firstName" maxlength="40" autocomplete="given-name" required></label><label>שם המשפחה<input id="winner-last" name="lastName" maxlength="50" autocomplete="family-name" required></label><div class="cart-actions"><button class="btn" type="submit" id="winner-submit">שליחת פרטים</button><button class="btn alt" type="button" id="winner-close">סגירה</button></div></form><p id="winner-msg" class="lead" aria-live="polite"></p></div></div>
 <div class="modal" id="winner-congrats" style="align-items:center"><div class="sheet winner-celebrate"><div id="winner-confetti" aria-hidden="true"></div><h3>🎉 מזל טוב! 🎉</h3><p class="winner-prize">מזל טוב! זכית ב-50 הרשקלים!<br>כל הכבוד על ההשקעה!</p><p class="winner-pickup">את ההרשקלים ניתן לאסוף מתיבת הדואר בגפן 6 דירה 4 (🔑2121), או מדניאל בשבת הבאה!</p><button type="button" class="btn" id="winner-congrats-close">סגירה</button></div></div>
 <footer>הרשקופ שול · כל הזכויות שמורות</footer>
-
 <script src="./assets/data/home-fallback.js?v=1"></script>
 <script src="./assets/modules/home-shop.js?v=1"></script>
 <script src="./assets/pages/home.js?v=3"></script>
+<script src="./welcome.js?v=1" defer></script>
 <script src="./popup.js?v=7" defer></script>
 <script>
 (function(){
