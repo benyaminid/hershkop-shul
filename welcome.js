@@ -15,7 +15,7 @@
     "#hs-welcome .hs-w-card:before{content:'';position:absolute;inset:8px;border:1px solid rgba(243,213,138,.22);border-radius:18px;pointer-events:none}" +
     "#hs-welcome .hs-w-emblem{position:relative;width:70px;height:70px;object-fit:contain;border-radius:50%;margin:0 auto 12px;filter:drop-shadow(0 5px 12px rgba(0,0,0,.5))}" +
     "#hs-welcome h2{position:relative;margin:0 0 16px;color:#f3d58a;font-size:clamp(1.3rem,5vw,1.7rem);font-weight:800;line-height:1.4}" +
-    "#hs-welcome .hs-w-copy{position:relative;margin:0 auto 14px;max-width:410px;font-size:1rem;line-height:1.8;font-weight:500;color:#f4f1e8;text-align:right}" +
+    "#hs-welcome .hs-w-copy{position:relative;margin:0 auto 14px;max-width:440px;font-size:.96rem;line-height:1.65;font-weight:500;color:#f4f1e8;text-align:right}" +
     "#hs-welcome .hs-w-copy:last-of-type{margin-bottom:22px}" +
     "#hs-welcome .hs-w-actions{position:relative;display:flex;justify-content:center}" +
     "#hs-welcome .hs-w-primary{width:100%;max-width:340px;border:1px solid #2f75df;border-radius:14px;padding:14px 20px;background:linear-gradient(135deg,#3688f5,#1558bd);color:#fff;font:inherit;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 7px 20px rgba(21,88,189,.38);transition:transform .15s,filter .15s}" +
@@ -23,15 +23,41 @@
     "#hs-welcome .hs-w-primary:focus-visible{outline:3px solid #fff;outline-offset:4px}" +
     "#hs-welcome .hs-w-note{position:relative;margin:0 auto 20px;max-width:390px;color:#f4f1e8;font-size:1.05rem;line-height:1.85;font-weight:600}" +
     "#hs-welcome .hs-w-note-icon{position:relative;font-size:2rem;margin-bottom:8px}" +
-    "@media(max-width:420px){#hs-welcome{padding:10px}#hs-welcome .hs-w-card{padding:25px 18px 20px;border-radius:21px}#hs-welcome .hs-w-copy{font-size:.96rem;line-height:1.72}}" +
+    "@media(max-width:420px){#hs-welcome{padding:10px}#hs-welcome .hs-w-card{padding:25px 18px 20px;border-radius:21px}#hs-welcome .hs-w-copy{font-size:.92rem;line-height:1.58}}" +
     "@media(prefers-reduced-motion:reduce){#hs-welcome,#hs-welcome .hs-w-card{transition:none}}";
   var style=document.createElement("style");
   style.textContent=styleText;
   document.head.appendChild(style);
 
+  var savedScrollY=0;
+  var scrollIsLocked=false;
+  var previousBodyStyles=null;
+  var previousHtmlOverflow="";
+  function lockBackgroundScroll(){
+    if(scrollIsLocked)return;
+    scrollIsLocked=true;
+    savedScrollY=window.scrollY||window.pageYOffset||0;
+    previousBodyStyles={position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width,overflow:document.body.style.overflow};
+    previousHtmlOverflow=document.documentElement.style.overflow;
+    document.documentElement.style.overflow="hidden";
+    document.body.style.position="fixed";
+    document.body.style.top=(-savedScrollY)+"px";
+    document.body.style.left="0";
+    document.body.style.right="0";
+    document.body.style.width="100%";
+    document.body.style.overflow="hidden";
+  }
+  function unlockBackgroundScroll(){
+    if(!scrollIsLocked)return;
+    scrollIsLocked=false;
+    document.documentElement.style.overflow=previousHtmlOverflow;
+    Object.keys(previousBodyStyles).forEach(function(key){document.body.style[key]=previousBodyStyles[key]});
+    window.scrollTo(0,savedScrollY);
+    previousBodyStyles=null;
+  }
   function removeOverlay(overlay){
     overlay.classList.remove("show");
-    setTimeout(function(){if(overlay.parentNode)overlay.parentNode.removeChild(overlay)},300);
+    setTimeout(function(){if(overlay.parentNode)overlay.parentNode.removeChild(overlay);unlockBackgroundScroll()},300);
   }
   function isRunningAsInstalledApp(){
     try{
@@ -52,6 +78,7 @@
     overlay.setAttribute("aria-labelledby","hs-welcome-title");
     overlay.innerHTML='<div class="hs-w-card"><div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לתשומת לבכם</h2><p class="hs-w-note">אלו שהורידו את האפליקציה של האתר נדרשים לאשר את קבלת ההתראות גם באפליקציה.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>';
     overlay.querySelector("button").addEventListener("click",function(){removeOverlay(overlay)});
+    lockBackgroundScroll();
     document.body.appendChild(overlay);
     requestAnimationFrame(function(){requestAnimationFrame(function(){overlay.classList.add("show");overlay.querySelector("button").focus({preventScroll:true})})});
   }
@@ -69,7 +96,7 @@
       : '<div class="hs-w-card">' +
       '<img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול">' +
       '<h2 id="hs-welcome-title">ברוכים הבאים לאתר הקהילתי של קהילת הרשקופ שול</h2>' +
-      '<p class="hs-w-copy">באתר זה ניתן לבצע רכישות משחקים, להתעדכן אודות ההגרלות, הפעילויות וימי ההולדת הקהילתיים, וכן באזור האישי ניתן לעדכן את פרטי המשפחה ולצפות בתרומות וההתחייבויות האישיים מול קופת הקהילה.</p>' +
+      '<p class="hs-w-copy">באתר זה ניתן לבצע רכישות משחקים, להתעדכן אודות ההגרלות, הפעילויות וימי ההולדת הקהילתיים. באזור האישי ניתן לעדכן את פרטי המשפחה ולצפות בתרומות וההתחייבויות האישיים מול קופת הקהילה.</p>' +
       '<p class="hs-w-copy">בחלון הבא יש לאשר את קבלת ההתראות לפלאפון לצורך אישורי עליה לתורה לפני ימי הולדת ואזכרות שיישלחו מטעם הגבאי וכן לצורך עדכונים אודות הגרלות, מוצרים, עלונים ומודעות חדשות אותן ניתן להגדיר פרטנית באזור ההתראות.</p>' +
       '<div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאישור ההתראות</button></div>' +
       '</div>';
@@ -101,6 +128,7 @@
         removeOverlay(overlay);
       });
     });
+    lockBackgroundScroll();
     document.body.appendChild(overlay);
     requestAnimationFrame(function(){requestAnimationFrame(function(){overlay.classList.add("show");button.focus({preventScroll:true})})});
   }
