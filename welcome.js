@@ -1,10 +1,10 @@
 /* First-visit welcome and notification permission flow for Hershkop-Shul. */
 (function(){
   "use strict";
-  var KEY="hs-welcome-seen-v2";
   var hash=window.location.hash||"";
   if(hash!==""&&hash!=="#home")return;
-  try{if(localStorage.getItem(KEY)==="1")return}catch(e){}
+  // Show the prompt only while notification permission has not been granted.
+  if("Notification" in window && Notification.permission==="granted")return;
 
   var styleText=
     "#hs-welcome,#hs-welcome *{box-sizing:border-box}" +
@@ -46,13 +46,16 @@
   }
   function show(){
     if(document.getElementById("hs-welcome"))return;
+    if("Notification" in window && Notification.permission==="granted")return;
+    var blocked=("Notification" in window && Notification.permission==="denied");
     var overlay=document.createElement("div");
     overlay.id="hs-welcome";
     overlay.setAttribute("role","dialog");
     overlay.setAttribute("aria-modal","true");
     overlay.setAttribute("aria-labelledby","hs-welcome-title");
-    overlay.innerHTML=
-      '<div class="hs-w-card">' +
+    overlay.innerHTML=blocked
+      ? '<div class="hs-w-card"><img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול"><h2 id="hs-welcome-title">ההתראות חסומות בדפדפן</h2><p class="hs-w-copy">כדי לקבל עדכונים ואישורים מהאתר, יש לשנות את הרשאת ההתראות בהגדרות האתר בדפדפן מ"חסום" ל"אפשר". לאחר השינוי, רענן את האתר.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>'
+      : '<div class="hs-w-card">' +
       '<img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול">' +
       '<h2 id="hs-welcome-title">ברוכים הבאים לאתר הקהילתי של קהילת הרשקופ שול</h2>' +
       '<p class="hs-w-copy">באתר זה ניתן לבצע רכישות משחקים, להתעדכן אודות ההגרלות, הפעילויות וימי ההולדת הקהילתיים, וכן באזור האישי ניתן לעדכן את פרטי המשפחה ולצפות בתרומות וההתחייבויות האישיים מול קופת הקהילה.</p>' +
@@ -61,9 +64,9 @@
       '</div>';
     var button=overlay.querySelector("button");
     button.addEventListener("click",function(){
+      if(blocked){removeOverlay(overlay);return;}
       button.disabled=true;
       button.textContent="ממתין לאישור...";
-      try{localStorage.setItem(KEY,"1")}catch(e){}
       if(!("Notification" in window)){
         removeOverlay(overlay);
         showNotice();
@@ -76,12 +79,13 @@
       }
       if(Notification.permission==="denied"){
         removeOverlay(overlay);
-        showNotice();
+        setTimeout(show,320);
         return;
       }
       Notification.requestPermission().then(function(permission){
         removeOverlay(overlay);
         if(permission==="granted")setTimeout(showNotice,320);
+        else if(permission==="denied")setTimeout(show,320);
       }).catch(function(){
         removeOverlay(overlay);
       });
