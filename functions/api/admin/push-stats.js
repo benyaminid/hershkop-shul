@@ -61,7 +61,6 @@ export async function onRequest({ request, env }) {
       enabledPeople,
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
-      browserPermissionGranted: activeSubscriptions,
       activeSubscriptions,
       unlinkedDevices
     });
