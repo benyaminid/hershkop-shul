@@ -1,4 +1,5 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
+import { hashEndpoint } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -25,38 +26,57 @@ export async function onRequest({ request, env }) {
     if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
     const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object"
       ? Object.values(permissionData.devices) : [];
-    const browserPermissionGranted = Math.max(permissionDevices.filter(x => x && x.permission === "granted").length, subs.length);
-    const completedRegistration = Math.max(permissionDevices.filter(x => x && x.registered === true).length, subs.length);
 
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
     const activePeople = new Set(peopleById.keys());
     const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
+
+    // Normalize every source to a unique person key. Multiple devices and an
+    // admin + family login for the same person count only once.
+    const personKey = identity => {
+      const personId = identity?.personId && activePeople.has(identity.personId)
+        ? identity.personId
+        : (identity?.adminId ? adminPerson.get(identity.adminId) : null);
+      if (personId && activePeople.has(personId)) return "person:" + personId;
+      if (identity?.adminId) return "admin:" + identity.adminId;
+      return null;
+    };
+    const grantedPeople = new Set();
+    const registeredPeople = new Set();
+    for (const device of permissionDevices) {
+      const key = personKey(device?.identity);
+      if (!key) continue;
+      if (device.permission === "granted") grantedPeople.add(key);
+      if (device.registered === true) registeredPeople.add(key);
+    }
+
     const subscribedPeople = new Set();
     let unlinkedDevices = 0;
-
     for (const sub of subs) {
-      const identity = sub && sub.identity || {};
-      const personId = identity.personId && activePeople.has(identity.personId)
-        ? identity.personId : (identity.adminId ? adminPerson.get(identity.adminId) : null);
-      if (personId && activePeople.has(personId)) subscribedPeople.add(personId);
-      else unlinkedDevices++;
+      const key = personKey(sub?.identity || {});
+      if (key) subscribedPeople.add(key);
+      else if (sub?.endpoint) unlinkedDevices++;
     }
 
     const totalPeople = activePeople.size;
     const enabledPeople = subscribedPeople.size;
-    const enabledNames = [...subscribedPeople].map(id => peopleById.get(id)).filter(Boolean).map(person => ({
-      name: [person.firstName, person.lastName].filter(Boolean).join(" ") || person.familyName || "ללא שם"
-    })).sort((a,b) => a.name.localeCompare(b.name, "he"));
+    const enabledNames = [...subscribedPeople]
+      .filter(key => key.startsWith("person:"))
+      .map(key => peopleById.get(key.slice(7)))
+      .filter(Boolean)
+      .map(person => ({ name: [person.firstName, person.lastName].filter(Boolean).join(" ") || person.familyName || "ללא שם" }))
+      .sort((a,b) => a.name.localeCompare(b.name, "he"));
+
 
     return json({
       totalPeople,
       enabledPeople,
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
-      browserPermissionGranted,
-      completedRegistration,
-      activeSubscriptions: subs.filter(sub => sub && sub.endpoint).length,
+      browserPermissionGranted: grantedPeople.size,
+      completedRegistration: registeredPeople.size,
+      activeSubscriptions: subscribedPeople.size,
       unlinkedDevices
     });
   } catch (error) {
