@@ -10,6 +10,7 @@ function create({$,api,message}){
       $("pushStatsDevices").textContent=Number(data.activeSubscriptions).toLocaleString("he-IL");
       $("pushStatsPermission").textContent=Number(data.browserPermissionGranted).toLocaleString("he-IL");
       $("pushStatsUnlinked").textContent=Number(data.unlinkedDevices).toLocaleString("he-IL");
+      $("pushStatsUnverified").textContent=Number(data.unverifiedSubscriptions).toLocaleString("he-IL");
       const list=$("pushStatsNames");
       list.replaceChildren();
       (data.enabledNames||[]).forEach(person=>{
