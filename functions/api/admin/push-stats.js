@@ -6,13 +6,10 @@ export async function onRequest({ request, env }) {
   if (!env.FAMILY_DB || !env.PRODUCT_IMAGES) return json({ error: "מאגר הקהילה או ההתראות אינו זמין" }, 503);
 
   try {
-    const [object, peopleResult, adminMembersResult] = await Promise.all([
+    const [object, peopleResult] = await Promise.all([
       env.PRODUCT_IMAGES.get("push-subscribers.json"),
       env.FAMILY_DB.prepare(
-        "SELECT p.person_id AS id,p.first_name AS firstName,p.last_name AS lastName,f.family_name AS familyName FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED'"
-      ).all(),
-      env.FAMILY_DB.prepare(
-        "SELECT a.admin_id AS adminId,u.person_id AS personId FROM admin_users a JOIN user_permissions u ON lower(u.google_account_email)=lower(a.google_account_email) AND u.approval_status='APPROVED' AND u.is_active=1 JOIN persons p ON p.person_id=u.person_id AND p.is_active=1 JOIN families f ON f.family_id=u.family_id AND f.is_active=1 AND f.match_status='CONFIRMED' WHERE a.is_active=1 AND u.person_id IS NOT NULL"
+        "SELECT p.person_id AS id,p.first_name AS firstName,p.last_name AS lastName,f.family_name AS familyName FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND p.role IN ('HEAD','SPOUSE') AND f.is_active=1 AND f.match_status='CONFIRMED'"
       ).all()
     ]);
 
@@ -24,28 +21,18 @@ export async function onRequest({ request, env }) {
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
     const activePeople = new Set(peopleById.keys());
-    const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
     const subscribedPeople = new Set();
-    const subscribedAdmins = new Set();
-    let unlinkedDevices = 0;
 
     for (const sub of subs) {
       const identity = sub && sub.identity || {};
-      const personId = identity.personId && activePeople.has(identity.personId) ? identity.personId : (identity.adminId ? adminPerson.get(identity.adminId) : null);
-      if (personId && activePeople.has(personId)) {
-        subscribedPeople.add(personId);
-      } else if (identity.adminId) {
-        subscribedAdmins.add(identity.adminId);
-      } else {
-        unlinkedDevices++;
-      }
+      const personId = identity.personId && activePeople.has(identity.personId) ? identity.personId : null;
+      if (personId) subscribedPeople.add(personId);
     }
 
     const totalPeople = activePeople.size;
     const enabledPeople = subscribedPeople.size;
     const enabledNames = [...subscribedPeople].map(id => peopleById.get(id)).filter(Boolean).map(person => ({
-      name: [person.firstName, person.lastName].filter(Boolean).join(" ") || "ללא שם",
-      familyName: person.familyName || ""
+      name: person.familyName || [person.firstName, person.lastName].filter(Boolean).join(" ") || "ללא שם"
     })).sort((a,b) => a.name.localeCompare(b.name, "he"));
     return json({
       totalPeople,
@@ -53,8 +40,6 @@ export async function onRequest({ request, env }) {
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       activeDevices: subs.length,
-      enabledAdmins: subscribedAdmins.size,
-      unlinkedDevices,
       updatedAt: new Date().toISOString()
     });
   } catch (error) {
