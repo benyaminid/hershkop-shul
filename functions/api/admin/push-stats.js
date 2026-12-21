@@ -54,15 +54,13 @@ export async function onRequest({ request, env }) {
 
     const subscribedPeople = new Set();
     let unlinkedDevices = 0;
-    let unverifiedSubscriptions = 0;
+    let verifiedSubscriptions = 0;
     for (const sub of subs) {
       if (!sub?.endpoint) continue;
       const endpointHash = await hashEndpoint(sub.endpoint);
       const permissionDevice = permissionByEndpoint.get(endpointHash);
-      if (!permissionDevice || permissionDevice.permission !== "granted") {
-        unverifiedSubscriptions++;
-        continue;
-      }
+      if (!permissionDevice || permissionDevice.permission !== "granted") continue;
+      verifiedSubscriptions++;
       const key = personKey({
         personId: sub?.identity?.personId || permissionDevice?.identity?.personId || null,
         adminId: sub?.identity?.adminId || permissionDevice?.identity?.adminId || null
@@ -86,10 +84,9 @@ export async function onRequest({ request, env }) {
       enabledPeople,
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
-      browserPermissionGranted: subscribedPeople.size,
-      activeSubscriptions: subscribedPeople.size,
-      unlinkedDevices,
-      unverifiedSubscriptions
+      browserPermissionGranted: verifiedSubscriptions,
+      activeSubscriptions: verifiedSubscriptions,
+      unlinkedDevices
     });
   } catch (error) {
     console.error("Push stats failed:", error?.message || "UnknownError");
