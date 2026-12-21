@@ -38,6 +38,19 @@
 </div>
 </div>
 <section id="bannerTab" class="admin-tab-panel" hidden>
+<section class="panel" id="pushStatsPanel" style="margin:0 0 18px;padding:14px;background:#101a2b;border-color:#3d5273">
+  <div class="topline"><div><h2>📊 נתוני הפעלת התראות</h2><p class="muted">מספר חברי הקהילה שהפעילו התראות, מתוך כלל האנשים הפעילים במאגר המשפחות.</p></div><button type="button" class="secondary" id="pushStatsRefresh">↻ רענון</button></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
+    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsRate" style="display:block;font-size:1.8rem;color:#f2c75c">--%</strong><small class="muted">אחוז הפעלה</small></div>
+    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong style="display:block;font-size:1.8rem;color:#f2c75c"><span id="pushStatsEnabled">--</span> / <span id="pushStatsTotal">--</span></strong><small class="muted">אנשים שהפעילו</small></div>
+    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsDevices" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong><small class="muted">מכשירים פעילים</small></div>
+    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsAdmins" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong><small class="muted">מנהלים ללא שיוך לחבר קהילה</small></div>
+    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsUnlinked" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong><small class="muted">מכשירים ללא שיוך לחשבון</small></div>
+  </div>
+  <p id="pushStatsUpdated" class="muted" style="margin:10px 0 0;text-align:center"></p>
+  <div id="pushStatsMsg" class="notice" hidden></div>
+</section>
+
 <section id="bannerManager" style="margin-top:26px;padding-top:20px;border-top:1px solid var(--line)">
   <details class="panel" style="margin:0;padding:14px;background:#101a2b;border-color:#3d5273">
     <summary style="cursor:pointer;font-weight:800;color:#f2c75c">העלאת מודעה</summary>
@@ -159,6 +172,7 @@
 <script src="./assets/modules/admin-utils.js?v=1"></script>
 <script src="./assets/modules/admin-catalogue.js?v=1"></script>
 <script src="./assets/modules/admin-announcements.js?v=4"></script>
+<script src="./assets/modules/admin-push-stats.js?v=1"></script>
 <script src="./assets/modules/admin-rules.js?v=1"></script>
 <script src="./assets/modules/admin-bulletin-lottery.js?v=2"></script>
 <script src="./assets/modules/admin-orders.js?v=1"></script>
