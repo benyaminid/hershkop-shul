@@ -68,12 +68,12 @@
   function post(path,body){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok)throw new Error(d.error||'שגיאה');return d})})}
   function getReg(){return Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('האפליקציה עדיין לא מוכנה. נסו שוב בעוד רגע.'))},6000)})])}
 
-  function reportPermission(){
+  function reportPermission(registered){
     if(!window.Notification)return;
     try{
       var key='hs-push-device-id',id=localStorage.getItem(key);
       if(!id){id=crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));localStorage.setItem(key,id)}
-      fetch('/api/push/permission-status',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:id,permission:Notification.permission})}).catch(function(){});
+      fetch('/api/push/permission-status',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:id,permission:Notification.permission,registered:registered===true})}).catch(function(){});
     }catch(e){}
   }
   function openModal(){
@@ -261,6 +261,7 @@
       }).then(function(sub){
         return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:prefs});
       }).then(function(){
+        reportPermission(true);
         say('נשמר! ההתראות הופעלו.');
       }).catch(function(e){
         say((e&&e.message)||'לא ניתן להפעיל התראות כרגע.',true);
