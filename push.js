@@ -68,8 +68,17 @@
   function post(path,body){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok)throw new Error(d.error||'שגיאה');return d})})}
   function getReg(){return Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error('האפליקציה עדיין לא מוכנה. נסו שוב בעוד רגע.'))},6000)})])}
 
+  function reportPermission(){
+    if(!window.Notification)return;
+    try{
+      var key='hs-push-device-id',id=localStorage.getItem(key);
+      if(!id){id=crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));localStorage.setItem(key,id)}
+      fetch('/api/push/permission-status',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:id,permission:Notification.permission})}).catch(function(){});
+    }catch(e){}
+  }
   function openModal(){
     if(document.getElementById('hs-push'))return;
+    reportPermission();
     var items='';for(var h=HOUR_MIN;h<=HOUR_MAX;h++)items+='<div class="it" data-h="'+h+'">'+pad(h)+'</div>';
     var opts='';for(var h2=HOUR_MIN;h2<=HOUR_MAX;h2++)opts+='<option value="'+h2+'"'+(h2===8?' selected':'')+'>'+pad(h2)+'</option>';
     var rows=CATS.map(function(c){
@@ -210,6 +219,7 @@
       // בקשת הרשאה בכל לחיצה. הדפדפן יציג חלון רק כשההרשאה עדיין במצב default;
       // אם המשתמש כבר חסם אותה, יש לשנות זאת בהגדרות האתר בדפדפן.
       Notification.requestPermission().then(function(perm){
+        reportPermission();
         if(perm!=='granted'){
           if(perm==='denied')throw new Error('הדפדפן לא מאפשר לאתר להציג כרגע את חלון האישור. צריך לאפס את הרשאת האתר בהגדרות Chrome: הגדרות האתר ← התראות ← איפוס/מחיקת ההרשאה. לאחר מכן חזור לאתר ולחץ שוב על בדיקת התראות.');
           throw new Error('לא ניתנה הרשאה להתראות. אפשר ללחוץ שוב ולבחור "אפשר".');
