@@ -7,7 +7,7 @@ function create({$,api,message}){
     try{
       const data=await api("/api/admin/push-stats");
       $("pushStatsRate").textContent=Number(data.percentage).toLocaleString("he-IL")+"%";
-      $("pushStatsDevices").textContent=Number(data.activeSubscriptions).toLocaleString("he-IL");
+      $("pushStatsDevices").textContent=Number(data.enabledPeople).toLocaleString("he-IL");
       $("pushStatsPermission").textContent=Number(data.browserPermissionGranted).toLocaleString("he-IL");
       $("pushStatsUnlinked").textContent=Number(data.unlinkedDevices).toLocaleString("he-IL");
       const list=$("pushStatsNames");
