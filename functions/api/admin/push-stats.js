@@ -56,7 +56,7 @@ export async function onRequest({ request, env }) {
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       browserPermissionGranted,
       completedRegistration,
-      activeSubscriptions: subs.filter(sub => sub && sub.endpoint && Object.values(sub.prefs || {}).some(pref => pref && pref.on === true)).length,
+      activeSubscriptions: subs.filter(sub => sub && sub.endpoint).length,
       unlinkedDevices
     });
   } catch (error) {
