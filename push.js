@@ -10,7 +10,7 @@
     {k:'lottery',l1:'הגרלת',l2:'אבות ובנים'},
     {k:'products',l1:'מוצרים',l2:'חדשים'},
     {k:'bulletin',l1:'פרסום',l2:'עלון חדש'},
-    {k:'news',l1:'עדכונים',l2:'מהקהילה'}
+    {k:'news',l1:'פרסומים',l2:'ומודעות'}
   ];
   var HOUR_MIN=5,HOUR_MAX=23,ITEM=40;
   var supported=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
@@ -85,7 +85,7 @@
     var items='';for(var h=HOUR_MIN;h<=HOUR_MAX;h++)items+='<div class="it" data-h="'+h+'">'+pad(h)+'</div>';
     var opts='';for(var h2=HOUR_MIN;h2<=HOUR_MAX;h2++)opts+='<option value="'+h2+'"'+(h2===8?' selected':'')+'>'+pad(h2)+'</option>';
     var rows=CATS.map(function(c){
-      return '<div class="row" data-k="'+c.k+'"><label class="ck"><input type="checkbox" class="on"'+(c.k==='news'?' checked':'')+'><span class="ct">'+esc(c.l1)+'<br>'+esc(c.l2)+'</span></label>'
+      return '<div class="row" data-k="'+c.k+'"><label class="ck"><input type="checkbox" class="on"'++'><span class="ct">'+esc(c.l1)+'<br>'+esc(c.l2)+'</span></label>'
         +'<div class="opt"><label><input type="radio" name="m-'+c.k+'" value="now" checked><span>מיד כשמתעדכן באתר</span></label>'
         +'<label><input type="radio" name="m-'+c.k+'" value="daily"><span>פעם ביום בשעה:</span></label>'
         +'<div class="tp dis"><div class="wbox"><div class="wheel"><div class="wpad"></div>'+items+'<div class="wpad"></div></div><div class="hl"></div></div>'
@@ -101,7 +101,7 @@
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
     ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
       +'<div class="msg'+(warn?' err':'')+'">'+esc(warn)+'</div>'
-      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button><button type="button" class="off" id="hs-off">כיבוי כל ההתראות</button><button type="button" id="hs-close">סגירה</button></div>'+'<div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div>'
+      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button><button type="button" class="off" id="hs-off">כיבוי פרסומים ומודעות</button><button type="button" id="hs-close">סגירה</button></div>'+'<div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div>'
       +'<p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
     document.body.appendChild(ov);
     var msg=ov.querySelector('.msg');
@@ -203,12 +203,12 @@
                 lottery:{on:false,mode:'now',hour:8},
                 products:{on:false,mode:'now',hour:8},
                 bulletin:{on:false,mode:'now',hour:8},
-                news:{on:true,mode:'now',hour:8}
+                news:{on:false,mode:'now',hour:8}
               }});
             }).then(function(){
               reportPermission(true);
-              apply({lottery:{on:false},products:{on:false},bulletin:{on:false},news:{on:true}});
-              say('ההתראות הופעלו. נרשמת אוטומטית לעדכונים מהקהילה.',false);
+              apply({lottery:{on:false},products:{on:false},bulletin:{on:false},news:{on:false}});
+              say('ההתראות הופעלו. נרשמת לקבלת הודעות מערכת ואימות עליות לתורה. פרסומים ומודעות כבויים כברירת מחדל.',false);
             });
           });
         });
@@ -280,9 +280,7 @@
     save.addEventListener('click',function(){
       if(!supported){say(warn,true);return}
       var prefs=collect();
-      var any=Object.keys(prefs).some(function(k){return prefs[k].on});
-      if(!any){say('לא נבחרה אף קטגוריה. כדי לכבות הכול לחצו על "כיבוי כל ההתראות".',true);return}
-      save.disabled=true;say('שומר...');
+            save.disabled=true;say('שומר...');
       Notification.requestPermission().then(function(perm){
         if(perm!=='granted')throw new Error(perm==='denied'?'הדפדפן לא מאפשר להציג את חלון האישור. אפס את הרשאת האתר בהגדרות Chrome (הגדרות האתר ← התראות ← איפוס/מחיקה), ואז נסה שוב.':'לא ניתנה הרשאה להתראות.');
         return getReg();
@@ -310,7 +308,7 @@
         return post('/api/push/subscribe',{action:'remove',endpoint:sub.endpoint}).then(function(){return sub.unsubscribe()});
       }).then(function(){
         apply({lottery:{on:false},products:{on:false},bulletin:{on:false},news:{on:false}});
-        say('כל ההתראות כובו.');
+        say('פרסומים ומודעות כובו. הודעות מערכת ואימות עליות לתורה ימשיכו להישלח.');
       }).catch(function(e){say((e&&e.message)||'לא ניתן לכבות כרגע.',true)}).then(function(){off.disabled=false});
     });
   }
