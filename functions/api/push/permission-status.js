@@ -1,4 +1,5 @@
 import { json, sameOrigin } from "../../_lib/admin-auth.js";
+import { emailFor } from "../../_family/google_auth.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -14,7 +15,26 @@ export async function onRequest({ request, env }) {
     let data = { devices: {} };
     if (object) { try { data = JSON.parse(await object.text()); } catch {} }
     if (!data.devices || typeof data.devices !== "object") data.devices = {};
-    data.devices[deviceId] = { permission, registered: body.registered === true || data.devices[deviceId]?.registered === true, updatedAt: Date.now() };
+    let identity = null;
+    const email = await emailFor(request, env);
+    if (email && env.FAMILY_DB) {
+      const [admin, member] = await Promise.all([
+        env.FAMILY_DB.prepare("SELECT admin_id AS adminId FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first(),
+        env.FAMILY_DB.prepare("SELECT u.person_id AS personId,u.family_id AS familyId FROM user_permissions u JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND u.person_id IS NOT NULL LIMIT 1").bind(email).first()
+      ]);
+      if (admin?.adminId || member?.personId) identity = {
+        adminId: admin?.adminId || null,
+        personId: member?.personId || null,
+        familyId: member?.familyId || null
+      };
+    }
+    const previous = data.devices[deviceId] || {};
+    data.devices[deviceId] = {
+      permission,
+      registered: body.registered === true || previous.registered === true,
+      identity: identity || previous.identity || null,
+      updatedAt: Date.now()
+    };
     await env.PRODUCT_IMAGES.put(key, JSON.stringify(data), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" } });
     return json({ success: true });
   } catch {
