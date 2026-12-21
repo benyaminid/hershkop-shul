@@ -1,4 +1,5 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
+import { hashEndpoint } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -40,19 +41,27 @@ export async function onRequest({ request, env }) {
       if (personId && activePeople.has(personId)) return "person:" + personId;
       return null;
     };
-    const grantedPeople = new Set();
+    // A stored subscription is counted only when this exact endpoint has
+    // a current browser report confirming Notification.permission === granted.
+    const permissionByEndpoint = new Map();
     for (const device of permissionDevices) {
-      const key = personKey(device?.identity);
-      if (!key) continue;
-      if (device.permission === "granted") grantedPeople.add(key);
+      if (device?.endpointHash) permissionByEndpoint.set(device.endpointHash, device);
     }
 
     const subscribedPeople = new Set();
     let unlinkedDevices = 0;
+    let unverifiedSubscriptions = 0;
     for (const sub of subs) {
-      const key = personKey(sub?.identity || {});
+      if (!sub?.endpoint) continue;
+      const endpointHash = await hashEndpoint(sub.endpoint);
+      const permissionDevice = permissionByEndpoint.get(endpointHash);
+      if (!permissionDevice || permissionDevice.permission !== "granted") {
+        unverifiedSubscriptions++;
+        continue;
+      }
+      const key = personKey(sub?.identity || permissionDevice?.identity || {});
       if (key) subscribedPeople.add(key);
-      else if (sub?.endpoint) unlinkedDevices++;
+      else unlinkedDevices++;
     }
 
     const totalPeople = activePeople.size;
@@ -70,9 +79,10 @@ export async function onRequest({ request, env }) {
       enabledPeople,
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
-      browserPermissionGranted: grantedPeople.size,
+      browserPermissionGranted: subscribedPeople.size,
       activeSubscriptions: subscribedPeople.size,
-      unlinkedDevices
+      unlinkedDevices,
+      unverifiedSubscriptions
     });
   } catch (error) {
     console.error("Push stats failed:", error?.message || "UnknownError");
