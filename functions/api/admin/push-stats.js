@@ -1,5 +1,4 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
-import { hashEndpoint } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -39,7 +38,6 @@ export async function onRequest({ request, env }) {
         ? identity.personId
         : (identity?.adminId ? adminPerson.get(identity.adminId) : null);
       if (personId && activePeople.has(personId)) return "person:" + personId;
-      if (identity?.adminId) return "admin:" + identity.adminId;
       return null;
     };
     const grantedPeople = new Set();
