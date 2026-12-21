@@ -14,7 +14,7 @@ export async function onRequest({ request, env }) {
     let data = { devices: {} };
     if (object) { try { data = JSON.parse(await object.text()); } catch {} }
     if (!data.devices || typeof data.devices !== "object") data.devices = {};
-    data.devices[deviceId] = { permission, updatedAt: Date.now() };
+    data.devices[deviceId] = { permission, registered: body.registered === true || data.devices[deviceId]?.registered === true, updatedAt: Date.now() };
     await env.PRODUCT_IMAGES.put(key, JSON.stringify(data), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" } });
     return json({ success: true });
   } catch {
