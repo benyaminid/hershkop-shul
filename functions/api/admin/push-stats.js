@@ -29,7 +29,7 @@ export async function onRequest({ request, env }) {
 
     for (const sub of subs) {
       const identity = sub && sub.identity || {};
-      const personId = identity.personId || (identity.adminId ? adminPerson.get(identity.adminId) : null);
+      const personId = identity.personId && activePeople.has(identity.personId) ? identity.personId : (identity.adminId ? adminPerson.get(identity.adminId) : null);
       if (personId && activePeople.has(personId)) {
         subscribedPeople.add(personId);
       } else if (identity.adminId) {
