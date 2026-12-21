@@ -1,9 +1,8 @@
 (function(){
 "use strict";
 function create({$,api,message}){
-  const button=$("pushStatsRefresh"),status=$("pushStatsMsg");
+  const status=$("pushStatsMsg");
   async function load(){
-    button.disabled=true;
     message(status,"טוען נתוני התראות...");
     try{
       const data=await api("/api/admin/push-stats");
@@ -14,12 +13,20 @@ function create({$,api,message}){
       $("pushStatsAdmins").textContent=Number(data.enabledAdmins).toLocaleString("he-IL");
       $("pushStatsUnlinked").textContent=Number(data.unlinkedDevices).toLocaleString("he-IL");
       $("pushStatsUpdated").textContent="עודכן: "+new Date(data.updatedAt).toLocaleString("he-IL");
+      const list=$("pushStatsNames");
+      list.replaceChildren();
+      (data.enabledNames||[]).forEach(person=>{
+        const item=document.createElement("li");
+        item.textContent=person.familyName?person.name+" · "+person.familyName:person.name;
+        list.appendChild(item);
+      });
+      $("pushStatsNamesCount").textContent=Number(data.enabledPeople).toLocaleString("he-IL");
+      $("pushStatsNamesEmpty").hidden=!!(data.enabledNames||[]).length;
       message(status,"");
     }catch(error){
       message(status,error.message||"טעינת הנתונים נכשלה",true);
-    }finally{button.disabled=false}
+    }
   }
-  button.addEventListener("click",load);
   return {load};
 }
 window.HershkopAdminPushStats={create};
