@@ -7,6 +7,8 @@ function create({$,api,message}){
     try{
       const data=await api("/api/admin/push-stats");
       $("pushStatsRate").textContent=Number(data.enabledPeople).toLocaleString("he-IL")+" מתוך "+Number(data.totalPeople).toLocaleString("he-IL")+" ("+Number(data.percentage).toLocaleString("he-IL")+"%)";
+      $("pushStatsPermissionGranted").textContent=Number(data.permissionGrantedPeople||0).toLocaleString("he-IL");
+      $("pushStatsUnidentified").textContent=Number(data.unidentifiedPeople||0).toLocaleString("he-IL");
       const list=$("pushStatsNames");
       list.replaceChildren();
       (data.enabledNames||[]).forEach(person=>{
