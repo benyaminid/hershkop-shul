@@ -10,7 +10,7 @@
     {k:'lottery',l1:'הגרלת',l2:'אבות ובנים'},
     {k:'products',l1:'מוצרים',l2:'חדשים'},
     {k:'bulletin',l1:'פרסום',l2:'עלון חדש'},
-    {k:'news',l1:'מודעות',l2:'ועדכונים'}
+    {k:'news',l1:'עדכונים',l2:'מהקהילה'}
   ];
   var HOUR_MIN=5,HOUR_MAX=23,ITEM=40;
   var supported=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
