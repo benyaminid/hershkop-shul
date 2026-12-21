@@ -9,8 +9,10 @@ function create({$,api,message}){
       $("pushStatsRate").textContent=Number(data.percentage).toLocaleString("he-IL")+"%";
       $("pushStatsEnabled").textContent=Number(data.enabledPeople).toLocaleString("he-IL");
       $("pushStatsTotal").textContent=Number(data.totalPeople).toLocaleString("he-IL");
-      $("pushStatsDevices").textContent=Number(data.activeDevices).toLocaleString("he-IL");
-      $("pushStatsUpdated").textContent="עודכן: "+new Date(data.updatedAt).toLocaleString("he-IL");
+      $("pushStatsDevices").textContent=Number(data.activeSubscriptions).toLocaleString("he-IL");
+      $("pushStatsPermission").textContent=Number(data.browserPermissionGranted).toLocaleString("he-IL");
+      $("pushStatsRegistered").textContent=Number(data.completedRegistration).toLocaleString("he-IL");
+      $("pushStatsUnlinked").textContent=Number(data.unlinkedDevices).toLocaleString("he-IL");
       const list=$("pushStatsNames");
       list.replaceChildren();
       (data.enabledNames||[]).forEach(person=>{
