@@ -44,8 +44,12 @@ export async function onRequest({ request, env }) {
     // A stored subscription is counted only when this exact endpoint has
     // a current browser report confirming Notification.permission === granted.
     const permissionByEndpoint = new Map();
+    const permissionFreshnessMs = 30 * 24 * 60 * 60 * 1000;
+    const permissionCutoff = Date.now() - permissionFreshnessMs;
     for (const device of permissionDevices) {
-      if (device?.endpointHash) permissionByEndpoint.set(device.endpointHash, device);
+      if (device?.endpointHash && Number(device.updatedAt) >= permissionCutoff) {
+        permissionByEndpoint.set(device.endpointHash, device);
+      }
     }
 
     const subscribedPeople = new Set();
@@ -59,7 +63,10 @@ export async function onRequest({ request, env }) {
         unverifiedSubscriptions++;
         continue;
       }
-      const key = personKey(sub?.identity || permissionDevice?.identity || {});
+      const key = personKey({
+        personId: sub?.identity?.personId || permissionDevice?.identity?.personId || null,
+        adminId: sub?.identity?.adminId || permissionDevice?.identity?.adminId || null
+      });
       if (key) subscribedPeople.add(key);
       else unlinkedDevices++;
     }
