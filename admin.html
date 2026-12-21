@@ -39,13 +39,10 @@
 </div>
 <section id="bannerTab" class="admin-tab-panel" hidden>
 <section class="panel" id="pushStatsPanel" style="margin:0 0 18px;padding:14px;background:#101a2b;border-color:#3d5273">
-  <div class="topline"><div><h2>📊 נתוני הפעלת התראות</h2><p class="muted">מספר חברי הקהילה שהפעילו התראות, מתוך כלל האנשים הפעילים במאגר המשפחות. הנתונים מתעדכנים אוטומטית בפתיחת הלשונית.</p></div></div>
+  <div class="topline"><div><h2>📊 נתוני הפעלת התראות</h2><p class="muted">הנתון כולל ראשי בתי אב ובנות זוגם בלבד. הנתונים מתעדכנים אוטומטית בפתיחת הלשונית.</p></div></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsRate" style="display:block;font-size:1.8rem;color:#f2c75c">--%</strong><small class="muted">אחוז הפעלה</small></div>
-    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong style="display:block;font-size:1.8rem;color:#f2c75c"><span id="pushStatsEnabled">--</span> / <span id="pushStatsTotal">--</span></strong><small class="muted">אנשים שהפעילו</small></div>
+    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong style="display:block;font-size:1.8rem;color:#f2c75c"><span id="pushStatsEnabled">--</span> / <span id="pushStatsTotal">--</span></strong><small class="muted">אנשים שהפעילו (<span id="pushStatsRate">--%</span>)</small></div>
     <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsDevices" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong><small class="muted">מכשירים פעילים</small></div>
-    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsAdmins" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong><small class="muted">מנהלים ללא שיוך לחבר קהילה</small></div>
-    <div class="panel" style="margin:0;padding:12px;text-align:center"><strong id="pushStatsUnlinked" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong><small class="muted">מכשירים ללא שיוך פעיל</small></div>
   </div>
   <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">שמות האנשים שהפעילו התראות (<span id="pushStatsNamesCount">--</span>)</summary><ul id="pushStatsNames" style="columns:2;column-gap:24px;padding-right:22px;line-height:1.9"></ul><p id="pushStatsNamesEmpty" class="muted" hidden>עדיין לא נמצאו משתמשים משויכים.</p></details>
   <p id="pushStatsUpdated" class="muted" style="margin:10px 0 0;text-align:center"></p>
