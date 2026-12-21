@@ -27,6 +27,7 @@ export async function onRequest({ request, env }) {
     if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
     const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object" ? Object.values(permissionData.devices) : [];
     const browserPermissionGranted = permissionDevices.filter(x => x && x.permission === "granted").length;
+    const completedRegistration = permissionDevices.filter(x => x && x.registered === true).length;
     let permissionData = { devices: {} };
     if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
     const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object" ? Object.values(permissionData.devices) : [];
@@ -58,7 +59,7 @@ export async function onRequest({ request, env }) {
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       browserPermissionGranted,
-      completedRegistration: subs.length,
+      completedRegistration,
       activeSubscriptions: subs.filter(sub => sub && sub.endpoint && Object.values(sub.prefs || {}).some(pref => pref && pref.on === true)).length,
       unlinkedDevices
     });
