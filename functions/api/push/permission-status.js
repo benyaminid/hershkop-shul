@@ -1,5 +1,6 @@
 import { json, sameOrigin } from "../../_lib/admin-auth.js";
 import { emailFor } from "../../_family/google_auth.js";
+import { hashEndpoint, validEndpoint } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -9,7 +10,9 @@ export async function onRequest({ request, env }) {
     const body = await request.json();
     const deviceId = typeof body?.deviceId === "string" ? body.deviceId : "";
     const permission = body?.permission;
+    const endpoint = typeof body?.endpoint === "string" && validEndpoint(body.endpoint) ? body.endpoint : null;
     if (!/^[a-f0-9-]{16,64}$/i.test(deviceId) || !["granted","denied","default"].includes(permission)) return json({ error: "נתונים לא תקינים" }, 400);
+    const endpointHash = permission === "granted" && endpoint ? await hashEndpoint(endpoint) : null;
     const key = "push-client-status.json";
     const object = await env.PRODUCT_IMAGES.get(key);
     let data = { devices: {} };
@@ -31,6 +34,7 @@ export async function onRequest({ request, env }) {
     const previous = data.devices[deviceId] || {};
     data.devices[deviceId] = {
       permission,
+      endpointHash,
       registered: body.registered === true || previous.registered === true,
       identity: identity || previous.identity || null,
       updatedAt: Date.now()
