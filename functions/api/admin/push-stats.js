@@ -41,12 +41,10 @@ export async function onRequest({ request, env }) {
       return null;
     };
     const grantedPeople = new Set();
-    const registeredPeople = new Set();
     for (const device of permissionDevices) {
       const key = personKey(device?.identity);
       if (!key) continue;
       if (device.permission === "granted") grantedPeople.add(key);
-      if (device.registered === true) registeredPeople.add(key);
     }
 
     const subscribedPeople = new Set();
@@ -73,7 +71,6 @@ export async function onRequest({ request, env }) {
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       browserPermissionGranted: grantedPeople.size,
-      completedRegistration: registeredPeople.size,
       activeSubscriptions: subscribedPeople.size,
       unlinkedDevices
     });
