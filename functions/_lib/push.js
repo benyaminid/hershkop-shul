@@ -219,7 +219,7 @@ export async function setSubscription(env, endpoint, prefs, identity = null) {
   {
     const existing = data.subs[id];
     if (!existing && Object.keys(data.subs).length >= MAX_SUBS) throw new Error("TooManySubscribers");
-    const pending = (existing?.pending || []).filter(m => prefs[m.cat]?.on && prefs[m.cat].mode === "daily");
+    const pending = (existing?.pending || []).filter(m => m.cat === "broadcast" || m.cat === "aliyah" || (prefs[m.cat]?.on && prefs[m.cat].mode === "daily"));
     data.subs[id] = { endpoint, prefs, identity: identity && typeof identity === "object" ? { personId: identity.personId || null, familyId: identity.familyId || null, adminId: identity.adminId || null } : (existing?.identity || null), outbox: existing?.outbox || [], pending, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
   }
   await saveSubs(env, data);
@@ -231,8 +231,9 @@ export async function getPrefs(env, endpoint) {
   if (!sub) return null;
   // The former "news" category was enabled automatically for everyone.
   // It now represents optional publications and ads, so reset that legacy default.
-  if (sub.prefs?.news?.on === true && !sub.prefs.news.userSelected) {
-    sub.prefs.news = { on: false, mode: "now", hour: 8 };
+  if (sub.newsDefaultMigrated !== true) {
+    if (sub.prefs?.news?.on === true) sub.prefs.news = { on: false, mode: "now", hour: 8 };
+    sub.newsDefaultMigrated = true;
     sub.updatedAt = Date.now();
     await saveSubs(env, data);
   }
