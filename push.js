@@ -79,6 +79,9 @@
   function openModal(){
     if(document.getElementById('hs-push'))return;
     reportPermission();
+    // Ask for browser permission directly from the user's click that opens this panel.
+    // Once granted, create the Push subscription automatically with community updates enabled.
+    var permissionRequest=supported&&Notification.permission!=='denied'?Notification.requestPermission():null;
     var items='';for(var h=HOUR_MIN;h<=HOUR_MAX;h++)items+='<div class="it" data-h="'+h+'">'+pad(h)+'</div>';
     var opts='';for(var h2=HOUR_MIN;h2<=HOUR_MAX;h2++)opts+='<option value="'+h2+'"'+(h2===8?' selected':'')+'>'+pad(h2)+'</option>';
     var rows=CATS.map(function(c){
@@ -98,7 +101,7 @@
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
     ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
       +'<div class="msg'+(warn?' err':'')+'">'+esc(warn)+'</div>'
-      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">הפעלת התראות</button><button type="button" class="off" id="hs-off">כיבוי כל ההתראות</button><button type="button" id="hs-close">סגירה</button></div>'+'<div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div>'
+      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button><button type="button" class="off" id="hs-off">כיבוי כל ההתראות</button><button type="button" id="hs-close">סגירה</button></div>'+'<div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div>'
       +'<p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
     document.body.appendChild(ov);
     var msg=ov.querySelector('.msg');
@@ -167,6 +170,52 @@
         refreshRow(r);
       });
     }
+    function autoRegisterCommunityUpdates(){
+      if(!supported)return;
+      if(!permissionRequest){
+        if(Notification.permission==='denied')say('ההתראות חסומות בדפדפן. אפשר לאפשר אותן בהגדרות האתר ואז לפתוח שוב את החלון.',true);
+        return;
+      }
+      permissionRequest.then(function(perm){
+        reportPermission();
+        if(perm!=='granted'){
+          if(perm==='denied')say('ההתראות נחסמו בדפדפן. אפשר לשנות זאת בהגדרות האתר ולפתוח שוב את החלון.',true);
+          else say('לא ניתנה הרשאה להתראות. אפשר לפתוח שוב את החלון ולבחור "אפשר".',true);
+          return;
+        }
+        return getReg().then(function(reg){
+          return reg.pushManager.getSubscription().then(function(sub){
+            if(sub){
+              return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(d){
+                if(d&&d.prefs)apply(d.prefs);
+                say('ההרשמה להתראות כבר פעילה.',false);
+              });
+            }
+            return fetch('/api/push/config',{cache:'no-store'}).then(function(res){
+              return res.json().then(function(d){
+                if(!res.ok||!d.publicKey)throw new Error(d.error||'ההתראות אינן זמינות כרגע');
+                return d.publicKey;
+              });
+            }).then(function(key){
+              return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(key)});
+            }).then(function(sub){
+              return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:{
+                lottery:{on:false,mode:'now',hour:8},
+                products:{on:false,mode:'now',hour:8},
+                bulletin:{on:false,mode:'now',hour:8},
+                news:{on:true,mode:'now',hour:8}
+              }});
+            }).then(function(){
+              reportPermission(true);
+              apply({lottery:{on:false},products:{on:false},bulletin:{on:false},news:{on:true}});
+              say('ההתראות הופעלו. נרשמת אוטומטית לעדכונים מהקהילה.',false);
+            });
+          });
+        });
+      }).catch(function(e){
+        say((e&&e.message)||'לא ניתן להשלים את ההרשמה להתראות כרגע.',true);
+      });
+    }
     function close(){if(ov.parentNode)ov.parentNode.removeChild(ov)}
     ov.addEventListener('click',function(e){if(e.target===ov)close()});
     ov.querySelector('#hs-close').addEventListener('click',close);
@@ -196,21 +245,7 @@
       helpBtn.setAttribute('aria-expanded',helpBox.classList.contains('show')?'true':'false');
     });
 
-    if(supported){
-      getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
-        if(sub)return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(d){
-          if(d&&d.prefs)apply(d.prefs);
-          var statuses={
-            linked:'המכשיר זוהה ושויך לחשבון Google שלך.',
-            no_session_cookie:'לא זוהתה התחברות Google בדפדפן הזה. התחבר מחדש לחשבון Google ואז פתח שוב את הגדרות ההתראות.',
-            session_not_found:'נמצאה התחברות ישנה שפג תוקפה. התנתק מחשבון Google, התחבר מחדש ופתח שוב את הגדרות ההתראות.',
-            account_not_matched:'החשבון המחובר אינו מזוהה כמנהל פעיל או כחבר קהילה מאושר במערכת.',
-            subscription_not_found:'ההתחברות זוהתה, אך המנוי של הדפדפן לא נמצא באחסון.'
-          };
-          say(statuses[d.identityStatus]||'לא ניתן לאמת את שיוך המכשיר לחשבון.',d.identityLinked!==true);
-        });
-      }).catch(function(e){say((e&&e.message)||'לא ניתן לבדוק את שיוך המכשיר לחשבון.',true)});
-    }
+    autoRegisterCommunityUpdates();
 
     var test=ov.querySelector('#hs-test');
     test.addEventListener('click',function(){
