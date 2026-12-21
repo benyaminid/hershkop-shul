@@ -47,14 +47,18 @@
       <small class="muted">אנשים שאישרו התראות בדפדפן</small>
     </div>
     <div class="panel push-stat-card" style="margin:0;padding:9px;text-align:center">
-      <strong id="pushStatsUnidentified" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong>
-      <small class="muted">אנשים לא מזוהים (ללא אימות גוגל)</small>
+      <button type="button" id="pushStatsUnidentifiedToggle" aria-expanded="false" style="width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:pointer">
+        <strong id="pushStatsUnidentified" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong>
+        <small class="muted">מכשירים לא מזוהים שאישרו התראות</small>
+        <small class="muted" style="display:block;margin-top:4px">לחץ להצגת המזהים</small>
+      </button>
     </div>
     <div class="panel push-stat-card" style="grid-column:1/-1;margin:0;padding:9px;text-align:center">
       <strong id="pushStatsRate" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong>
       <small class="muted">אנשים מזוהים עם מנוי להתראות מתוך כלל חברי הקהילה</small>
     </div>
   </div>
+  <div id="pushStatsUnidentifiedDetails" hidden style="margin-top:8px;padding:10px;border:1px solid #3d5273;border-radius:10px"><div style="font-weight:700;margin-bottom:6px">מזהים ייחודיים שנרשמו</div><div id="pushStatsUnidentifiedListWrap"><ul id="pushStatsUnidentifiedList" dir="ltr" style="padding-left:22px;padding-right:0;line-height:1.8;overflow-wrap:anywhere"></ul></div></div>
   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">שמות המנויים המזוהים (<span id="pushStatsNamesCount">--</span>)</summary><ul id="pushStatsNames" style="columns:2;column-gap:24px;padding-right:22px;line-height:1.9"></ul><p id="pushStatsNamesEmpty" class="muted" hidden>עדיין לא נמצאו משתמשים משויכים.</p></details>
     <div id="pushStatsMsg" class="notice" hidden></div>
 </section>
@@ -180,7 +184,7 @@
 <script src="./assets/modules/admin-utils.js?v=1"></script>
 <script src="./assets/modules/admin-catalogue.js?v=1"></script>
 <script src="./assets/modules/admin-announcements.js?v=4"></script>
-<script src="./assets/modules/admin-push-stats.js?v=21"></script>
+<script src="./assets/modules/admin-push-stats.js?v=22"></script>
 <script src="./assets/modules/admin-rules.js?v=1"></script>
 <script src="./assets/modules/admin-bulletin-lottery.js?v=2"></script>
 <script src="./assets/modules/admin-orders.js?v=1"></script>
