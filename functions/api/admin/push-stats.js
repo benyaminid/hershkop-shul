@@ -1,5 +1,4 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
-import { hashEndpoint } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -7,9 +6,8 @@ export async function onRequest({ request, env }) {
   if (!env.FAMILY_DB || !env.PRODUCT_IMAGES) return json({ error: "מאגר הקהילה או ההתראות אינו זמין" }, 503);
 
   try {
-    const [subsObject, permissionObject, peopleResult, adminMembersResult] = await Promise.all([
+    const [subsObject, peopleResult, adminMembersResult] = await Promise.all([
       env.PRODUCT_IMAGES.get("push-subscribers.json"),
-      env.PRODUCT_IMAGES.get("push-client-status.json"),
       env.FAMILY_DB.prepare(
         "SELECT p.person_id AS id,p.first_name AS firstName,p.last_name AS lastName,f.family_name AS familyName FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND p.role IN ('HEAD','SPOUSE') AND f.is_active=1 AND f.match_status='CONFIRMED'"
       ).all(),
@@ -21,11 +19,6 @@ export async function onRequest({ request, env }) {
     let stored = { subs: {} };
     if (subsObject) { try { stored = JSON.parse(await subsObject.text()); } catch {} }
     const subs = stored && stored.subs && typeof stored.subs === "object" ? Object.values(stored.subs) : [];
-
-    let permissionData = { devices: {} };
-    if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
-    const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object"
-      ? Object.values(permissionData.devices) : [];
 
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
@@ -41,30 +34,14 @@ export async function onRequest({ request, env }) {
       if (personId && activePeople.has(personId)) return "person:" + personId;
       return null;
     };
-    // A stored subscription is counted only when this exact endpoint has
-    // a current browser report confirming Notification.permission === granted.
-    const permissionByEndpoint = new Map();
-    const permissionFreshnessMs = 30 * 24 * 60 * 60 * 1000;
-    const permissionCutoff = Date.now() - permissionFreshnessMs;
-    for (const device of permissionDevices) {
-      if (device?.endpointHash && Number(device.updatedAt) >= permissionCutoff) {
-        permissionByEndpoint.set(device.endpointHash, device);
-      }
-    }
-
+    // Count every stored subscription. Browser permission re-verification is intentionally not required.
     const subscribedPeople = new Set();
     let unlinkedDevices = 0;
-    let verifiedSubscriptions = 0;
+    let activeSubscriptions = 0;
     for (const sub of subs) {
       if (!sub?.endpoint) continue;
-      const endpointHash = await hashEndpoint(sub.endpoint);
-      const permissionDevice = permissionByEndpoint.get(endpointHash);
-      if (!permissionDevice || permissionDevice.permission !== "granted") continue;
-      verifiedSubscriptions++;
-      const key = personKey({
-        personId: sub?.identity?.personId || permissionDevice?.identity?.personId || null,
-        adminId: sub?.identity?.adminId || permissionDevice?.identity?.adminId || null
-      });
+      activeSubscriptions++;
+      const key = personKey(sub?.identity || {});
       if (key) subscribedPeople.add(key);
       else unlinkedDevices++;
     }
@@ -84,8 +61,8 @@ export async function onRequest({ request, env }) {
       enabledPeople,
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
-      browserPermissionGranted: verifiedSubscriptions,
-      activeSubscriptions: verifiedSubscriptions,
+      browserPermissionGranted: activeSubscriptions,
+      activeSubscriptions,
       unlinkedDevices
     });
   } catch (error) {
