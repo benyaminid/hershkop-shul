@@ -6,8 +6,9 @@ export async function onRequest({ request, env }) {
   if (!env.FAMILY_DB || !env.PRODUCT_IMAGES) return json({ error: "מאגר הקהילה או ההתראות אינו זמין" }, 503);
 
   try {
-    const [object, peopleResult, adminMembersResult] = await Promise.all([
+    const [object, permissionObject, peopleResult, adminMembersResult] = await Promise.all([
       env.PRODUCT_IMAGES.get("push-subscribers.json"),
+      env.PRODUCT_IMAGES.get("push-client-status.json"),
       env.FAMILY_DB.prepare(
         "SELECT p.person_id AS id,p.first_name AS firstName,p.last_name AS lastName,f.family_name AS familyName FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND p.role IN ('HEAD','SPOUSE') AND f.is_active=1 AND f.match_status='CONFIRMED'"
       ).all(),
@@ -21,16 +22,22 @@ export async function onRequest({ request, env }) {
       try { stored = JSON.parse(await object.text()); } catch {}
     }
     const subs = stored && stored.subs && typeof stored.subs === "object" ? Object.values(stored.subs) : [];
+    let permissionData = { devices: {} };
+    if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
+    const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object" ? Object.values(permissionData.devices) : [];
+    const browserPermissionGranted = permissionDevices.filter(x => x && x.permission === "granted").length;
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
     const activePeople = new Set(peopleById.keys());
     const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
     const subscribedPeople = new Set();
+    let unlinkedDevices = 0;
 
     for (const sub of subs) {
       const identity = sub && sub.identity || {};
       const personId = identity.personId && activePeople.has(identity.personId) ? identity.personId : (identity.adminId ? adminPerson.get(identity.adminId) : null);
       if (personId && activePeople.has(personId)) subscribedPeople.add(personId);
+      else unlinkedDevices++;
     }
 
     const totalPeople = activePeople.size;
@@ -43,8 +50,10 @@ export async function onRequest({ request, env }) {
       enabledPeople,
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
-      activeDevices: subs.length,
-      updatedAt: new Date().toISOString()
+      browserPermissionGranted,
+      completedRegistration: subs.length,
+      activeSubscriptions: subs.filter(sub => sub && sub.endpoint && Object.values(sub.prefs || {}).some(pref => pref && pref.on === true)).length,
+      unlinkedDevices
     });
   } catch (error) {
     console.error("Push stats failed:", error?.message || "UnknownError");
