@@ -187,6 +187,7 @@
           return reg.pushManager.getSubscription().then(function(sub){
             if(sub){
               return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(d){
+                reportPermission(true);
                 if(d&&d.prefs)apply(d.prefs);
                 say('ההרשמה להתראות כבר פעילה.',false);
               });
@@ -328,7 +329,7 @@
       return reg.pushManager.getSubscription();
     }).then(function(sub){
       if(!sub)return;
-      return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint});
+      return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(result){reportPermission(true);return result;});
     }).catch(function(){});
   }
   linkExistingSubscription();
