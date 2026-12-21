@@ -70,6 +70,10 @@ export async function onRequest({ request, env }) {
       .sort((a,b) => a.name.localeCompare(b.name, "he"));
 
 
+    // Total includes both identified people and anonymous browser permission reports.
+    // Anonymous reports cannot be deduplicated across browsers without a Google identity.
+    const totalPermissionGranted = permissionGrantedPeople.size + unidentifiedPeople;
+
     return json({
       totalPeople,
       enabledPeople,
@@ -77,7 +81,7 @@ export async function onRequest({ request, env }) {
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       activeSubscriptions,
       unlinkedDevices,
-      permissionGrantedPeople: permissionGrantedPeople.size + unidentifiedPeople,
+      permissionGrantedPeople: totalPermissionGranted,
       unidentifiedPeople
     });
   } catch (error) {
