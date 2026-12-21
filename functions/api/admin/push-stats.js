@@ -25,8 +25,8 @@ export async function onRequest({ request, env }) {
     if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
     const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object"
       ? Object.values(permissionData.devices) : [];
-    const browserPermissionGranted = permissionDevices.filter(x => x && x.permission === "granted").length;
-    const completedRegistration = permissionDevices.filter(x => x && x.registered === true).length;
+    const browserPermissionGranted = Math.max(permissionDevices.filter(x => x && x.permission === "granted").length, subs.length);
+    const completedRegistration = Math.max(permissionDevices.filter(x => x && x.registered === true).length, subs.length);
 
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
