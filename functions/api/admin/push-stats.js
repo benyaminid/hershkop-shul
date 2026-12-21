@@ -22,7 +22,7 @@ export async function onRequest({ request, env }) {
     const subs = stored && stored.subs && typeof stored.subs === "object" ? Object.values(stored.subs) : [];
     let clientStatus = { devices: {} };
     if (clientStatusObject) { try { clientStatus = JSON.parse(await clientStatusObject.text()); } catch {} }
-    const browserDevices = clientStatus && clientStatus.devices && typeof clientStatus.devices === "object" ? Object.values(clientStatus.devices) : [];
+    const browserDevices = clientStatus && clientStatus.devices && typeof clientStatus.devices === "object" ? Object.entries(clientStatus.devices) : [];
 
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
@@ -55,13 +55,14 @@ export async function onRequest({ request, env }) {
     // Browser permission reports are counted as unique people where identity exists.
     // Anonymous device IDs are counted separately because no person identity is available.
     const permissionGrantedPeople = new Set();
-    let unidentifiedPeople = 0;
-    for (const device of browserDevices) {
+    const unidentifiedDeviceIds = [];
+    for (const [deviceId, device] of browserDevices) {
       if (device?.permission !== "granted") continue;
       const key = personKey(device?.identity || {});
       if (key) permissionGrantedPeople.add(key);
-      else unidentifiedPeople++;
+      else unidentifiedDeviceIds.push(deviceId);
     }
+    const unidentifiedPeople = unidentifiedDeviceIds.length;
     const enabledNames = [...subscribedPeople]
       .filter(key => key.startsWith("person:"))
       .map(key => peopleById.get(key.slice(7)))
@@ -82,7 +83,8 @@ export async function onRequest({ request, env }) {
       activeSubscriptions,
       unlinkedDevices,
       permissionGrantedPeople: totalPermissionGranted,
-      unidentifiedPeople
+      unidentifiedPeople,
+      unidentifiedDeviceIds: unidentifiedDeviceIds.sort()
     });
   } catch (error) {
     console.error("Push stats failed:", error?.message || "UnknownError");
