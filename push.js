@@ -72,7 +72,7 @@
     if(!window.Notification)return;
     try{
       var key='hs-push-device-id',id=localStorage.getItem(key);
-      if(!id){id=crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8).toString(16)}));localStorage.setItem(key,id)}
+      if(!id){id=crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&3|8);return v.toString(16)}));localStorage.setItem(key,id)}
       var permission=Notification.permission;
       var send=function(endpoint){
         fetch('/api/push/permission-status',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:id,permission:permission,registered:registered===true,endpoint:endpoint||null})}).catch(function(){});
