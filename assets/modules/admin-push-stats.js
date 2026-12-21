@@ -6,6 +6,7 @@ function create({$,api,message}){
     message(status,"טוען נתוני התראות...");
     try{
       const data=await api("/api/admin/push-stats");
+      $("pushStatsRate").textContent=Number(data.percentage).toLocaleString("he-IL")+"%";
       $("pushStatsEnabled").textContent=Number(data.enabledPeople).toLocaleString("he-IL");
       $("pushStatsTotal").textContent=Number(data.totalPeople).toLocaleString("he-IL");
       $("pushStatsDevices").textContent=Number(data.activeDevices).toLocaleString("he-IL");
