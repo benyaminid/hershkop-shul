@@ -315,6 +315,30 @@
     });
   }
 
+  // Automatically link an existing anonymous Push subscription after Google login.
+  // Runs silently on page load and when the page becomes active; no modal or user action is needed.
+  function linkExistingSubscription(){
+    if(!supported||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+    try{
+      var key='hs-push-identity-link-at';
+      var last=Number(sessionStorage.getItem(key)||0);
+      if(Date.now()-last<30000)return;
+      sessionStorage.setItem(key,String(Date.now()));
+    }catch(e){}
+    getReg().then(function(reg){
+      return reg.pushManager.getSubscription();
+    }).then(function(sub){
+      if(!sub)return;
+      return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint});
+    }).catch(function(){});
+  }
+  linkExistingSubscription();
+  window.addEventListener('focus',linkExistingSubscription);
+  window.addEventListener('pageshow',linkExistingSubscription);
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible')linkExistingSubscription();
+  });
+
   window.HSOpenPushModal=openModal;
 
   function inject(){
