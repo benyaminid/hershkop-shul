@@ -6,8 +6,9 @@ export async function onRequest({ request, env }) {
   if (!env.FAMILY_DB || !env.PRODUCT_IMAGES) return json({ error: "מאגר הקהילה או ההתראות אינו זמין" }, 503);
 
   try {
-    const [subsObject, peopleResult, adminMembersResult] = await Promise.all([
+    const [subsObject, clientStatusObject, peopleResult, adminMembersResult] = await Promise.all([
       env.PRODUCT_IMAGES.get("push-subscribers.json"),
+      env.PRODUCT_IMAGES.get("push-client-status.json"),
       env.FAMILY_DB.prepare(
         "SELECT p.person_id AS id,p.first_name AS firstName,p.last_name AS lastName,f.family_name AS familyName FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND p.role IN ('HEAD','SPOUSE') AND f.is_active=1 AND f.match_status='CONFIRMED'"
       ).all(),
@@ -19,6 +20,9 @@ export async function onRequest({ request, env }) {
     let stored = { subs: {} };
     if (subsObject) { try { stored = JSON.parse(await subsObject.text()); } catch {} }
     const subs = stored && stored.subs && typeof stored.subs === "object" ? Object.values(stored.subs) : [];
+    let clientStatus = { devices: {} };
+    if (clientStatusObject) { try { clientStatus = JSON.parse(await clientStatusObject.text()); } catch {} }
+    const browserDevices = clientStatus && clientStatus.devices && typeof clientStatus.devices === "object" ? Object.values(clientStatus.devices) : [];
 
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
@@ -48,6 +52,16 @@ export async function onRequest({ request, env }) {
 
     const totalPeople = activePeople.size;
     const enabledPeople = subscribedPeople.size;
+    // Browser permission reports are counted as unique people where identity exists.
+    // Anonymous device IDs are counted separately because no person identity is available.
+    const permissionGrantedPeople = new Set();
+    let unidentifiedPeople = 0;
+    for (const device of browserDevices) {
+      if (device?.permission !== "granted") continue;
+      const key = personKey(device?.identity || {});
+      if (key) permissionGrantedPeople.add(key);
+      else unidentifiedPeople++;
+    }
     const enabledNames = [...subscribedPeople]
       .filter(key => key.startsWith("person:"))
       .map(key => peopleById.get(key.slice(7)))
@@ -62,7 +76,9 @@ export async function onRequest({ request, env }) {
       enabledNames,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       activeSubscriptions,
-      unlinkedDevices
+      unlinkedDevices,
+      permissionGrantedPeople: permissionGrantedPeople.size + unidentifiedPeople,
+      unidentifiedPeople
     });
   } catch (error) {
     console.error("Push stats failed:", error?.message || "UnknownError");
