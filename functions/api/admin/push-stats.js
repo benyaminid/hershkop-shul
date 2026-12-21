@@ -9,6 +9,7 @@ export async function onRequest({ request, env }) {
     const [object, permissionObject, peopleResult, adminMembersResult] = await Promise.all([
       env.PRODUCT_IMAGES.get("push-subscribers.json"),
       env.PRODUCT_IMAGES.get("push-client-status.json"),
+      env.PRODUCT_IMAGES.get("push-client-status.json"),
       env.FAMILY_DB.prepare(
         "SELECT p.person_id AS id,p.first_name AS firstName,p.last_name AS lastName,f.family_name AS familyName FROM persons p JOIN families f ON f.family_id=p.family_id WHERE p.is_active=1 AND p.role IN ('HEAD','SPOUSE') AND f.is_active=1 AND f.match_status='CONFIRMED'"
       ).all(),
@@ -26,17 +27,23 @@ export async function onRequest({ request, env }) {
     if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
     const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object" ? Object.values(permissionData.devices) : [];
     const browserPermissionGranted = permissionDevices.filter(x => x && x.permission === "granted").length;
+    let permissionData = { devices: {} };
+    if (permissionObject) { try { permissionData = JSON.parse(await permissionObject.text()); } catch {} }
+    const permissionDevices = permissionData && permissionData.devices && typeof permissionData.devices === "object" ? Object.values(permissionData.devices) : [];
+    const browserPermissionGranted = permissionDevices.filter(x => x && x.permission === "granted").length;
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
     const activePeople = new Set(peopleById.keys());
     const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
     const subscribedPeople = new Set();
     let unlinkedDevices = 0;
+    let unlinkedDevices = 0;
 
     for (const sub of subs) {
       const identity = sub && sub.identity || {};
       const personId = identity.personId && activePeople.has(identity.personId) ? identity.personId : (identity.adminId ? adminPerson.get(identity.adminId) : null);
       if (personId && activePeople.has(personId)) subscribedPeople.add(personId);
+      else unlinkedDevices++;
       else unlinkedDevices++;
     }
 
