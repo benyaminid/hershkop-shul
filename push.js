@@ -303,11 +303,12 @@
     off.addEventListener('click',function(){
       if(!supported){close();return}
       off.disabled=true;say('מכבה...');
+      var prefs={lottery:{on:false,mode:'now',hour:8},products:{on:false,mode:'now',hour:8},bulletin:{on:false,mode:'now',hour:8},news:{on:false,mode:'now',hour:8}};
       getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
-        if(!sub)return;
-        return post('/api/push/subscribe',{action:'remove',endpoint:sub.endpoint}).then(function(){return sub.unsubscribe()});
+        if(!sub)throw new Error('ההרשמה להתראות עדיין לא פעילה.');
+        return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:prefs});
       }).then(function(){
-        apply({lottery:{on:false},products:{on:false},bulletin:{on:false},news:{on:false}});
+        apply(prefs);
         say('פרסומים ומודעות כובו. הודעות מערכת ואימות עליות לתורה ימשיכו להישלח.');
       }).catch(function(e){say((e&&e.message)||'לא ניתן לכבות כרגע.',true)}).then(function(){off.disabled=false});
     });
