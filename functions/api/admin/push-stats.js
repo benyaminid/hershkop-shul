@@ -38,14 +38,30 @@ export async function onRequest({ request, env }) {
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
     const activePeople = new Set(peopleById.keys());
+    const normalizeProfileName = value => String(value || "").normalize("NFKC").replace(/[\\u0591-\\u05C7]/g, "").replace(/[״׳"'.,-]/g, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("he");
+    const profileNameToPerson = new Map();
+    for (const person of people) {
+      const fullName = normalizeProfileName([person.firstName, person.lastName].filter(Boolean).join(" "));
+      if (fullName && !profileNameToPerson.has(fullName)) profileNameToPerson.set(fullName, person.id);
+      else if (fullName && profileNameToPerson.get(fullName) !== person.id) profileNameToPerson.set(fullName, null);
+    }
+    // Known nickname used by a community member's Google profile.
+    const nicknameAliases = new Map([["מושקי בנימיני", "חיה מושקא בנימיני"]]);
+    for (const [alias, target] of nicknameAliases) {
+      const personId = profileNameToPerson.get(normalizeProfileName(target));
+      if (personId) profileNameToPerson.set(normalizeProfileName(alias), personId);
+    }
     const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
 
     // Normalize every source to a unique person key. Multiple devices and an
     // admin + family login for the same person count only once.
     const personKey = identity => {
+      const profileMatchedId = identity?.googleProfileName
+        ? profileNameToPerson.get(normalizeProfileName(identity.googleProfileName))
+        : null;
       const personId = identity?.personId && activePeople.has(identity.personId)
         ? identity.personId
-        : (identity?.adminId ? adminPerson.get(identity.adminId) : null);
+        : (identity?.adminId ? adminPerson.get(identity.adminId) : (profileMatchedId && activePeople.has(profileMatchedId) ? profileMatchedId : null));
       if (personId && activePeople.has(personId)) return "person:" + personId;
       return null;
     };
