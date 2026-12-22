@@ -373,7 +373,14 @@ init();
     proceed.focus();
   }
 
-  installButton.addEventListener("click",function(){showInstallNotice()});
+  installButton.addEventListener("click",function(){
+    if(!("Notification" in window)||Notification.permission!=="granted"){
+      if(typeof window.HSShowNotificationPrompt==="function")window.HSShowNotificationPrompt();
+      else alert("יש לאשר את ההתראות לפני התקנת האפליקציה.");
+      return;
+    }
+    showInstallNotice();
+  });
   window.addEventListener("appinstalled",function(){installButton.hidden=true});
   if("serviceWorker" in navigator){
     window.addEventListener("load",function(){
