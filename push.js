@@ -345,6 +345,34 @@
     if(document.visibilityState==='visible')linkExistingSubscription();
   });
 
+  // Register this device for system/admin and gabbai notifications, linking it to the authenticated community identity.
+  function registerDefaultPush(){
+    if(!supported) return Promise.reject(new Error('המכשיר או הדפדפן אינם תומכים בהתראות.'));
+    if(Notification.permission!=='granted') return Promise.reject(new Error('עדיין לא ניתנה הרשאה להתראות.'));
+    return getReg().then(function(reg){
+      return reg.pushManager.getSubscription().then(function(sub){
+        if(sub)return sub;
+        return fetch('/api/push/config',{cache:'no-store'}).then(function(r){
+          return r.json().then(function(d){if(!r.ok||!d.publicKey)throw new Error(d.error||'ההתראות אינן זמינות כרגע');return d.publicKey});
+        }).then(function(key){
+          return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(key)});
+        });
+      });
+    }).then(function(sub){
+      return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:{
+        lottery:{on:false,mode:'now',hour:8},
+        products:{on:false,mode:'now',hour:8},
+        bulletin:{on:false,mode:'now',hour:8},
+        news:{on:false,mode:'now',hour:8}
+      }});
+    }).then(function(result){
+      reportPermission(true);
+      if(!result.identityLinked)throw new Error('המכשיר נרשם, אך לא הצלחנו לשייך אותו לחשבון. התחבר לחשבון Google שלך ונסה שוב.');
+      return result;
+    });
+  }
+  window.HSRegisterDefaultPush=registerDefaultPush;
+
   window.HSOpenPushModal=openModal;
 
   function inject(){
