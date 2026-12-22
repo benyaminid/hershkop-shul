@@ -40,16 +40,62 @@ export async function onRequest({ request, env }) {
     const activePeople = new Set(peopleById.keys());
     const normalizeProfileName = value => String(value || "").normalize("NFKC").replace(/[\\u0591-\\u05C7]/g, "").replace(/[״׳"'.,-]/g, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("he");
     const profileNameToPerson = new Map();
-    for (const person of people) {
-      const fullName = normalizeProfileName([person.firstName, person.lastName].filter(Boolean).join(" "));
-      if (fullName && !profileNameToPerson.has(fullName)) profileNameToPerson.set(fullName, person.id);
-      else if (fullName && profileNameToPerson.get(fullName) !== person.id) profileNameToPerson.set(fullName, null);
+    const addProfileNameMatch = (name, personId) => {
+      const key = normalizeProfileName(name);
+      if (!key) return;
+      if (!profileNameToPerson.has(key)) profileNameToPerson.set(key, personId);
+      else if (profileNameToPerson.get(key) !== personId) profileNameToPerson.set(key, null);
+    };
+
+    // Curated Hebrew/Yiddish nickname groups. These are used only with an
+    // exact family name; if more than one community member fits, the result
+    // remains ambiguous and is not linked.
+    const firstNameGroups = [
+      ["יוסף", "יוסי", "יוסלה", "יוסל"],
+      ["חנה", "חני", "חאניע"],
+      ["חיה מושקא", "מושקא", "מושקי", "מושק'ה"],
+      ["אברהם", "אברום", "אבראום", "אבריימל", "אברהמל", "למי"],
+      ["מנחם מענדל", "מנחם מנדל", "מנחם", "מענדל", "מנדל", "מנדי"],
+      ["דוד", "דודי", "דודו"],
+      ["משה", "מוישי", "מויש", "מושי", "מושיק", "מושיקו"],
+      ["מרדכי", "מוטי", "מוטקה", "מרדכל"],
+      ["יצחק", "איציק", "איצ'ה", "איצל"],
+      ["יעקב", "קובי", "יענקי", "יענקל"],
+      ["יהודה", "יודה", "יוד'ל", "יודל", "יודי"],
+      ["שמואל", "שמוליק", "שמולי", "שמואליק"],
+      ["שמעון", "שימי", "שמעי"],
+      ["בנימין", "בני", "בינימין"],
+      ["אליהו", "אלי", "אליק"],
+      ["אליעזר", "לייזר", "לייזרל"],
+      ["שלמה", "שלומי", "שלומקה"],
+      ["ישראל", "שרול", "שרוליק", "ישראליק"],
+      ["חיים", "חיימקה", "חיים'ל"],
+      ["אריה", "לייב", "לייבל", "לייבי"],
+      ["דוב", "בער", "בערל", "דובער"],
+      ["זאב", "וואלף", "וולף", "וועלוול"],
+      ["רחל", "רוחל", "רוחי", "רחלי"],
+      ["שרה", "שרי", "שורי"],
+      ["רבקה", "רבקי", "ריקי", "רעקל"],
+      ["מרים", "מירי", "מירל"],
+      ["דבורה", "דבורי", "דבורה'לה"],
+      ["לאה", "לאלי", "ללי"],
+      ["אסתר", "אסתי", "אסתר'ל"],
+      ["בתיה", "בתי", "בתיה'לה"],
+      ["ציפורה", "ציפי", "פייגי"]
+    ];
+    const firstNameGroupByVariant = new Map();
+    for (const group of firstNameGroups) {
+      const normalizedGroup = [...new Set(group.map(normalizeProfileName))];
+      for (const variant of normalizedGroup) firstNameGroupByVariant.set(variant, normalizedGroup);
     }
-    // Known nickname used by a community member's Google profile.
-    const nicknameAliases = new Map([["מושקי בנימיני", "חיה מושקא בנימיני"]]);
-    for (const [alias, target] of nicknameAliases) {
-      const personId = profileNameToPerson.get(normalizeProfileName(target));
-      if (personId) profileNameToPerson.set(normalizeProfileName(alias), personId);
+
+    for (const person of people) {
+      const firstName = normalizeProfileName(person.firstName);
+      const lastName = normalizeProfileName(person.lastName);
+      if (!firstName || !lastName) continue;
+      addProfileNameMatch([firstName, lastName].join(" "), person.id);
+      const variants = firstNameGroupByVariant.get(firstName) || [firstName];
+      for (const variant of variants) addProfileNameMatch([variant, lastName].join(" "), person.id);
     }
     const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
 
