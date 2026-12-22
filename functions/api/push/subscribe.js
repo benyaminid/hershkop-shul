@@ -1,6 +1,6 @@
 import { json, sameOrigin } from "../../_lib/admin-auth.js";
 import { validEndpoint, cleanPrefs, setSubscription, getPrefs, linkSubscriptionIdentity } from "../../_lib/push.js";
-import { emailFor } from "../../_family/google_auth.js";
+import { emailFor, profileNameFor } from "../../_family/google_auth.js";
 
 // POST { action: "get" | "set" | "remove", endpoint, prefs }
 export async function onRequest({ request, env }) {
@@ -22,7 +22,7 @@ export async function onRequest({ request, env }) {
     // that may not have a matching principal in the newer auth_sessions table.
     let identity = null;
     const hasGoogleCookie = (request.headers.get("Cookie") || "").split(";").some(x => x.trim().startsWith("hershkop_google="));
-    const email = await emailFor(request, env);
+    const [email, googleProfileName] = await Promise.all([emailFor(request, env), profileNameFor(request, env)]);
     let accountMatched = false;
     if (email && env.FAMILY_DB) {
       const [admin, member] = await Promise.all([
@@ -46,7 +46,8 @@ export async function onRequest({ request, env }) {
         identity = {
           adminId: admin?.adminId || null,
           personId: linkedMember?.personId || null,
-          familyId: linkedMember?.familyId || null
+          familyId: linkedMember?.familyId || null,
+          googleProfileName: googleProfileName || null
         };
       }
     }
