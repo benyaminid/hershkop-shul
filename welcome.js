@@ -95,7 +95,7 @@
       ? '<div class="hs-w-card"><img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול"><h2 id="hs-welcome-title">ההתראות חסומות בדפדפן</h2><p class="hs-w-copy">כדי לקבל עדכונים ואישורים מהאתר, יש לשנות את הרשאת ההתראות בהגדרות האתר בדפדפן מ"חסום" ל"אפשר". לאחר השינוי, רענן את האתר.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>'
       : '<div class="hs-w-card">' +
       '<img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול">' +
-      '<h2 id="hs-welcome-title">ברוכים הבאים לאתר הקהילתי של קהילת הרשקופ שול</h2>' +
+      '<h2 id="hs-welcome-title">ברוכים הבאים לאתר הקהילתי של הרשקופ שול</h2>' +
       '<p class="hs-w-copy">באתר זה ניתן לבצע רכישות משחקים, להתעדכן אודות ההגרלות, הפעילויות וימי ההולדת הקהילתיים.<br>באזור האישי ניתן לעדכן את פרטי המשפחה ולצפות בתרומות וההתחייבויות האישיים מול קופת הקהילה.</p>' +
       '<p class="hs-w-copy">בחלון הבא יש לאשר את קבלת ההתראות לצורך אישורי עליה לתורה לפני ימי הולדת ואזכרות שיישלחו מטעם הגבאי וכן לצורך עדכונים אודות הגרלות, מוצרים, עלונים ומודעות חדשות אותן ניתן להגדיר פרטנית באזור ההתראות (לא מוגדר בברירת מחדל).</p>' +
       '<div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאישור ההתראות</button></div>' +
