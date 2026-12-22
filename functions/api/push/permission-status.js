@@ -1,5 +1,5 @@
 import { json, sameOrigin } from "../../_lib/admin-auth.js";
-import { emailFor } from "../../_family/google_auth.js";
+import { emailFor, profileNameFor } from "../../_family/google_auth.js";
 import { hashEndpoint, validEndpoint } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
@@ -19,7 +19,7 @@ export async function onRequest({ request, env }) {
     if (object) { try { data = JSON.parse(await object.text()); } catch {} }
     if (!data.devices || typeof data.devices !== "object") data.devices = {};
     let identity = null;
-    const email = await emailFor(request, env);
+    const [email, googleProfileName] = await Promise.all([emailFor(request, env), profileNameFor(request, env)]);
     if (email && env.FAMILY_DB) {
       const [admin, member] = await Promise.all([
         env.FAMILY_DB.prepare("SELECT admin_id AS adminId FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first(),
@@ -28,7 +28,8 @@ export async function onRequest({ request, env }) {
       if (admin?.adminId || member?.personId) identity = {
         adminId: admin?.adminId || null,
         personId: member?.personId || null,
-        familyId: member?.familyId || null
+        familyId: member?.familyId || null,
+        googleProfileName: googleProfileName || null
       };
     }
     const previous = data.devices[deviceId] || {};
