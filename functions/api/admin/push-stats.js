@@ -102,14 +102,18 @@ export async function onRequest({ request, env }) {
     // Normalize every source to a unique person key. Multiple devices and an
     // admin + family login for the same person count only once.
     const personKey = identity => {
+      // Identity fields can be partially populated. Resolve each source independently
+      // so an unresolved adminId does not block a valid profile-name match.
+      const directPersonId = identity?.personId && activePeople.has(identity.personId)
+        ? identity.personId : null;
+      const adminPersonId = identity?.adminId ? adminPerson.get(identity.adminId) : null;
       const profileMatchedId = identity?.googleProfileName
         ? profileNameToPerson.get(normalizeProfileName(identity.googleProfileName))
         : null;
-      const personId = identity?.personId && activePeople.has(identity.personId)
-        ? identity.personId
-        : (identity?.adminId ? adminPerson.get(identity.adminId) : (profileMatchedId && activePeople.has(profileMatchedId) ? profileMatchedId : null));
-      if (personId && activePeople.has(personId)) return "person:" + personId;
-      return null;
+      const personId = directPersonId
+        || (adminPersonId && activePeople.has(adminPersonId) ? adminPersonId : null)
+        || (profileMatchedId && activePeople.has(profileMatchedId) ? profileMatchedId : null);
+      return personId ? "person:" + personId : null;
     };
     // Count every stored subscription. Browser permission re-verification is intentionally not required.
     const subscribedPeople = new Set();
@@ -126,23 +130,33 @@ export async function onRequest({ request, env }) {
     }
 
     const totalPeople = activePeople.size;
-    const enabledPeople = subscribedPeople.size;
+    // The primary "enabled" metric is the intersection: a uniquely identified
+    // person who granted browser permission and also has an active Push subscription.
+    const enabledPeople = [...subscribedPeople].filter(key => permissionGrantedPeople.has(key)).length;
+    const enabledPersonKeys = new Set([...subscribedPeople].filter(key => permissionGrantedPeople.has(key)));
     // Browser permission reports are counted as unique people where identity exists.
     // Anonymous device IDs are counted separately because no person identity is available.
     const permissionGrantedPeople = new Set();
     const unidentifiedDeviceIds = [];
     for (const [deviceId, device] of browserDevices) {
       if (device?.permission !== "granted") continue;
-      const linkedIdentity = device?.identity
-        || (device?.endpointHash ? devicesByEndpointHash.get(device.endpointHash) : null)
-        || (device?.endpointHash ? subscriptionsByEndpointHash.get(device.endpointHash)?.identity : null)
-        || {};
+      // Merge partial identity records instead of allowing an empty/partial device
+      // identity to hide a stronger identity stored on its matching subscription.
+      const subscriptionIdentity = device?.endpointHash
+        ? subscriptionsByEndpointHash.get(device.endpointHash)?.identity : null;
+      const endpointIdentity = device?.endpointHash
+        ? devicesByEndpointHash.get(device.endpointHash) : null;
+      const linkedIdentity = {
+        ...(subscriptionIdentity || {}),
+        ...(endpointIdentity || {}),
+        ...(device?.identity || {})
+      };
       const key = personKey(linkedIdentity);
       if (key) permissionGrantedPeople.add(key);
       else unidentifiedDeviceIds.push(deviceId);
     }
     const unidentifiedPeople = unidentifiedDeviceIds.length;
-    const enabledNames = [...subscribedPeople]
+    const enabledNames = [...enabledPersonKeys]
       .filter(key => key.startsWith("person:"))
       .map(key => peopleById.get(key.slice(7)))
       .filter(Boolean)
@@ -150,18 +164,17 @@ export async function onRequest({ request, env }) {
       .sort((a,b) => a.name.localeCompare(b.name, "he"));
 
 
-    // Total includes both identified people and anonymous browser permission reports.
-    // Anonymous reports cannot be deduplicated across browsers without a Google identity.
-    const totalPermissionGranted = permissionGrantedPeople.size + unidentifiedPeople;
-
+    // Anonymous browser reports have no person identity. Their stable browser IDs
+    // are deduplicated, but separate anonymous browsers cannot safely be merged as one person.
     return json({
       totalPeople,
       enabledPeople,
       enabledNames,
+      identifiedPermissionGrantedPeople: permissionGrantedPeople.size,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       activeSubscriptions,
       unlinkedDevices,
-      permissionGrantedPeople: totalPermissionGranted,
+      permissionGrantedPeople: permissionGrantedPeople.size,
       unidentifiedPeople,
       unidentifiedDeviceIds: unidentifiedDeviceIds.sort()
     });
