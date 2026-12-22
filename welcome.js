@@ -124,7 +124,7 @@
     overlay.setAttribute("aria-modal","true");
     overlay.setAttribute("aria-labelledby","hs-welcome-title");
     overlay.innerHTML=blocked
-      ? '<div class="hs-w-card"><img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול"><h2 id="hs-welcome-title">ההתראות חסומות בדפדפן</h2><p class="hs-w-copy">כדי לקבל עדכונים והודעות מהאתר, יש לאפס את הרשאת ההתראות על ידי לחיצה על סימון ההגדרות שליד כתובת האתר &gt; "הרשאות" &gt; "איפוס הרשאות".<br>לאחר השינוי רענן את האתר ואשר את ההתראות.<br>לתשומת לבכם: למעט הודעות מנהלים, ההתראות כבויות בברירת מחדל וניתן להפעילם בחלון ההתראות.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>'
+      ? '<div class="hs-w-card"><img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול"><h2 id="hs-welcome-title">ההתראות חסומות בדפדפן</h2><p class="hs-w-copy">כדי לקבל עדכונים והודעות מהאתר, יש לאפס את הרשאת ההתראות על ידי לחיצה על סימון ההגדרות שליד כתובת האתר &gt; "הרשאות" &gt; "איפוס הרשאות".<br>לאחר השינוי רענן את האתר ואשר את ההתראות.</p><p class="hs-w-copy" style="margin-top:22px">לתשומת לבכם: למעט הודעות מנהלים, ההתראות כבויות בברירת מחדל וניתן להפעילם בחלון ההתראות.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>'
       : '<div class="hs-w-card">' +
       '<img class="hs-w-emblem" src="./img/Hershkop-shul_Icon.jpg" alt="הרשקופ שול">' +
       '<h2 id="hs-welcome-title">ברוכים הבאים לאתר הקהילתי של הרשקופ שול</h2>' +
@@ -172,6 +172,7 @@
     document.body.appendChild(overlay);
     requestAnimationFrame(function(){requestAnimationFrame(function(){overlay.classList.add("show");button.focus({preventScroll:true})})});
   }
+  window.HSShowNotificationPrompt=show;
   function start(){
     if(isRunningAsInstalledApp() && "Notification" in window && Notification.permission==="granted" && navigator.serviceWorker){
       navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(!sub)show()}).catch(show);
