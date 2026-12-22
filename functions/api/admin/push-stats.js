@@ -30,6 +30,10 @@ export async function onRequest({ request, env }) {
     for (const [, device] of browserDevices) {
       if (device?.endpointHash && device?.identity) devicesByEndpointHash.set(device.endpointHash, device.identity);
     }
+    const subscriptionsByEndpointHash = new Map();
+    for (const sub of subs) {
+      if (sub?.endpoint) subscriptionsByEndpointHash.set(await hashEndpoint(sub.endpoint), sub);
+    }
 
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
@@ -67,7 +71,10 @@ export async function onRequest({ request, env }) {
     const unidentifiedDeviceIds = [];
     for (const [deviceId, device] of browserDevices) {
       if (device?.permission !== "granted") continue;
-      const linkedIdentity = device?.identity || (device?.endpointHash ? devicesByEndpointHash.get(device.endpointHash) : null) || {};
+      const linkedIdentity = device?.identity
+        || (device?.endpointHash ? devicesByEndpointHash.get(device.endpointHash) : null)
+        || (device?.endpointHash ? subscriptionsByEndpointHash.get(device.endpointHash)?.identity : null)
+        || {};
       const key = personKey(linkedIdentity);
       if (key) permissionGrantedPeople.add(key);
       else unidentifiedDeviceIds.push(deviceId);
