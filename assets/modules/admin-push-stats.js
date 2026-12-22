@@ -35,6 +35,17 @@ function create({$,api,message}){
       message(status,error.message||"טעינת הנתונים נכשלה",true);
     }
   }
+  // Keep the dashboard current while its tab is open, and refresh when returning to it.
+  let refreshTimer=null;
+  function refreshIfVisible(){
+    const panel=$("bannerTab");
+    if(panel&&!panel.hidden&&!document.hidden)load();
+  }
+  refreshTimer=setInterval(refreshIfVisible,30000);
+  document.addEventListener("visibilitychange",refreshIfVisible);
+  window.addEventListener("focus",refreshIfVisible);
+  window.addEventListener("pageshow",refreshIfVisible);
+
   $("pushStatsUnidentifiedToggle").addEventListener("click",()=>{
     const details=$("pushStatsUnidentifiedDetails");
     if(details.hidden)return;
