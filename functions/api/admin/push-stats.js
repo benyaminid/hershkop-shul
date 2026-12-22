@@ -1,4 +1,5 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
+import { hashEndpoint } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -23,6 +24,12 @@ export async function onRequest({ request, env }) {
     let clientStatus = { devices: {} };
     if (clientStatusObject) { try { clientStatus = JSON.parse(await clientStatusObject.text()); } catch {} }
     const browserDevices = clientStatus && clientStatus.devices && typeof clientStatus.devices === "object" ? Object.entries(clientStatus.devices) : [];
+    // Join browser permission reports to their actual Push subscription by endpoint hash.
+    // This recovers identity when permission was reported before/without a Google session.
+    const devicesByEndpointHash = new Map();
+    for (const [, device] of browserDevices) {
+      if (device?.endpointHash && device?.identity) devicesByEndpointHash.set(device.endpointHash, device.identity);
+    }
 
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
@@ -45,7 +52,9 @@ export async function onRequest({ request, env }) {
     for (const sub of subs) {
       if (!sub?.endpoint) continue;
       activeSubscriptions++;
-      const key = personKey(sub?.identity || {});
+      const endpointHash = await hashEndpoint(sub.endpoint);
+      const linkedIdentity = sub?.identity || devicesByEndpointHash.get(endpointHash) || {};
+      const key = personKey(linkedIdentity);
       if (key) subscribedPeople.add(key);
       else unlinkedDevices++;
     }
@@ -58,7 +67,8 @@ export async function onRequest({ request, env }) {
     const unidentifiedDeviceIds = [];
     for (const [deviceId, device] of browserDevices) {
       if (device?.permission !== "granted") continue;
-      const key = personKey(device?.identity || {});
+      const linkedIdentity = device?.identity || (device?.endpointHash ? devicesByEndpointHash.get(device.endpointHash) : null) || {};
+      const key = personKey(linkedIdentity);
       if (key) permissionGrantedPeople.add(key);
       else unidentifiedDeviceIds.push(deviceId);
     }
