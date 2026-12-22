@@ -329,5 +329,5 @@
   else start();
 
   /* push notifications UI (button + settings dialog), loaded separately */
-  try{var ps=document.createElement('script');ps.src='./push.js?v=11';ps.async=true;document.head.appendChild(ps)}catch(e){}
+  try{var ps=document.createElement('script');ps.src='./push.js?v=12';ps.async=true;document.head.appendChild(ps)}catch(e){}
 })();
