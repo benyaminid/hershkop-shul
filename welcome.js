@@ -4,7 +4,7 @@
   var hash=window.location.hash||"";
   if(hash!==""&&hash!=="#home")return;
   // Show the prompt only while notification permission has not been granted.
-  if("Notification" in window && Notification.permission==="granted")return;
+  if("Notification" in window && Notification.permission==="granted" && !isRunningAsInstalledApp())return;
 
   var styleText=
     "#hs-welcome,#hs-welcome *{box-sizing:border-box}" +
