@@ -47,18 +47,16 @@
       <small class="muted">אנשים מזוהים שאישרו התראות בדפדפן</small>
     </div>
     <div class="panel push-stat-card" style="margin:0;padding:9px;text-align:center">
-      <button type="button" id="pushStatsUnidentifiedToggle" aria-expanded="false" style="width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:pointer">
+      <div>
         <strong id="pushStatsUnidentified" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong>
-        <small class="muted">אנשים לא מזוהים שאישרו התראות בדפדפן (לפי מזהה דפדפן)</small>
-        <small class="muted" style="display:block;margin-top:4px">לחץ להצגת המזהים</small>
-      </button>
+        <small class="muted">דפדפנים לא מזוהים שאישרו התראות בדפדפן</small>
+      </div>
     </div>
     <div class="panel push-stat-card" style="grid-column:1/-1;margin:0;padding:9px;text-align:center">
       <strong id="pushStatsRate" style="display:block;font-size:1.8rem;color:#f2c75c">--</strong>
       <small class="muted">אנשים מזוהים שאישרו התראות בדפדפן וגם בעלי מנוי Push פעיל</small>
     </div>
   </div>
-  <div id="pushStatsUnidentifiedDetails" hidden style="margin-top:8px;padding:10px;border:1px solid #3d5273;border-radius:10px"><div style="font-weight:700;margin-bottom:6px">מזהים ייחודיים שנרשמו</div><div id="pushStatsUnidentifiedListWrap"><ul id="pushStatsUnidentifiedList" dir="ltr" style="padding-left:22px;padding-right:0;line-height:1.8;overflow-wrap:anywhere"></ul></div></div>
   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">שמות המנויים המזוהים (<span id="pushStatsNamesCount">--</span>)</summary><ul id="pushStatsNames" style="columns:2;column-gap:24px;padding-right:22px;line-height:1.9"></ul><p id="pushStatsNamesEmpty" class="muted" hidden>עדיין לא נמצאו משתמשים משויכים.</p></details>
     <div id="pushStatsMsg" class="notice" hidden></div>
 </section>
