@@ -33,6 +33,13 @@ export async function emailFor(request,env){
  const c=await env.FAMILY_DB.prepare("SELECT google_account_email FROM community_auth_sessions WHERE session_id=? AND revoked_at IS NULL AND expires_at>?").bind(id,now).first();
  return c?.google_account_email||null;
 }
+export async function profileNameFor(request,env){
+ const t=getToken(request);if(!t||!env.FAMILY_DB)return null;const id=await hash(t),now=new Date().toISOString();
+ const a=await env.FAMILY_DB.prepare("SELECT google_profile_name FROM auth_sessions WHERE session_id=? AND revoked_at IS NULL AND expires_at>?").bind(id,now).first();
+ if(a)return a.google_profile_name||null;
+ const c=await env.FAMILY_DB.prepare("SELECT google_profile_name FROM community_auth_sessions WHERE session_id=? AND revoked_at IS NULL AND expires_at>?").bind(id,now).first();
+ return c?.google_profile_name||null;
+}
 export async function login(request,env){
  if(!env.FAMILY_DB||!env.GOOGLE_CLIENT_ID)throw Error("AUTH_NOT_CONFIGURED");
  const body=await request.json(),parts=String(body.credential||"").split(".");
@@ -57,9 +64,9 @@ export async function login(request,env){
  }
  const raw=crypto.getRandomValues(new Uint8Array(32)),token=Array.from(raw,x=>x.toString(16).padStart(2,"0")).join(""),sid=await hash(token),now=new Date().toISOString(),expires=new Date(Date.now()+604800000).toISOString();
  if(role==="COMMUNITY_USER"){
-  await env.FAMILY_DB.prepare("INSERT INTO community_auth_sessions(session_id,user_id,google_account_email,expires_at,created_at) VALUES(?,?,?,?,?)").bind(sid,uid,email,expires,now).run();
+  await env.FAMILY_DB.prepare("INSERT INTO community_auth_sessions(session_id,user_id,google_account_email,expires_at,created_at,google_profile_name) VALUES(?,?,?,?,?,?)").bind(sid,uid,email,expires,now,String(c.name||"").trim().slice(0,160)||null).run();
  }else{
-  await env.FAMILY_DB.prepare("INSERT INTO auth_sessions(session_id,principal_type,user_id,google_account_email,family_id,expires_at,created_at) VALUES(?,?,?,?,?,?,?)").bind(sid,role,uid,email,familyId,expires,now).run();
+  await env.FAMILY_DB.prepare("INSERT INTO auth_sessions(session_id,principal_type,user_id,google_account_email,family_id,expires_at,created_at,google_profile_name) VALUES(?,?,?,?,?,?,?,?)").bind(sid,role,uid,email,familyId,expires,now,String(c.name||"").trim().slice(0,160)||null).run();
  }
  return{token,role};
 }
