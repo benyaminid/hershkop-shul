@@ -175,8 +175,7 @@ export async function onRequest({ request, env }) {
       activeSubscriptions,
       unlinkedDevices,
       permissionGrantedPeople: permissionGrantedPeople.size,
-      unidentifiedPeople,
-      unidentifiedDeviceIds: unidentifiedDeviceIds.sort()
+      unidentifiedPeople
     });
   } catch (error) {
     console.error("Push stats failed:", error?.message || "UnknownError");
