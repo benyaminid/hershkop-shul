@@ -29,12 +29,24 @@ export async function onRequest({ request, env }) {
         env.FAMILY_DB.prepare("SELECT admin_id AS adminId FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1 LIMIT 1").bind(email).first(),
         env.FAMILY_DB.prepare("SELECT u.person_id AS personId,u.family_id AS familyId FROM user_permissions u JOIN families f ON f.family_id=u.family_id WHERE lower(u.google_account_email)=lower(?) AND u.approval_status='APPROVED' AND u.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED' AND u.person_id IS NOT NULL LIMIT 1").bind(email).first()
       ]);
-      accountMatched = !!(admin?.adminId || member?.personId);
+      // Verified Google identity is authoritative. If it is not already linked
+      // as a login account, allow a contact-email match only when exactly one
+      // active person owns that address. Never accept an email supplied by the client.
+      let contactMember = null;
+      if (!member?.personId) {
+        const matches = await env.FAMILY_DB.prepare(
+          "SELECT u.person_id AS personId,u.family_id AS familyId FROM user_permissions u JOIN persons p ON p.person_id=u.person_id AND p.family_id=u.family_id JOIN families f ON f.family_id=u.family_id WHERE lower(trim(u.contact_email))=lower(trim(?)) AND u.person_id IS NOT NULL AND p.is_active=1 AND p.role IN ('HEAD','SPOUSE') AND f.is_active=1 AND f.match_status='CONFIRMED' LIMIT 2"
+        ).bind(email).all();
+        const rows = matches?.results || [];
+        if (rows.length === 1) contactMember = rows[0];
+      }
+      const linkedMember = member?.personId ? member : contactMember;
+      accountMatched = !!(admin?.adminId || linkedMember?.personId);
       if (accountMatched) {
         identity = {
           adminId: admin?.adminId || null,
-          personId: member?.personId || null,
-          familyId: member?.familyId || null
+          personId: linkedMember?.personId || null,
+          familyId: linkedMember?.familyId || null
         };
       }
     }
