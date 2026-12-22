@@ -90,7 +90,7 @@
       if(typeof window.HSRegisterDefaultPush==="function"){
         window.HSRegisterDefaultPush().then(function(){
           var card=document.querySelector("#hs-welcome .hs-w-card");
-          if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">ההתראות הופעלו בהצלחה</h2><p class="hs-w-note">המכשיר שויך לחשבון שלך ונרשם לקבלת הודעות מערכת ועדכונים מהניהול והגבאי.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאתר</button></div>';
+          if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">ההתראות הופעלו בהצלחה</h2><p class="hs-w-note">המכשיר שויך לחשבון שלך ונרשם בהצלחה לקבלת הודעות מערכת ועדכונים מהמנהלים.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאתר</button></div>';
           var next=document.querySelector("#hs-welcome .hs-w-primary");
           if(next)next.addEventListener("click",function(){removeOverlay(document.getElementById("hs-welcome"))});
         }).catch(function(error){
