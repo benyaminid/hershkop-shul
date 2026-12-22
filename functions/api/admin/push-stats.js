@@ -130,10 +130,6 @@ export async function onRequest({ request, env }) {
     }
 
     const totalPeople = activePeople.size;
-    // The primary "enabled" metric is the intersection: a uniquely identified
-    // person who granted browser permission and also has an active Push subscription.
-    const enabledPeople = [...subscribedPeople].filter(key => permissionGrantedPeople.has(key)).length;
-    const enabledPersonKeys = new Set([...subscribedPeople].filter(key => permissionGrantedPeople.has(key)));
     // Browser permission reports are counted as unique people where identity exists.
     // Anonymous device IDs are counted separately because no person identity is available.
     const permissionGrantedPeople = new Set();
@@ -156,6 +152,10 @@ export async function onRequest({ request, env }) {
       else unidentifiedDeviceIds.push(deviceId);
     }
     const unidentifiedPeople = unidentifiedDeviceIds.length;
+    // The primary "enabled" metric is the intersection: a uniquely identified
+    // person who granted browser permission and also has an active Push subscription.
+    const enabledPersonKeys = new Set([...subscribedPeople].filter(key => permissionGrantedPeople.has(key)));
+    const enabledPeople = enabledPersonKeys.size;
     const enabledNames = [...enabledPersonKeys]
       .filter(key => key.startsWith("person:"))
       .map(key => peopleById.get(key.slice(7)))
