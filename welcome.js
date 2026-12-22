@@ -76,7 +76,7 @@
     overlay.setAttribute("role","dialog");
     overlay.setAttribute("aria-modal","true");
     overlay.setAttribute("aria-labelledby","hs-welcome-title");
-    overlay.innerHTML='<div class="hs-w-card"><div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לתשומת לבכם</h2><p class="hs-w-note">אלו שהורידו את האפליקציה של האתר נדרשים לאשר את קבלת ההתראות גם באפליקציה.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>';
+    overlay.innerHTML='<div class="hs-w-card"><div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לתשומת לבכם</h2><p class="hs-w-note">למעוניינים בהורדת אפליקציית האתר - נדרש לאשר את קבלת ההתראות גם באפליקציה.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div></div>';
     overlay.querySelector("button").addEventListener("click",function(){removeOverlay(overlay)});
     lockBackgroundScroll();
     document.body.appendChild(overlay);
