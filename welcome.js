@@ -82,9 +82,41 @@
     document.body.appendChild(overlay);
     requestAnimationFrame(function(){requestAnimationFrame(function(){overlay.classList.add("show");overlay.querySelector("button").focus({preventScroll:true})})});
   }
+  function registerInstalledApp(){
+    var button=document.querySelector("#hs-welcome .hs-w-primary");
+    if(button){button.disabled=true;button.textContent="רושם את המכשיר...";}
+    var attempts=0;
+    function run(){
+      if(typeof window.HSRegisterDefaultPush==="function"){
+        window.HSRegisterDefaultPush().then(function(){
+          var card=document.querySelector("#hs-welcome .hs-w-card");
+          if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">ההתראות הופעלו בהצלחה</h2><p class="hs-w-note">המכשיר שויך לחשבון שלך ונרשם לקבלת הודעות מערכת ועדכונים מהניהול והגבאי.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאתר</button></div>';
+          var next=document.querySelector("#hs-welcome .hs-w-primary");
+          if(next)next.addEventListener("click",function(){removeOverlay(document.getElementById("hs-welcome"))});
+        }).catch(function(error){
+          var card=document.querySelector("#hs-welcome .hs-w-card");
+          if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לא הושלם רישום ההתראות</h2><p class="hs-w-note"></p><div class="hs-w-actions"><button type="button" class="hs-w-primary">ניסיון חוזר</button></div>';
+          var note=document.querySelector("#hs-welcome .hs-w-note");
+          if(note)note.textContent=(error&&error.message)||"לא ניתן להשלים את הרישום כרגע.";
+          var retry=document.querySelector("#hs-welcome .hs-w-primary");
+          if(retry)retry.addEventListener("click",function(){registerInstalledApp()});
+        });
+        return;
+      }
+      attempts++;
+      if(attempts<30){setTimeout(run,150);}
+      else{
+        var card=document.querySelector("#hs-welcome .hs-w-card");
+        if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">ההתראות לא זמינות כרגע</h2><p class="hs-w-note">רענן את האפליקציה ונסה שוב.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">הבנתי</button></div>';
+        var close=document.querySelector("#hs-welcome .hs-w-primary");
+        if(close)close.addEventListener("click",function(){removeOverlay(document.getElementById("hs-welcome"))});
+      }
+    }
+    run();
+  }
   function show(){
     if(document.getElementById("hs-welcome"))return;
-    if("Notification" in window && Notification.permission==="granted")return;
+    if("Notification" in window && Notification.permission==="granted" && !isRunningAsInstalledApp())return;
     var blocked=("Notification" in window && Notification.permission==="denied");
     var overlay=document.createElement("div");
     overlay.id="hs-welcome";
@@ -111,8 +143,12 @@
         return;
       }
       if(Notification.permission==="granted"){
-        removeOverlay(overlay);
-        showNotice();
+        if(isRunningAsInstalledApp()){
+          registerInstalledApp();
+        }else{
+          removeOverlay(overlay);
+          showNotice();
+        }
         return;
       }
       if(Notification.permission==="denied"){
@@ -121,6 +157,10 @@
         return;
       }
       Notification.requestPermission().then(function(permission){
+        if(permission==="granted" && isRunningAsInstalledApp()){
+          registerInstalledApp();
+          return;
+        }
         removeOverlay(overlay);
         if(permission==="granted")setTimeout(showNotice,320);
         else if(permission==="denied")setTimeout(show,320);
@@ -132,6 +172,13 @@
     document.body.appendChild(overlay);
     requestAnimationFrame(function(){requestAnimationFrame(function(){overlay.classList.add("show");button.focus({preventScroll:true})})});
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show,{once:true});
-  else show();
+  function start(){
+    if(isRunningAsInstalledApp() && "Notification" in window && Notification.permission==="granted" && navigator.serviceWorker){
+      navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(!sub)show()}).catch(show);
+      return;
+    }
+    show();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
+  else start();
 })();
