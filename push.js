@@ -216,7 +216,44 @@
   function registerDefaultPush(){
     if(!supported)return Promise.reject(new Error('המכשיר או הדפדפן אינם תומכים בהתראות.'));
     if(Notification.permission!=='granted')return Promise.reject(new Error('עדיין לא ניתנה הרשאה להתראות.'));
-    return getReg().then(function(reg){return reg.pushManager.getSubscription().then(function(sub){if(sub)return sub;return fetch('/api/push/config',{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.publicKey)throw new Error(d.error||'ההתראות אינן זמינות כרגע');return d.publicKey})}).then(function(key){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(key)})})})}).then(function(sub){return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:{lottery:{on:false,mode:'now',hour:8},products:{on:false,mode:'now',hour:8},bulletin:{on:false,mode:'now',hour:8},news:{on:false,mode:'now',hour:8}}})}).then(function(result){reportPermission(true);return result});
+    var stage='service_worker';
+    return getReg().then(function(reg){
+      stage='existing_subscription';
+      return reg.pushManager.getSubscription().then(function(sub){
+        if(sub)return sub;
+        stage='push_config';
+        return fetch('/api/push/config',{cache:'no-store'}).then(function(r){
+          return r.json().then(function(d){
+            if(!r.ok||!d.publicKey){stage='push_config_server';throw new Error(d.error||'שרת האתר לא סיפק מפתח להתראות (HTTP '+r.status+').')}
+            return d.publicKey;
+          });
+        }).catch(function(e){
+          if(stage==='push_config'&&e instanceof TypeError)throw new Error('לא ניתן להתחבר לשרת האתר כדי לקבל את הגדרות ההתראות. בדוק את החיבור לאינטרנט ונסה שוב.');
+          throw e;
+        }).then(function(key){
+          stage='browser_push_service';
+          return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(key)}).catch(function(e){
+            var raw=(e&&e.message)||'',name=(e&&e.name)||'UnknownError';
+            if(/push service error|service_error/i.test(raw)){
+              var err=new Error('הדפדפן נכשל ביצירת מנוי בשירות ההתראות (SERVICE_ERROR). הכשל התרחש בשירות ההתראות של הדפדפן, לפני שהאתר קיבל את פרטי המנוי. הדפדפן לא מסר אם המקור הוא שירות Google, תקשורת הרשת או המכשיר. נסה שוב מאוחר יותר או דרך פרופיל Chrome אחר.');
+              err.code='PUSH_SERVICE_ERROR';err.stage=stage;err.originalName=name;throw err;
+            }
+            var err2=new Error('הדפדפן דחה את יצירת מנוי ההתראות ('+name+'): '+(raw||'לא נמסר פירוט נוסף.'));
+            err2.code=name;err2.stage=stage;throw err2;
+          });
+        });
+      });
+    }).then(function(sub){
+      stage='site_registration';
+      return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:{lottery:{on:false,mode:'now',hour:8},products:{on:false,mode:'now',hour:8},bulletin:{on:false,mode:'now',hour:8},news:{on:false,mode:'now',hour:8}}});
+    }).then(function(result){reportPermission(true);return result}).catch(function(e){
+      if(e&&e.code)return Promise.reject(e);
+      var message=(e&&e.message)||'שגיאה לא מזוהה';
+      if(stage==='service_worker')message='לא ניתן להפעיל את Service Worker של האתר: '+message;
+      else if(stage==='push_config_server')message='שרת האתר לא הצליח לספק את הגדרות ההתראות: '+message;
+      else if(stage==='site_registration')message='הדפדפן יצר מנוי, אך שרת האתר לא הצליח לשמור אותו: '+message;
+      var wrapped=new Error(message);wrapped.code='PUSH_'+stage.toUpperCase();wrapped.stage=stage;throw wrapped;
+    });
   }
   window.HSRegisterDefaultPush=registerDefaultPush;
   window.HSOpenPushModal=openModal;
