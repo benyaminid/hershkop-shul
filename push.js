@@ -111,7 +111,7 @@
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
     ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
       +'<div class="msg'+(warn?' err':'')+'">'+esc(warn)+'</div>'
-      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button></div><div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div><p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
+      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false" style="display:none">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button></div><div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div><p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
     document.body.appendChild(ov);
     var msg=ov.querySelector('.msg');
     function say(t,err){msg.textContent=t;msg.className='msg'+(err?' err':'')}
@@ -156,7 +156,7 @@
     autoRegisterCommunityUpdates();
     var test=ov.querySelector('#hs-test');
     test.addEventListener('click',function(){
-      if(!supported){say(warn||'הדפדפן הזה אינו תומך בהתראות מהאתר.',true);return}
+      if(!supported){say(warn||'הדפדפן הזה אינו תומך בהתראות מהאתר.',true);helpBtn.style.display='block';return}
       test.disabled=true;say('בודק הרשאות ושולח התראת בדיקה...');
       Notification.requestPermission().then(function(perm){reportPermission();reportPermission();if(perm!=='granted'){if(perm==='denied')throw new Error('הדפדפן לא מאפשר לאתר להציג כרגע את חלון האישור. צריך לאפס את הרשאת האתר בהגדרות Chrome: הגדרות האתר ← התראות ← איפוס/מחיקת ההרשאה. לאחר מכן חזור לאתר ולחץ שוב על בדיקת התראות.');throw new Error('לא ניתנה הרשאה להתראות. אפשר ללחוץ שוב ולבחור "אפשר".')}return getReg()}).then(function(reg){return reg.showNotification('בדיקת התראות',{body:'ההתראות באתר הרשקופ-שול פועלות בהצלחה.',tag:'hs-push-test',renotify:true,dir:'rtl',lang:'he',vibrate:[500,200,500,200,500],data:{url:'/'}}).then(function(){return reg}).then(function(){return reg})}).then(function(reg){
         if(typeof reg.getNotifications!=='function'){
