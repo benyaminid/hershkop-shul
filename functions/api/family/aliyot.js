@@ -1,6 +1,6 @@
 import { json, isAdmin } from "../../_lib/admin-auth.js";
 import { buildAliyahRoster } from "../../_family/aliyah_rules.js";
-import { getAliyahConfirmationStatus } from "../../_lib/push.js";
+import { getAliyahConfirmationStatus, getPushSubscriptionPersonIds } from "../../_lib/push.js";
 
 function addDays(value, days) {
   const date = new Date(value + "T00:00:00.000Z");
@@ -61,6 +61,10 @@ export async function onRequest({ request, env }) {
       }
     }));
     const roster = buildAliyahRoster(ready);
+    const subscribedPersonIds = await getPushSubscriptionPersonIds(env);
+    for (const entry of roster) {
+      entry.hasNotificationSubscription = subscribedPersonIds.has(entry.personId);
+    }
     const standingOrders = await env.FAMILY_DB.prepare(
       "SELECT person_id AS personId, payment_progress AS paymentProgress FROM standing_orders WHERE person_id IS NOT NULL"
     ).all();
