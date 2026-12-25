@@ -111,7 +111,7 @@
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
     ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
       +'<div class="msg'+(warn?' err':'')+'">'+esc(warn)+'</div>'
-      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button><button type="button" class="off" id="hs-off">כיבוי כל ההתראות לבחירה</button><button type="button" id="hs-close">סגירה</button></div><div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div><p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
+      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button></div><div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div><p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
     document.body.appendChild(ov);
     var msg=ov.querySelector('.msg');
     function say(t,err){msg.textContent=t;msg.className='msg'+(err?' err':'')}
@@ -143,7 +143,6 @@
     }
     function close(){if(ov.parentNode)ov.parentNode.removeChild(ov)}
     ov.addEventListener('click',function(e){if(e.target===ov)close()});
-    ov.querySelector('#hs-close').addEventListener('click',close);
     ov.querySelector('#hs-x').addEventListener('click',close);
     var helpBtn=ov.querySelector('#hs-help'),helpBox=ov.querySelector('#hs-helpbox');
     helpBtn.addEventListener('click',function(){
@@ -182,18 +181,13 @@
         helpBtn.style.display='block';
       }).then(function(){test.disabled=false});
     });
-    var save=ov.querySelector('#hs-save'),off=ov.querySelector('#hs-off');
+    var save=ov.querySelector('#hs-save');
     save.addEventListener('click',function(){
       if(!supported){say(warn,true);return}
       var prefs=collect();save.disabled=true;say('שומר...');
-      Notification.requestPermission().then(function(perm){if(perm!=='granted')throw new Error(perm==='denied'?'הדפדפן לא מאפשר להציג את חלון האישור. אפס את הרשאת האתר בהגדרות Chrome (הגדרות האתר ← התראות ← איפוס/מחיקה), ואז נסה שוב.':'לא ניתנה הרשאה להתראות.');return getReg()}).then(function(reg){return reg.pushManager.getSubscription().then(function(sub){if(sub)return sub;return fetch('/api/push/config',{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.publicKey)throw new Error(d.error||'ההתראות אינן זמינות כרגע');return d.publicKey})}).then(function(key){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(key)})})})}).then(function(sub){return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:prefs})}).then(function(){reportPermission(true);say('נשמר! ההתראות הופעלו.')}).catch(function(e){say((e&&e.message)||'לא ניתן להפעיל התראות כרגע.',true)}).then(function(){save.disabled=false});
+      Notification.requestPermission().then(function(perm){if(perm!=='granted')throw new Error(perm==='denied'?'הדפדפן לא מאפשר להציג את חלון האישור. אפס את הרשאת האתר בהגדרות Chrome (הגדרות האתר ← התראות ← איפוס/מחיקה), ואז נסה שוב.':'לא ניתנה הרשאה להתראות.');return getReg()}).then(function(reg){return reg.pushManager.getSubscription().then(function(sub){if(sub)return sub;return fetch('/api/push/config',{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.publicKey)throw new Error(d.error||'ההתראות אינן זמינות כרגע');return d.publicKey})}).then(function(key){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(key)})})})}).then(function(sub){return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:prefs})}).then(function(){reportPermission(true);close()}).catch(function(e){say((e&&e.message)||'לא ניתן להפעיל התראות כרגע.',true)}).then(function(){save.disabled=false});
     });
-    off.addEventListener('click',function(){
-      if(!supported){close();return}
-      off.disabled=true;say('מכבה...');
-      var prefs={lottery:{on:false,mode:'now',hour:8},products:{on:false,mode:'now',hour:8},bulletin:{on:false,mode:'now',hour:8},news:{on:false,mode:'now',hour:8}};
-      getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){if(!sub)throw new Error('ההרשמה להתראות עדיין לא פעילה.');return post('/api/push/subscribe',{action:'set',endpoint:sub.endpoint,prefs:prefs})}).then(function(){apply(prefs);say('פרסומים ומודעות כובו. הודעות מערכת ואימות עליות לתורה ימשיכו להישלח.')}).catch(function(e){say((e&&e.message)||'לא ניתן לכבות כרגע.',true)}).then(function(){off.disabled=false});
-    });
+
   }
 
   // Automatically refresh browser permission identity and link an existing Push subscription
