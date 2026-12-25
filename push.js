@@ -58,6 +58,9 @@
   +'#hs-push button:disabled{opacity:.48;cursor:wait}'
   +'#hs-push .shab{margin:4px 0 0;padding-top:4px;border-top:1px solid rgba(243,213,138,.16);font-size:.74rem;color:#aeb8c8;text-align:center;white-space:normal;line-height:1.5}'
   +'#hs-push .shab strong{font-weight:800;color:#f3d58a}'
+  +'#push-header-btn{width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(243,213,138,.42);border-radius:12px;background:rgba(255,255,255,.08);color:#f3d58a;font-size:1.25rem;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2);transition:background .2s,border-color .2s}'
+  +'#push-header-btn:hover{background:rgba(243,213,138,.14);border-color:#f3d58a}'
+  +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
   +'@media(max-width:480px){#hs-push{padding:5px}#hs-push .pc{max-height:calc(100dvh - 10px);padding:11px 9px 8px;border-radius:17px}#hs-push .hd{margin-bottom:7px;padding-bottom:6px}#hs-push .hd h2{font-size:1.22rem}#hs-push .row{padding:7px 9px;margin-bottom:4px}#hs-push .btns{gap:6px}#hs-push button{padding:8px 7px;font-size:.88rem}}'
   +'@media(prefers-reduced-motion:reduce){#hs-push .row,#hs-push .tp,#hs-push button{transition:none}}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -208,14 +211,15 @@
   }
 
   function inject(){
-    var nb=document.getElementById('newsbtn');
-    if(!nb||document.getElementById('pushbtn'))return;
-    var b=document.createElement('a');
-    b.id='pushbtn';b.className='newsbtn';b.href='#';
-    b.textContent='🔔 התראות';
-    b.style.marginTop='28px';
-    b.addEventListener('click',function(e){e.preventDefault();openModal()});
-    nb.insertAdjacentElement('afterend',b);
+    var burger=document.getElementById('burger');
+    if(!burger||document.getElementById('push-header-btn'))return;
+    var b=document.createElement('button');
+    b.type='button';b.id='push-header-btn';b.className='chip';
+    b.setAttribute('aria-label','פתיחת הגדרות התראות');
+    b.setAttribute('title','התראות מהאתר');
+    b.innerHTML='🔔';
+    b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openModal()});
+    burger.parentNode.insertBefore(b,burger);
   }
   function start(){inject();setTimeout(inject,1500);setTimeout(inject,4000)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
