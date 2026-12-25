@@ -37,7 +37,13 @@ const pushStats=window.HershkopAdminPushStats.create({$,api,message});
 async function api(url,options={}){
   const response=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
   let data={};try{data=await response.json()}catch{}
-  if(!response.ok){if(response.status===401)showLogin();const error=new Error(data.error||"הפעולה נכשלה");error.status=response.status;throw error}
+  if(!response.ok){
+    if(response.status===401)showLogin();
+    const reason=data.reason||data.details||data.cause;
+    const path=String(url).split("?")[0];
+    const error=new Error((data.error||data.message||"הפעולה נכשלה")+(reason?" | סיבה: "+reason:"")+" (HTTP "+response.status+", "+path+")");
+    error.status=response.status;error.reason=reason||null;error.url=path;throw error;
+  }
   return data;
 }
 function message(el,text,error=false){el.textContent=text;el.hidden=!text;el.classList.toggle("error",error);if(el.id==="listMsg"){const bottom=$("listMsgBottom");if(bottom){bottom.textContent=text;bottom.hidden=!text;bottom.classList.toggle("error",error)}}}
