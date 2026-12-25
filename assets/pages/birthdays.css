@@ -31,3 +31,11 @@ main{padding:18px 12px 48px}
 
 h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
 h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
+
+/* Birthday gift highlight */
+.greet-gift{position:relative;display:flex;align-items:center;justify-content:center;min-height:76px;margin:18px 0 12px;padding:17px 12px;border:1px solid #d8b45a;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#6d5528 0%,#382d20 48%,#211f20 100%);box-shadow:0 8px 24px #0006,inset 0 1px 0 #fff3;color:#fff1c2;overflow:hidden}
+.greet-gift:before,.greet-gift:after{content:"";position:absolute;top:0;bottom:0;width:5px;background:linear-gradient(180deg,#ffe9a6,#c18a28,#ffe9a6);opacity:.85}
+.greet-gift:before{inset-inline-start:18px}.greet-gift:after{inset-inline-end:18px}
+.greet-gift .gift-message{position:relative;z-index:1;width:100%;white-space:nowrap;font-size:clamp(.76rem,3.5vw,1.02rem);font-weight:800;letter-spacing:-.35px;text-shadow:0 2px 8px #0008}
+.greet-gift strong{display:inline-block;margin-inline:2px;font-size:1.28em;color:#ffdc78;text-shadow:0 0 14px #f3c75a66}
+.greet-gift[hidden]{display:none!important}
