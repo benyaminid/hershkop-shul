@@ -61,3 +61,8 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .notification-subscription-tag{display:inline-block;padding:2px 8px;border-radius:8px;margin-inline-start:0;font-size:.78rem;font-weight:700;vertical-align:middle}
 .notification-registered{background:#1f513e;border:1px solid #347b5b;color:#d1fae5}
 .notification-not-registered{background:#63302f;border:1px solid #9a4b48;color:#ffe0dc}
+
+
+.entry-status{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:5px}
+.entry-status .entry-meta{margin-top:0}
+.entry-membership-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
