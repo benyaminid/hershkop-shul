@@ -306,7 +306,14 @@ init();
   var deferredInstall=null;
   var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
   var isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-  if(isStandalone) installButton.hidden=true;
+  var installStorageKey="hershkop-shul-app-installed";
+  function markInstalled(){
+    try{localStorage.setItem(installStorageKey,"1")}catch(e){}
+    installButton.hidden=true;
+  }
+  var previouslyInstalled=false;
+  try{previouslyInstalled=localStorage.getItem(installStorageKey)==="1"}catch(e){}
+  if(isStandalone||previouslyInstalled) installButton.hidden=true;
   window.addEventListener("beforeinstallprompt",function(event){
     event.preventDefault();
     deferredInstall=event;
@@ -323,14 +330,16 @@ init();
       var promptEvent=deferredInstall;
       deferredInstall=null;
       promptEvent.prompt();
-      promptEvent.userChoice.then(function(){installButton.hidden=true}).catch(function(){});
+      promptEvent.userChoice.then(function(choice){
+        if(choice&&choice.outcome==="accepted")markInstalled();
+      }).catch(function(){});
     }else if(isIOS){
       alert('להתקנה באייפון: פתחו את תפריט השיתוף בדפדפן ובחרו "הוספה למסך הבית".');
     }else{
       alert('כעת פתחו את תפריט הדפדפן ובחרו "התקנת אפליקציה" או "הוספה למסך הבית".');
     }
   });
-  window.addEventListener("appinstalled",function(){installButton.hidden=true});
+  window.addEventListener("appinstalled",markInstalled);
   if("serviceWorker" in navigator){
     window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js").catch(function(error){console.error("Service worker registration failed",error)});
