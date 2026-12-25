@@ -38,7 +38,7 @@ export async function onRequest({ request, env }) {
     const people = peopleResult.results || [];
     const peopleById = new Map(people.map(row => [row.id, row]));
     const activePeople = new Set(peopleById.keys());
-    const normalizeProfileName = value => String(value || "").normalize("NFKC").replace(/[\\u0591-\\u05C7]/g, "").replace(/[״׳"'.,-]/g, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("he");
+    const normalizeProfileName = value => String(value || "").normalize("NFKC").replace(/[\u0591-\u05C7]/g, "").replace(/[״׳"'.,-]/g, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("he");
     const profileNameToPerson = new Map();
     const addProfileNameMatch = (name, personId) => {
       const key = normalizeProfileName(name);
