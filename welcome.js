@@ -101,9 +101,29 @@
           }
         }).catch(function(error){
           var card=document.querySelector("#hs-welcome .hs-w-card");
-          if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לא הושלם רישום ההתראות</h2><p class="hs-w-note"></p><div class="hs-w-actions"><button type="button" class="hs-w-primary">ניסיון חוזר</button></div>';
-          var note=document.querySelector("#hs-welcome .hs-w-note");
+          if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לא הושלם רישום ההתראות</h2><p class="hs-w-copy hs-w-error"></p><div class="hs-w-help" style="position:relative;text-align:right;margin:0 auto 20px;max-width:440px;color:#f4f1e8;font-size:.9rem;line-height:1.7"></div><div class="hs-w-actions"><button type="button" class="hs-w-primary">ניסיון חוזר</button></div>';
+          var note=document.querySelector("#hs-welcome .hs-w-error");
           if(note)note.textContent=(error&&error.message)||"לא ניתן להשלים את הרישום כרגע.";
+          var help=document.querySelector("#hs-welcome .hs-w-help");
+          var steps=[];
+          var code=error&&error.code||"";
+          if(code==="PUSH_SERVICE_ERROR"){
+            steps=["בדוק שיש חיבור אינטרנט פעיל. נסה לעבור בין Wi-Fi לגלישה סלולרית.","אם מופעלים VPN, חוסם פרסומות או DNS פרטי, כבה אותם זמנית ונסה שוב.","סגור את אפליקציית האתר ואת Chrome לחלוטין, פתח מחדש ונסה שוב.","עדכן את Chrome לגרסה האחרונה והפעל מחדש את המכשיר.","אם הבעיה נמשכת, נסה שוב מאוחר יותר או פתח את האתר בפרופיל Chrome אחר."];
+          }else if(code==="PUSH_push_config".toUpperCase()||code==="PUSH_PUSH_CONFIG_SERVER"){
+            steps=["בדוק את החיבור לאינטרנט ונסה שוב.","רענן את האתר. אם התקלה חוזרת, המתן כמה דקות ונסה שוב.","אם גם לאחר מכן לא ניתן לקבל את הגדרות ההתראות, פנה למנהל האתר."];
+          }else if(code==="PUSH_SERVICE_WORKER"){
+            steps=["סגור את אפליקציית האתר לחלוטין ופתח אותה מחדש.","ודא שיש חיבור אינטרנט, רענן את האתר ונסה שוב.","אם התקלה חוזרת, עדכן את Chrome והפעל מחדש את המכשיר."];
+          }else if(code==="PUSH_SITE_REGISTRATION"){
+            steps=["בדוק את החיבור לאינטרנט ונסה שוב.","סגור ופתח מחדש את אפליקציית האתר, ואז לחץ על ניסיון חוזר.","אם התקלה חוזרת, פנה למנהל האתר וציין שהדפדפן יצר מנוי אך השרת לא שמר אותו."];
+          }else{
+            steps=["בדוק את החיבור לאינטרנט ונסה שוב.","סגור ופתח מחדש את אפליקציית האתר.","אם התקלה חוזרת, עדכן את Chrome והפעל מחדש את המכשיר. לאחר מכן נסה שוב."];
+          }
+          if(help){
+            var title=document.createElement("strong");title.textContent="מה אפשר לעשות?";help.appendChild(title);
+            var list=document.createElement("ol");list.style.paddingRight="22px";list.style.margin="6px 0 0";
+            steps.forEach(function(step){var li=document.createElement("li");li.textContent=step;list.appendChild(li)});
+            help.appendChild(list);
+          }
           var retry=document.querySelector("#hs-welcome .hs-w-primary");
           if(retry)retry.addEventListener("click",function(){registerInstalledApp()});
         });
