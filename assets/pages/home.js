@@ -315,7 +315,7 @@ init();
 
   installButton.addEventListener("click",function(){
     if(!("Notification" in window)||Notification.permission!=="granted"){
-      if(typeof window.HSShowNotificationPrompt==="function")window.HSShowNotificationPrompt();
+      if(typeof window.HSShowNotificationPrompt==="function")window.HSShowNotificationPrompt(true);
       else alert("יש לאשר את ההתראות לפני התקנת האפליקציה.");
       return;
     }
