@@ -88,11 +88,17 @@
     var attempts=0;
     function run(){
       if(typeof window.HSRegisterDefaultPush==="function"){
-        window.HSRegisterDefaultPush().then(function(){
+        window.HSRegisterDefaultPush().then(function(result){
           var card=document.querySelector("#hs-welcome .hs-w-card");
-          if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">ההתראות הופעלו בהצלחה</h2><p class="hs-w-note">המכשיר שויך לחשבון שלך ונרשם בהצלחה לקבלת הודעות מערכת ועדכונים מהמנהלים.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאתר</button></div>';
-          var next=document.querySelector("#hs-welcome .hs-w-primary");
-          if(next)next.addEventListener("click",function(){removeOverlay(document.getElementById("hs-welcome"))});
+          if(result&&result.identityLinked){
+            if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">ההתראות הופעלו בהצלחה</h2><p class="hs-w-note">המכשיר נרשם להתראות ושויך לחשבון Google שלך. אפשר לקבל הודעות מערכת ועדכונים מהמנהלים.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">המשך לאתר</button></div>';
+            var next=document.querySelector("#hs-welcome .hs-w-primary");
+            if(next)next.addEventListener("click",function(){removeOverlay(document.getElementById("hs-welcome"))});
+          }else{
+            if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">המכשיר נרשם, אך לא שויך לחשבון</h2><p class="hs-w-note">ההתראות בדפדפן נרשמו בהצלחה. כדי לשייך את המכשיר לחשבון ולקבל הודעות אישיות, התחבר לחשבון Google שלך ולחץ על ניסיון לשיוך.</p><div class="hs-w-actions"><button type="button" class="hs-w-primary">ניסיון לשיוך לחשבון</button></div>';
+            var retryLink=document.querySelector("#hs-welcome .hs-w-primary");
+            if(retryLink)retryLink.addEventListener("click",function(){registerInstalledApp()});
+          }
         }).catch(function(error){
           var card=document.querySelector("#hs-welcome .hs-w-card");
           if(card)card.innerHTML='<div class="hs-w-note-icon" aria-hidden="true">🔔</div><h2 id="hs-welcome-title">לא הושלם רישום ההתראות</h2><p class="hs-w-note"></p><div class="hs-w-actions"><button type="button" class="hs-w-primary">ניסיון חוזר</button></div>';
