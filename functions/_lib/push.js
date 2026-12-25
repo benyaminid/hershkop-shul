@@ -191,6 +191,16 @@ async function ping(env, endpoint) {
 }
 
 // ---------- state ----------
+export async function getPushSubscriptionPersonIds(env) {
+  if (!env.PRODUCT_IMAGES) return new Set();
+  const data = await loadSubs(env);
+  return new Set(
+    Object.values(data.subs || {})
+      .map(sub => sub?.identity?.personId)
+      .filter(Boolean)
+  );
+}
+
 async function loadSubs(env) {
   const data = await readJson(env, SUBS_KEY, { subs: {} });
   if (!data || typeof data.subs !== "object" || !data.subs) return { subs: {} };
