@@ -70,3 +70,6 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 /* Keep wrapped membership/notification badges flush to the RTL start edge. */
 .entry-status{align-items:stretch}
 .entry-membership-meta{align-self:stretch;width:100%;justify-content:flex-start;direction:rtl;gap:6px}
+
+/* The flex gap controls spacing; remove the community badge's legacy inline margin. */
+.entry-membership-meta .community-active-tag{margin-inline-start:0;margin-inline-end:0}
