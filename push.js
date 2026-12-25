@@ -63,6 +63,7 @@
   +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
   +'@media(max-width:480px){#hs-push{padding:5px}#hs-push .pc{max-height:calc(100dvh - 10px);padding:11px 9px 8px;border-radius:17px}#hs-push .hd{margin-bottom:7px;padding-bottom:6px}#hs-push .hd h2{font-size:1.22rem}#hs-push .row{padding:7px 9px;margin-bottom:4px}#hs-push .btns{gap:6px}#hs-push button{padding:8px 7px;font-size:.88rem}}'
   +'#hs-push button.test{grid-column:1/-1}'
+  +'#hs-push .btns #hs-help{grid-column:1/-1;width:100%;justify-self:stretch}'
   +'#hs-push .helpbox{display:none;margin-top:8px;padding:10px;background:rgba(255,255,255,.06);border:1px solid rgba(243,213,138,.3);border-radius:12px;font-size:.88rem;line-height:1.6;color:#e5e9f2;text-align:right}'
   +'#hs-push .helpbox.show{display:block;grid-column:1/-1;width:100%;min-width:0}'
   +'#hs-push .helpbox ol{margin:6px 0;padding-right:20px}'
@@ -158,7 +159,28 @@
     test.addEventListener('click',function(){
       if(!supported){say(warn||'הדפדפן הזה אינו תומך בהתראות מהאתר.',true);return}
       test.disabled=true;say('בודק הרשאות ושולח התראת בדיקה...');
-      Notification.requestPermission().then(function(perm){reportPermission();if(perm!=='granted'){if(perm==='denied')throw new Error('הדפדפן לא מאפשר לאתר להציג כרגע את חלון האישור. צריך לאפס את הרשאת האתר בהגדרות Chrome: הגדרות האתר ← התראות ← איפוס/מחיקת ההרשאה. לאחר מכן חזור לאתר ולחץ שוב על בדיקת התראות.');throw new Error('לא ניתנה הרשאה להתראות. אפשר ללחוץ שוב ולבחור "אפשר".')}return getReg()}).then(function(reg){return reg.showNotification('בדיקת התראות',{body:'ההתראות באתר הרשקופ-שול פועלות בהצלחה.',tag:'hs-push-test',renotify:true,dir:'rtl',lang:'he',vibrate:[500,200,500,200,500],data:{url:'/'}})}).then(function(){say('התראת בדיקה נשלחה. אם לא הופיעה, בדקו גם את הגדרות ההתראות במכשיר.',false)}).catch(function(e){say((e&&e.message)||'לא ניתן לשלוח התראת בדיקה כרגע.',true)}).then(function(){test.disabled=false});
+      Notification.requestPermission().then(function(perm){reportPermission();reportPermission();if(perm!=='granted'){if(perm==='denied')throw new Error('הדפדפן לא מאפשר לאתר להציג כרגע את חלון האישור. צריך לאפס את הרשאת האתר בהגדרות Chrome: הגדרות האתר ← התראות ← איפוס/מחיקת ההרשאה. לאחר מכן חזור לאתר ולחץ שוב על בדיקת התראות.');throw new Error('לא ניתנה הרשאה להתראות. אפשר ללחוץ שוב ולבחור "אפשר".')}return getReg()}).then(function(reg){return reg.showNotification('בדיקת התראות',{body:'ההתראות באתר הרשקופ-שול פועלות בהצלחה.',tag:'hs-push-test',renotify:true,dir:'rtl',lang:'he',vibrate:[500,200,500,200,500],data:{url:'/'}}).then(function(){return reg}).then(function(){return reg})}).then(function(reg){
+        if(typeof reg.getNotifications!=='function'){
+          say('הדפדפן קיבל את בקשת ההתראה, אך אינו מאפשר לאמת את הצגתה.',false);
+          helpBtn.style.display='block';
+          return;
+        }
+        return reg.getNotifications({tag:'hs-push-test'}).then(function(list){
+          if(list&&list.length){
+            say('הצלחה: הדפדפן אישר שההתראה נוצרה ונמצאת במרכז ההתראות. אין אפשרות לוודא שהיא נראתה על המסך.',false);
+            helpBtn.style.display='none';
+          }else{
+            say('ההתראה נשלחה, אך הדפדפן לא אישר שהיא עדיין רשומה. ייתכן שהמכשיר או מערכת ההפעלה הסתירו אותה.',true);
+            helpBtn.style.display='block';
+          }
+        }).catch(function(){
+          say('הדפדפן קיבל את בקשת ההתראה, אך לא הצלחנו לאמת את רישומה.',false);
+          helpBtn.style.display='block';
+        });
+      }).catch(function(e){
+        say((e&&e.message)||'לא ניתן לשלוח התראת בדיקה כרגע.',true);
+        helpBtn.style.display='block';
+      }).then(function(){test.disabled=false});
     });
     var save=ov.querySelector('#hs-save'),off=ov.querySelector('#hs-off');
     save.addEventListener('click',function(){
