@@ -61,11 +61,22 @@
   +'#push-header-btn{width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(243,213,138,.42);border-radius:12px;background:rgba(255,255,255,.08);color:#f3d58a;font-size:1.25rem;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2);transition:background .2s,border-color .2s}'
   +'#push-header-btn:hover{background:rgba(243,213,138,.14);border-color:#f3d58a}'
   +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
-  +'#hs-google-header-btn{position:relative;width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(174,112,255,.5);border-radius:12px;background:rgba(111,55,190,.18);color:#fff;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2)}'
-  +'#hs-google-header-btn svg{width:25px;height:25px;display:block}'
+  +'#hs-google-header-btn{position:relative;width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid transparent;border-radius:12px;background:linear-gradient(145deg,#244f91,#10284d) padding-box,linear-gradient(135deg,#8fc5ff,#3979ce 48%,#183d78) border-box;color:#fff;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.15);transition:filter .2s,transform .2s}'
+  +'#hs-google-header-btn:hover{filter:brightness(1.18);transform:translateY(-1px)}'
+  +'#hs-google-header-btn svg{width:33px;height:33px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}'
   +'#hs-google-header-btn .hs-google-state{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;display:grid;place-items:center;border:2px solid #080a10;border-radius:50%;font:900 11px/1 Arial,sans-serif;color:#fff;background:#b42332}'
   +'#hs-google-header-btn[data-authenticated=true] .hs-google-state{background:#159447}'
-  +'#hs-google-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
+  +'#hs-google-header-btn:focus-visible{outline:2px solid #8fc5ff;outline-offset:3px}'
+  +'#hs-google-confirm{position:fixed;inset:0;z-index:2200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,18,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);direction:rtl;font-family:"Heebo","Segoe UI",Arial,sans-serif;color:#f3f6fc}'
+  +'#hs-google-confirm .gc-card{position:relative;width:100%;max-width:340px;padding:25px 20px 18px;text-align:center;border:1px solid transparent;border-radius:20px;background:linear-gradient(155deg,#1b2c49,#0c172b) padding-box,linear-gradient(135deg,#8fc5ff,#3979ce 50%,#173d78) border-box;box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 1px rgba(255,255,255,.08)}'
+  +'#hs-google-confirm .gc-icon{width:58px;height:58px;margin:0 auto 13px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,#285a9d,#142d56);border:1px solid #6da9ed;color:#fff;font-size:1.8rem;box-shadow:0 7px 18px #0005}'
+  +'#hs-google-confirm h2{margin:0 0 8px;color:#a9d1ff;font-size:1.25rem;font-weight:850}'
+  +'#hs-google-confirm p{margin:0 0 18px;color:#c5d1e2;font-size:.95rem;line-height:1.55}'
+  +'#hs-google-confirm .gc-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}'
+  +'#hs-google-confirm button{min-height:43px;padding:9px 10px;border-radius:11px;font:800 .92rem Heebo,Arial,sans-serif;cursor:pointer}'
+  +'#hs-google-confirm .gc-cancel{border:1px solid #52739c;background:#203755;color:#e5efff}'
+  +'#hs-google-confirm .gc-disconnect{border:1px solid #b94e5a;background:linear-gradient(135deg,#a83c4a,#762b39);color:#fff}'
+  +'#hs-google-confirm button:disabled{opacity:.55;cursor:wait}'
   +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
   +'@media(max-width:480px){#hs-push{padding:5px}#hs-push .pc{max-height:calc(100dvh - 10px);padding:11px 9px 8px;border-radius:17px}#hs-push .hd{margin-bottom:7px;padding-bottom:6px}#hs-push .hd h2{font-size:1.22rem}#hs-push .row{padding:7px 9px;margin-bottom:4px}#hs-push .btns{gap:6px}#hs-push button{padding:8px 7px;font-size:.88rem}}'
   +'#hs-push button.test{grid-column:1/-1}'
@@ -263,6 +274,17 @@
   }
   window.HSRegisterDefaultPush=registerDefaultPush;
   window.HSOpenPushModal=openModal;
+  function openGoogleDisconnectConfirm(){
+    if(document.getElementById('hs-google-confirm'))return;
+    var ov=document.createElement('div');ov.id='hs-google-confirm';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','hs-google-confirm-title');
+    ov.innerHTML='<div class="gc-card"><div class="gc-icon" aria-hidden="true">◎</div><h2 id="hs-google-confirm-title">ניתוק חשבון Google?</h2><p>החשבון שלך מחובר כרגע לאתר. האם ברצונך להתנתק?</p><div class="gc-actions"><button type="button" class="gc-cancel">ביטול</button><button type="button" class="gc-disconnect">ניתוק חשבון</button></div></div>';
+    document.body.appendChild(ov);var cancel=ov.querySelector('.gc-cancel'),disconnect=ov.querySelector('.gc-disconnect');
+    function close(){if(ov.parentNode)ov.parentNode.removeChild(ov)}
+    cancel.addEventListener('click',close);ov.addEventListener('click',function(e){if(e.target===ov)close()});
+    disconnect.addEventListener('click',function(){disconnect.disabled=true;cancel.disabled=true;disconnect.textContent='מתנתק...';fetch('/api/family/auth/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){if(!r.ok)throw new Error('שרת האתר לא אישר את הניתוק');location.reload()}).catch(function(){disconnect.disabled=false;cancel.disabled=false;disconnect.textContent='נסה שוב';var p=ov.querySelector('p');p.textContent='לא הצלחנו לנתק את החשבון. בדוק את החיבור ונסה שוב.'})});
+    cancel.focus();
+  }
+
   function inject(){
     var burger=document.getElementById('burger');
     if(!burger||document.getElementById('push-header-btn'))return;
@@ -275,7 +297,7 @@
     burger.parentNode.insertBefore(b,burger);
     var g=document.createElement('button');g.type='button';g.id='hs-google-header-btn';g.setAttribute('aria-label','התחברות מהירה באמצעות Google');g.title='התחברות באמצעות Google';
     g.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#7138c8"/><circle cx="24" cy="17" r="7" fill="#fff"/><path d="M10 38c1.8-8 7-12 14-12s12.2 4 14 12" fill="#fff"/></svg><span class="hs-google-state" aria-hidden="true">×</span>';
-    g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(window.HSQuickGoogleLogin)window.HSQuickGoogleLogin();else location.hash='#links'});
+    g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fetch('/api/family/auth/session',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('לא ניתן לבדוק את מצב ההתחברות');return r.json()}).then(function(s){g.dataset.authenticated=s.authenticated?'true':'false';var mark=g.querySelector('.hs-google-state');if(mark)mark.textContent=s.authenticated?'✓':'×';if(s.authenticated)openGoogleDisconnectConfirm();else if(window.HSQuickGoogleLogin)window.HSQuickGoogleLogin();else location.hash='#links'}).catch(function(){if(window.HSQuickGoogleLogin)window.HSQuickGoogleLogin();else location.hash='#links'})});
     burger.parentNode.insertBefore(g,b);
     fetch('/api/family/auth/session',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('session');return r.json()}).then(function(s){g.dataset.authenticated=s.authenticated?'true':'false';g.querySelector('.hs-google-state').textContent=s.authenticated?'✓':'×';g.setAttribute('aria-label',s.authenticated?'חשבון Google מחובר':'התחברות מהירה באמצעות Google')}).catch(function(){g.dataset.authenticated='false';g.querySelector('.hs-google-state').textContent='×'});
   }
