@@ -58,6 +58,12 @@
   +'#hs-push button:disabled{opacity:.48;cursor:wait}'
   +'#hs-push .shab{margin:4px 0 0;padding-top:4px;border-top:1px solid rgba(243,213,138,.16);font-size:.74rem;color:#aeb8c8;text-align:center;white-space:normal;line-height:1.5}'
   +'#hs-push .shab strong{font-weight:800;color:#f3d58a}'
+  +'#hs-push .state-legend{margin-top:6px;padding-top:6px;border-top:1px solid rgba(243,213,138,.22);display:grid;grid-template-columns:1fr 1fr;gap:4px 9px;font-size:.72rem;line-height:1.35;color:#c5ccda}'
+  +'#hs-push .state-legend span{display:flex;align-items:center;gap:5px;min-width:0}'
+  +'#hs-push .state-legend b{font:900 .9rem/1 Arial,sans-serif;flex:none}'
+  +'#hs-push .state-legend .green{color:#35c477}'
+  +'#hs-push .state-legend .orange{color:#e3a72e}'
+  +'#hs-push .state-legend .red{color:#f05a65}'
   +'#push-header-btn{width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(243,213,138,.42);border-radius:12px;background:rgba(255,255,255,.08);color:#f3d58a;font-size:1.25rem;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2);transition:background .2s,border-color .2s}'
   +'#push-header-btn:hover{background:rgba(243,213,138,.14);border-color:#f3d58a}'
   +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
@@ -131,7 +137,7 @@
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
     ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
       +'<div class="msg'+(warn?' err':'')+'">'+esc(warn)+'</div>'
-      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false" style="display:none">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button></div><div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div><p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p></div>';
+      +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false" style="display:none">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button></div><div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div><p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p><div class="state-legend" aria-label="הסבר סימוני מצב ההתראות"><span><b class="green">✓</b> מנוי פעיל ומקושר למשתמש</span><span><b class="orange">✓</b> הרשאה ניתנה בדפדפן</span><span><b class="red">✓</b> מנוי Push לא פעיל</span><span><b class="red">×</b> ההרשאה חסומה</span><span><b class="orange">−</b> טרם ניתנה החלטה</span></div></div>';
     document.body.appendChild(ov);
     var msg=ov.querySelector('.msg');
     function say(t,err){msg.textContent=t;msg.className='msg'+(err?' err':'')}
