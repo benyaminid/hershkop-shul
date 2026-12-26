@@ -23,10 +23,41 @@ function addDays(value, days) {
   date.setUTCDate(date.getUTCDate() + days);
   return isoDay(date);
 }
-function hebrewDate(value) {
-  return new Intl.DateTimeFormat("he-IL-u-ca-hebrew", {
+function hebrewNumeral(value) {
+  let n = Number(value);
+  const parts = [];
+  for (const [amount, letter] of [[400,"ת"],[300,"ש"],[200,"ר"],[100,"ק"]]) {
+    while (n >= amount) { parts.push(letter); n -= amount; }
+  }
+  if (n === 15) { parts.push("טו"); n = 0; }
+  else if (n === 16) { parts.push("טז"); n = 0; }
+  for (const [amount, letter] of [[90,"צ"],[80,"פ"],[70,"ע"],[60,"ס"],[50,"נ"],[40,"מ"],[30,"ל"],[20,"כ"],[10,"י"],[9,"ט"],[8,"ח"],[7,"ז"],[6,"ו"],[5,"ה"],[4,"ד"],[3,"ג"],[2,"ב"],[1,"א"]]) {
+    if (n >= amount) { parts.push(letter); n -= amount; }
+  }
+  return parts.join("");
+}
+function markedHebrewNumeral(value) {
+  return value.length === 1 ? value + "׳" : value.slice(0, -1) + "״" + value.slice(-1);
+}
+function hebrewDateWords(value) {
+  const date = new Date(value + "T12:00:00.000Z");
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-hebrew-nu-latn", {
     day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jerusalem"
-  }).format(new Date(value + "T12:00:00.000Z"));
+  }).formatToParts(date).map(part => [part.type, part.value]));
+  const month = new Intl.DateTimeFormat("he-IL-u-ca-hebrew", {
+    month: "long", timeZone: "Asia/Jerusalem"
+  }).format(date);
+  const day = hebrewNumeral(parts.day);
+  const year = hebrewNumeral(Number(parts.year) - 5000);
+  return markedHebrewNumeral(day) + " " + month + " " + markedHebrewNumeral(year);
+}
+function hebrewDateWithWeekday(value) {
+  const date = new Date(value + "T12:00:00.000Z");
+  const weekday = new Intl.DateTimeFormat("he-IL", {
+    weekday: "long", timeZone: "Asia/Jerusalem"
+  }).format(date);
+  const dayName = weekday.startsWith("יום ") ? weekday.slice(4) : weekday;
+  return dayName + " " + hebrewDateWords(value);
 }
 function tribalLabel(value) {
   return ({ COHEN: "כהן", LEVI: "לוי", ISRAEL: "ישראל", UNKNOWN: "לא ידוע", NOT_APPLICABLE: "לא רלוונטי" })[value] || value || "לא ידוע";
@@ -142,32 +173,33 @@ async function getParsha(shabbatDate) {
 }
 function makeWhatsAppText(roster, parsha, shabbatDate) {
   const lines = [
-    "*עליות לתורה לשבת הקרובה*",
+    "📜 *עליות לתורה לשבת הנוכחית*",
     "פרשת " + parsha,
-    "שבת: " + hebrewDate(shabbatDate),
+    "שבת: " + hebrewDateWithWeekday(shabbatDate),
     "",
     "*רשימת העולים*"
   ];
-  if (!roster.length) lines.push("אין מועמדים לעלייה לתורה.");
+  if (!roster.length) lines.push("לא נמצאו עולים לשבת זו.");
   roster.forEach((entry, index) => {
     lines.push(
-      "", (index + 1) + ". *" + entry.personName + "*",
+      "━━━━━━━━━━━━━━",
+      "🔹 *עולה " + (index + 1) + ": " + entry.personName + "*",
       "משפחה: " + (entry.familyName || "לא ידוע"),
       "מעמד: " + tribalLabel(entry.tribalStatus),
-      "סטטוס אימות: " + (confirmationLabel(entry.confirmation?.status) || "טרם נשלחה בקשת אימות"),
+      "אימות: " + (confirmationLabel(entry.confirmation?.status) || "טרם נשלחה בקשת אימות"),
       "חבר קהילה פעיל: " + (entry.isActiveCommunityMember ? "כן" : "לא"),
       "מנוי להתראות: " + (entry.hasNotificationSubscription ? "כן" : "לא")
     );
     for (const reason of entry.reasons || []) {
       lines.push(
         (reason.eventType === "YAHRZEIT" ? "אזכרה" : "יום הולדת") + " של " +
-        (reason.subjectName || "בן משפחה") + " · " + hebrewDate(reason.eventDate) +
-        (reason.hebrewDate ? " (" + reason.hebrewDate + ")" : "")
+        (reason.subjectName || "בן משפחה") + " · " + hebrewDateWords(reason.eventDate)
       );
     }
     if (entry.needsReview) lines.push("⚠️ נדרש בירור: מעמד כהן/לוי/ישראל אינו ידוע.");
+    lines.push("");
   });
-  lines.push("", "המידע מתייחס לעולים לשבת הנוכחית בלבד.", "הופק מאתר הרשקופ שול.");
+  lines.push("━━━━━━━━━━━━━━", "המידע מתייחס לעולים לשבת הנוכחית בלבד.", "הופק מאתר הרשקופ שול.");
   return lines.join("\n");
 }
 async function vapidAuthorization(env, endpoint) {
