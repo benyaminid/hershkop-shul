@@ -277,18 +277,97 @@ async function runReminder(env, dateKey, options = {}) {
   }), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" } });
   return { sent: accepted.length, rosterCount: roster.length, parsha };
 }
+
+async function runBirthdayGreetings(env, dateKey) {
+  const sentKey = "birthday-push-sent/" + dateKey + ".json";
+  if (await env.PRODUCT_IMAGES.get(sentKey)) return { skipped: "already-sent" };
+  const result = await env.FAMILY_DB.prepare(`
+    SELECT DISTINCT e.subject_person_id AS personId,e.family_id AS familyId,
+      e.subject_name AS subjectName,e.subject_role AS role
+    FROM event_occurrences e
+    JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id
+    JOIN families f ON f.family_id=e.family_id
+    WHERE e.event_type='BIRTHDAY' AND e.calculation_status='READY'
+      AND e.event_date=? AND e.subject_person_id IS NOT NULL
+      AND p.is_active=1 AND f.is_active=1 AND f.match_status='CONFIRMED'
+    ORDER BY e.subject_name
+  `).bind(dateKey).all();
+  const birthdays=result.results||[];
+  if(!birthdays.length){
+    await env.PRODUCT_IMAGES.put(sentKey,JSON.stringify({date:dateKey,sentAt:new Date().toISOString(),birthdays:0,devices:0}));
+    return {sent:0,birthdays:0};
+  }
+  const familyIds=[...new Set(birthdays.filter(x=>x.role==="CHILD").map(x=>x.familyId).filter(Boolean))];
+  const parents=familyIds.length?await env.FAMILY_DB.prepare(
+    "SELECT person_id AS personId,family_id AS familyId FROM persons WHERE is_active=1 AND role IN ('HEAD','SPOUSE') AND family_id IN ("+familyIds.map(()=>"?").join(",")+")"
+  ).bind(...familyIds).all():{results:[]};
+  const people=new Map();
+  const add=id=>{if(!id)return null;if(!people.has(id))people.set(id,{self:[],children:[]});return people.get(id)};
+  for(const b of birthdays){
+    const name=String(b.subjectName||"בן/בת המשפחה").trim();
+    const self=add(b.personId);if(self&&!self.self.includes(name))self.self.push(name);
+    if(b.role==="CHILD")for(const p of parents.results||[])if(p.familyId===b.familyId){const x=add(p.personId);if(x&&!x.children.includes(name))x.children.push(name)}
+  }
+  const object=await env.PRODUCT_IMAGES.get(SUBS_KEY);
+  if(!object)throw new Error("Push subscribers file is missing from R2");
+  const subscribers=JSON.parse(await object.text());
+  if(!subscribers?.subs||typeof subscribers.subs!=="object")throw new Error("Push subscribers file has an invalid format");
+  const adminIds=[...new Set(Object.values(subscribers.subs).map(x=>x?.identity?.adminId).filter(Boolean))];
+  const adminRows=adminIds.length?await env.FAMILY_DB.prepare(
+    "SELECT a.admin_id AS adminId,u.person_id AS personId FROM admin_users a JOIN user_permissions u ON lower(u.google_account_email)=lower(a.google_account_email) AND u.approval_status='APPROVED' AND u.is_active=1 WHERE a.is_active=1 AND u.person_id IS NOT NULL AND a.admin_id IN ("+adminIds.map(()=>"?").join(",")+")"
+  ).bind(...adminIds).all():{results:[]};
+  const adminPeople=new Map((adminRows.results||[]).map(x=>[x.adminId,x.personId]));
+  const targets=[];
+  for(const [hash,sub] of Object.entries(subscribers.subs)){
+    const id=sub?.identity?.personId||adminPeople.get(sub?.identity?.adminId);
+    const person=id?people.get(id):null;if(!person)continue;
+    const body=person.self.length&&person.children.length
+      ?"יום הולדת שמח! 🎉 היום חוגגים גם לך וגם ל"+person.children.join(" ו")+"."
+      :person.self.length
+        ?(person.self.length===1?"מזל טוב, "+person.self[0]+"! מאחלים לך יום הולדת שמח! 🎂":"מזל טוב! מאחלים לכם יום הולדת שמח! 🎂")
+        :"מזל טוב! היום יום ההולדת של "+person.children.join(" ו")+". 🎉";
+    sub.outbox=(sub.outbox||[]).concat({
+      cat:"birthday",title:"יום הולדת שמח! 🎉",body,url:"/birthdays.html",
+      actions:[{action:"birthday-page",title:"צפייה בימי ההולדת"}],
+      data:{kind:"birthday-greeting",url:"/birthdays.html"},at:Date.now()
+    }).slice(-5);
+    targets.push({hash,endpoint:sub.endpoint});
+  }
+  if(!targets.length){
+    await env.PRODUCT_IMAGES.put(sentKey,JSON.stringify({date:dateKey,sentAt:new Date().toISOString(),birthdays:birthdays.length,devices:0}));
+    return {sent:0,birthdays:birthdays.length,reason:"no-linked-subscribers"};
+  }
+  await env.PRODUCT_IMAGES.put(SUBS_KEY,JSON.stringify(subscribers),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+  const responses=await Promise.allSettled(targets.map(x=>sendPing(env,x.endpoint)));
+  const accepted=[],dead=[];
+  responses.forEach((r,i)=>{if(r.status==="fulfilled"&&r.value.status>=200&&r.value.status<300)accepted.push(i);else if(r.status==="fulfilled"&&[404,410].includes(r.value.status))dead.push(i)});
+  if(dead.length){
+    const freshObject=await env.PRODUCT_IMAGES.get(SUBS_KEY),fresh=freshObject?JSON.parse(await freshObject.text()):{subs:{}};
+    for(const i of dead)delete fresh.subs[targets[i].hash];
+    await env.PRODUCT_IMAGES.put(SUBS_KEY,JSON.stringify(fresh),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+  }
+  if(!accepted.length)throw new Error("Birthday push delivery failed for all recipient devices");
+  await env.PRODUCT_IMAGES.put(sentKey,JSON.stringify({date:dateKey,sentAt:new Date().toISOString(),birthdays:birthdays.length,recipientPeople:people.size,devices:accepted.length}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+  return {sent:accepted.length,birthdays:birthdays.length,recipients:people.size};
+}
+
 export default {
   async scheduled(controller, env, ctx) {
-    const local = ilTime(controller.scheduledTime);
-    const isOneOffTest = controller.cron === "42 21 26 12 *";
-    if (!isOneOffTest && (local.weekday !== "Fri" || Number(local.hour) !== 8)) return;
-    const dateKey = local.year + "-" + local.month + "-" + local.day;
-    const options = isOneOffTest
-      ? { shabbatDate: "2027-01-02", dedupeKey: "one-off-test-20261226-2142" }
-      : {};
-    ctx.waitUntil(runReminder(env, dateKey, options).catch(error => {
-      console.error(JSON.stringify({ event: isOneOffTest ? "weekly_gabbai_reminder_test_failed" : "weekly_gabbai_reminder_failed", date: dateKey, error: error?.message || "UnknownError" }));
-      throw error;
+    const local=ilTime(controller.scheduledTime);
+    const isOneOffTest=controller.cron==="42 21 26 12 *";
+    const dateKey=local.year+"-"+local.month+"-"+local.day;
+    if(isOneOffTest){
+      ctx.waitUntil(runReminder(env,dateKey,{shabbatDate:"2027-01-02",dedupeKey:"one-off-test-20261226-2142"}).catch(error=>{
+        console.error(JSON.stringify({event:"weekly_gabbai_reminder_test_failed",date:dateKey,error:error?.message||"UnknownError"}));throw error;
+      }));
+      return;
+    }
+    if(Number(local.hour)!==8)return;
+    ctx.waitUntil(runBirthdayGreetings(env,dateKey).catch(error=>{
+      console.error(JSON.stringify({event:"birthday_greeting_push_failed",date:dateKey,error:error?.message||"UnknownError"}));throw error;
+    }));
+    if(local.weekday==="Fri")ctx.waitUntil(runReminder(env,dateKey).catch(error=>{
+      console.error(JSON.stringify({event:"weekly_gabbai_reminder_failed",date:dateKey,error:error?.message||"UnknownError"}));throw error;
     }));
   },
   async fetch() { return new Response("Weekly gabbai reminder worker is active.", { status: 200 }); }
