@@ -178,7 +178,7 @@ async function vapidAuthorization(env, endpoint) {
     sub: "https://hershkop-shul.pages.dev/"
   })));
   const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(header + "." + claims)));
-  return "vapid t=" + header + "." + claims + "." + b64url(signature);
+  return "vapid t=" + header + "." + claims + "." + b64url(signature) + ", k=" + stored.publicKey;
 }
 async function sendPing(env, endpoint) {
   return fetch(endpoint, { method: "POST", headers: { Authorization: await vapidAuthorization(env, endpoint), TTL: "86400", Urgency: "normal" } });
