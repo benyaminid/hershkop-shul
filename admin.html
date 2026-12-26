@@ -58,7 +58,13 @@
     </div>
   </div>
   <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">שמות המנויים המזוהים (<span id="pushStatsNamesCount">--</span>)</summary><ul id="pushStatsNames" style="columns:2;column-gap:24px;padding-right:22px;line-height:1.9"></ul><p id="pushStatsNamesEmpty" class="muted" hidden>עדיין לא נמצאו משתמשים משויכים.</p></details>
-    <div id="pushStatsMsg" class="notice" hidden></div>
+    <details style="margin-top:8px">
+    <summary style="cursor:pointer;font-weight:700">התחברו לחשבון Google אך אינם רשומים כמנויים (<span id="pushStatsMissingCount">--</span>)</summary>
+    <p class="muted" style="font-size:12px;margin:6px 0">לכל משתמש מוצגת הסיבה לפי דיווחי ההרשאה והמנוי שנשמרו באתר.</p>
+    <ul id="pushStatsMissingLogins" style="padding-right:22px;line-height:1.7"></ul>
+    <p id="pushStatsMissingEmpty" class="muted" hidden>כל החשבונות המזוהים מופיעים ברשימת המנויים.</p>
+  </details>
+  <div id="pushStatsMsg" class="notice" hidden></div>
 </section>
 
 <section id="bannerManager" style="margin-top:26px;padding-top:20px;border-top:1px solid var(--line)">
@@ -182,7 +188,7 @@
 <script src="./assets/modules/admin-utils.js?v=1"></script>
 <script src="./assets/modules/admin-catalogue.js?v=1"></script>
 <script src="./assets/modules/admin-announcements.js?v=4"></script>
-<script src="./assets/modules/admin-push-stats.js?v=22"></script>
+<script src="./assets/modules/admin-push-stats.js?v=23"></script>
 <script src="./assets/modules/admin-rules.js?v=1"></script>
 <script src="./assets/modules/admin-bulletin-lottery.js?v=2"></script>
 <script src="./assets/modules/admin-orders.js?v=1"></script>
