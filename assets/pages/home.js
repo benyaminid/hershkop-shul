@@ -199,18 +199,22 @@ function relinkPushAfterGoogleLogin(){
   .then(function(sub){if(!sub)return null;return fetch("/api/push/subscribe",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",endpoint:sub.endpoint})}).then(function(r){return r.json().catch(function(){return {}})})})
   .catch(function(){return null});
 }
+function updateGoogleHeaderState(authenticated){var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
+window.HSQuickGoogleLogin=function(){window.HSGoogleQuickPrompt=true;if(location.hash!=="#links"){location.hash="#links";return;}setupLinksGoogle();if(window.google&&google.accounts&&google.accounts.id){setTimeout(function(){google.accounts.id.prompt();window.HSGoogleQuickPrompt=false;},250);}};
 function setupLinksGoogle(){
  var host=document.getElementById("links-google-signin"),status=document.getElementById("links-google-status"),title=document.getElementById("links-google-title"),hint=document.getElementById("links-google-hint"),adminTools=document.getElementById("links-admin-tools");
  var donationsLink=document.getElementById("family-donations-link");
  if(!host||host.dataset.ready==="1")return;host.dataset.ready="1";
  fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json()}).then(function(s){
   if(s.authenticated){
+   updateGoogleHeaderState(true);
    title.textContent="התחברת באמצעות Google";if(hint)hint.remove();host.hidden=true;if(adminTools)adminTools.hidden=s.role!=="ADMIN";
    status.innerHTML='<div class="links-account-email"></div><button type="button" class="btn alt links-logout" id="links-google-logout">התנתקות</button>';
    status.querySelector(".links-account-email").textContent=s.email||"";
    var logout=document.getElementById("links-google-logout");if(logout)logout.onclick=function(){logout.disabled=true;fetch("/api/family/auth/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(){location.reload()}).catch(function(){logout.disabled=false})};
    return;
   }
+  updateGoogleHeaderState(false);
   if(adminTools)adminTools.hidden=true;
   return fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json()}).then(function(c){
    if(!c.clientId){status.textContent="התחברות Google אינה זמינה כרגע.";return}
@@ -224,6 +228,7 @@ function setupLinksGoogle(){
       .then(function(){location.reload()}).catch(function(err){status.textContent=err.message});
     }});
     google.accounts.id.renderButton(host,{theme:"filled_black",size:"large",shape:"pill",text:"signin_with",locale:"he"});
+    if(window.HSGoogleQuickPrompt){setTimeout(function(){google.accounts.id.prompt();window.HSGoogleQuickPrompt=false;},250)}
    };render();
   });
  }).catch(function(){status.textContent="לא ניתן לטעון את ההתחברות. נסו לרענן את הדף."});
