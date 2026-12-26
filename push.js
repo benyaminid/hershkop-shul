@@ -61,6 +61,7 @@
   +'#hs-push .state-legend{margin-top:6px;padding-top:6px;border-top:1px solid rgba(243,213,138,.22);display:grid;grid-template-columns:1fr 1fr;gap:4px 7px;font-size:.62rem;line-height:1.25;color:#c5ccda}'
   +'#hs-push .state-legend span{display:flex;align-items:center;gap:3px;min-width:0;white-space:nowrap}'
   +'#hs-push .state-legend b{font:900 .82rem/1 Arial,sans-serif;flex:none}'
+  +'#hs-push .state-legend span:first-child b{font-size:1rem}'
   +'#hs-push .state-legend .green{color:#35c477}'
   +'#hs-push .state-legend .orange{color:#e3a72e}'
   +'#hs-push .state-legend .red{color:#f05a65}'
