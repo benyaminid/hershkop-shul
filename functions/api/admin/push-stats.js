@@ -164,6 +164,34 @@ export async function onRequest({ request, env }) {
       else unlinkedDevices++;
     }
 
+    const totalPeople = activePeople.size;
+    // Browser permission reports are counted as unique people where identity exists.
+    // Anonymous device IDs are counted separately because no person identity is available.
+    const permissionGrantedPeople = new Set();
+    const unidentifiedDeviceIds = [];
+    for (const [deviceId, device] of browserDevices) {
+      if (device?.permission !== "granted") continue;
+      // Merge partial identity records instead of allowing an empty/partial device
+      // identity to hide a stronger identity stored on its matching subscription.
+      const subscriptionIdentity = device?.endpointHash
+        ? subscriptionsByEndpointHash.get(device.endpointHash)?.identity : null;
+      const endpointIdentity = device?.endpointHash
+        ? devicesByEndpointHash.get(device.endpointHash) : null;
+      const linkedIdentity = {
+        ...(subscriptionIdentity || {}),
+        ...(endpointIdentity || {}),
+        ...(device?.identity || {})
+      };
+      const key = personKey(linkedIdentity);
+      if (key) permissionGrantedPeople.add(key);
+      else unidentifiedDeviceIds.push(deviceId);
+    }
+    const unidentifiedPeople = unidentifiedDeviceIds.length;
+    // The primary "enabled" metric is the intersection: a uniquely identified
+    // person who granted browser permission and also has an active Push subscription.
+    const enabledPersonKeys = new Set([...subscribedPeople].filter(key => permissionGrantedPeople.has(key)));
+    const enabledPeople = enabledPersonKeys.size;
+
     const loginByEmail = new Map();
     for (const session of (loginSessionsResult.results || [])) {
       if (!session.email) continue;
@@ -214,33 +242,6 @@ export async function onRequest({ request, env }) {
     }
     notListedLogins.sort((a,b) => a.name.localeCompare(b.name, "he"));
 
-    const totalPeople = activePeople.size;
-    // Browser permission reports are counted as unique people where identity exists.
-    // Anonymous device IDs are counted separately because no person identity is available.
-    const permissionGrantedPeople = new Set();
-    const unidentifiedDeviceIds = [];
-    for (const [deviceId, device] of browserDevices) {
-      if (device?.permission !== "granted") continue;
-      // Merge partial identity records instead of allowing an empty/partial device
-      // identity to hide a stronger identity stored on its matching subscription.
-      const subscriptionIdentity = device?.endpointHash
-        ? subscriptionsByEndpointHash.get(device.endpointHash)?.identity : null;
-      const endpointIdentity = device?.endpointHash
-        ? devicesByEndpointHash.get(device.endpointHash) : null;
-      const linkedIdentity = {
-        ...(subscriptionIdentity || {}),
-        ...(endpointIdentity || {}),
-        ...(device?.identity || {})
-      };
-      const key = personKey(linkedIdentity);
-      if (key) permissionGrantedPeople.add(key);
-      else unidentifiedDeviceIds.push(deviceId);
-    }
-    const unidentifiedPeople = unidentifiedDeviceIds.length;
-    // The primary "enabled" metric is the intersection: a uniquely identified
-    // person who granted browser permission and also has an active Push subscription.
-    const enabledPersonKeys = new Set([...subscribedPeople].filter(key => permissionGrantedPeople.has(key)));
-    const enabledPeople = enabledPersonKeys.size;
     const enabledNames = [...enabledPersonKeys]
       .filter(key => key.startsWith("person:"))
       .map(key => peopleById.get(key.slice(7)))
