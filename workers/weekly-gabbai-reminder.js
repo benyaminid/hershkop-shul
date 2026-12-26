@@ -43,14 +43,13 @@ function markedHebrewNumeral(value) {
 function hebrewDateWords(value) {
   const date = new Date(value + "T12:00:00.000Z");
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-hebrew-nu-latn", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jerusalem"
+    day: "numeric", month: "long", timeZone: "Asia/Jerusalem"
   }).formatToParts(date).map(part => [part.type, part.value]));
   const month = new Intl.DateTimeFormat("he-IL-u-ca-hebrew", {
     month: "long", timeZone: "Asia/Jerusalem"
   }).format(date);
   const day = hebrewNumeral(parts.day);
-  const year = hebrewNumeral(Number(parts.year) - 5000);
-  return markedHebrewNumeral(day) + " " + month + " " + markedHebrewNumeral(year);
+  return markedHebrewNumeral(day) + " " + month;
 }
 function hebrewDateWithWeekday(value) {
   const date = new Date(value + "T12:00:00.000Z");
