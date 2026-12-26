@@ -24,6 +24,11 @@ self.addEventListener("notificationclick",event=>{
   const notification=event.notification;
   const data=notification.data||{};
   notification.close();
+  if(data.kind==="weekly-gabbai-reminder"&&event.action==="weekly-gabbai-whatsapp"){
+    const target=data.whatsappUrl;
+    if(typeof target==="string"&&target.startsWith("https://wa.me/"))event.waitUntil(self.clients.openWindow(target));
+    return;
+  }
   if(data.kind==="birthday-aliyah-request"&&event.action==="birthday-aliyah-ignore"){
     return;
   }
