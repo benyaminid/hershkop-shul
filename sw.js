@@ -25,8 +25,14 @@ self.addEventListener("notificationclick",event=>{
   const data=notification.data||{};
   notification.close();
   if(data.kind==="weekly-gabbai-reminder"&&event.action==="weekly-gabbai-whatsapp"){
-    const target=data.whatsappUrl;
-    if(typeof target==="string"&&target.startsWith("https://wa.me/"))event.waitUntil(self.clients.openWindow(target));
+    const appTarget=data.whatsappAppUrl;
+    const webTarget=data.whatsappUrl;
+    event.waitUntil((async()=>{
+      if(typeof appTarget==="string"&&appTarget.startsWith("whatsapp://send?")){
+        try{await self.clients.openWindow(appTarget);return}catch(e){}
+      }
+      if(typeof webTarget==="string"&&webTarget.startsWith("https://wa.me/"))await self.clients.openWindow(webTarget);
+    })());
     return;
   }
   if(data.kind==="birthday-aliyah-request"&&event.action==="birthday-aliyah-ignore"){
