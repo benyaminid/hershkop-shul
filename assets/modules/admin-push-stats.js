@@ -18,6 +18,23 @@ function create({$,api,message}){
       });
       $("pushStatsNamesCount").textContent=Number(data.enabledPeople).toLocaleString("he-IL");
       $("pushStatsNamesEmpty").hidden=!!(data.enabledNames||[]).length;
+      const missingList=$("pushStatsMissingLogins");
+      missingList.replaceChildren();
+      (data.notListedLogins||[]).forEach(login=>{
+        const item=document.createElement("li");
+        item.style.breakInside="avoid";
+        const name=document.createElement("strong");
+        name.textContent=login.name;
+        const reason=document.createElement("div");
+        reason.className="muted";
+        reason.style.fontSize="12px";
+        reason.style.lineHeight="1.45";
+        reason.textContent=login.reason;
+        item.append(name,reason);
+        missingList.appendChild(item);
+      });
+      $("pushStatsMissingCount").textContent=Number((data.notListedLogins||[]).length).toLocaleString("he-IL");
+      $("pushStatsMissingEmpty").hidden=!!(data.notListedLogins||[]).length;
       message(status,"");
     }catch(error){
       message(status,error.message||"טעינת הנתונים נכשלה",true);
