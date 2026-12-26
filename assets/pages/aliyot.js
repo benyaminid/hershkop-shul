@@ -19,23 +19,17 @@ function exportRosterToGabai(){
   if(!activeRosterData)return;
   const d=activeRosterData;
   const parsha=$("parsha").selectedOptions[0]?.textContent||"";
-  const lines=["*עליות לתורה לשבת הקרובה*","פרשת "+parsha,"שבת: "+hebrewDateWithWeekday(d.eventWindowStart),"","*רשימת המועמדים לעלייה*"];
   const roster=d.roster||[];
-  if(!roster.length)lines.push("אין מועמדים לעלייה לתורה.");
+  const lines=["📜 *עליות לתורה לשבת הנוכחית*","פרשת "+parsha,"שבת: "+hebrewDateWithWeekday(d.eventWindowStart),"","*רשימת העולים*"];
+  if(!roster.length)lines.push("לא נמצאו עולים לשבת זו.");
   roster.forEach((entry,index)=>{
-    lines.push("",(index+1)+". *"+entry.personName+"*","משפחה: "+(entry.familyName||"לא ידוע"),"מעמד: "+statusName(entry.tribalStatus),"סטטוס אימות: "+(confirmationLabel(entry.confirmation?.status)||"טרם נשלחה בקשת אימות"),"חבר קהילה פעיל: "+(entry.isActiveCommunityMember?"כן":"לא"),"מנוי להתראות: "+(entry.hasNotificationSubscription?"כן":"לא"));
+    lines.push("━━━━━━━━━━━━━━","🔹 *עולה "+(index+1)+": "+entry.personName+"*","משפחה: "+(entry.familyName||"לא ידוע"),"מעמד: "+statusName(entry.tribalStatus),"אימות: "+(confirmationLabel(entry.confirmation?.status)||"טרם נשלחה בקשת אימות"),"חבר קהילה פעיל: "+(entry.isActiveCommunityMember?"כן":"לא"),"מנוי להתראות: "+(entry.hasNotificationSubscription?"כן":"לא"));
     (entry.reasons||[]).forEach(reason=>lines.push((reason.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" של "+(reason.subjectName||"בן משפחה")+" · "+hebrewDateWords(reason.eventDate)+(reason.hebrewDate?" ("+reason.hebrewDate+")":"")));
     if(entry.needsReview)lines.push("⚠️ נדרש בירור: מעמד כהן/לוי/ישראל אינו ידוע.");
+    lines.push("");
   });
-  const review=d.review||[];
-  const unassigned=d.unassignedReview||[];
-  if(review.length||unassigned.length){
-    lines.push("","*אירועים הדורשים בדיקה לפני קביעת עלייה*");
-    review.forEach((item,index)=>lines.push((index+1)+". "+(item.familyName||"משפחה לא ידועה")+" · "+(item.subjectName||"שם לא ידוע")+" · "+(item.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+(item.eventDate?hebrewDateWords(item.eventDate):"תאריך לא ידוע")+" · "+reviewReasonLabel(item.reason)));
-    unassigned.forEach((item,index)=>lines.push((review.length+index+1)+". "+(item.familyName||"משפחה לא ידועה")+" · "+(item.subjectName||"שם לא ידוע")+" · "+(item.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+(item.sourceDate||"תאריך לא ידוע")+" · "+reviewReasonLabel(item.reason)));
-  }
-  lines.push("","הנתונים הופקו מרשימת העליות באתר הרשקופ שול.");
-  const url="https://wa.me/972586796770?text="+encodeURIComponent(lines.filter(Boolean).join(" | "));
+  lines.push("━━━━━━━━━━━━━━","המידע מתייחס לעולים לשבת הנוכחית בלבד.","הופק מאתר הרשקופ שול.");
+  const url="https://wa.me/972586796770?text="+encodeURIComponent(lines.join("\n"));
   window.open(url,"_blank","noopener");
 }
 
