@@ -7,7 +7,7 @@ export async function onRequest({ request, env }) {
   if (!env.FAMILY_DB || !env.PRODUCT_IMAGES) return json({ error: "מאגר הקהילה או ההתראות אינו זמין" }, 503);
 
   try {
-    const [subsObject, clientStatusObject, peopleResult, adminMembersResult] = await Promise.all([
+    const [subsObject, clientStatusObject, peopleResult, adminMembersResult, accountPeopleResult, loginSessionsResult] = await Promise.all([
       env.PRODUCT_IMAGES.get("push-subscribers.json"),
       env.PRODUCT_IMAGES.get("push-client-status.json"),
       env.FAMILY_DB.prepare(
@@ -15,6 +15,12 @@ export async function onRequest({ request, env }) {
       ).all(),
       env.FAMILY_DB.prepare(
         "SELECT a.admin_id AS adminId,u.person_id AS personId FROM admin_users a JOIN user_permissions u ON lower(u.google_account_email)=lower(a.google_account_email) AND u.approval_status='APPROVED' AND u.is_active=1 JOIN persons p ON p.person_id=u.person_id AND p.is_active=1 JOIN families f ON f.family_id=u.family_id AND f.is_active=1 AND f.match_status='CONFIRMED' WHERE a.is_active=1 AND u.person_id IS NOT NULL"
+      ).all(),
+      env.FAMILY_DB.prepare(
+        "SELECT lower(google_account_email) AS email,person_id AS personId,family_id AS familyId FROM user_permissions WHERE google_account_email IS NOT NULL AND approval_status='APPROVED' AND is_active=1 AND person_id IS NOT NULL"
+      ).all(),
+      env.FAMILY_DB.prepare(
+        "SELECT principal_type AS principalType,user_id AS userId,lower(google_account_email) AS email,family_id AS familyId,google_profile_name AS googleProfileName,MAX(created_at) AS lastLogin FROM (SELECT 'FAMILY_USER' AS principal_type,user_id,google_account_email,NULL AS family_id,google_profile_name,created_at FROM community_auth_sessions UNION ALL SELECT principal_type,user_id,google_account_email,family_id,google_profile_name,created_at FROM auth_sessions) GROUP BY principal_type,user_id,lower(google_account_email),family_id,google_profile_name ORDER BY lastLogin DESC"
       ).all()
     ]);
 
@@ -113,6 +119,11 @@ export async function onRequest({ request, env }) {
       }
     }
     const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
+    const accountPerson = new Map();
+    for (const row of (accountPeopleResult.results || [])) {
+      if (!accountPerson.has(row.email)) accountPerson.set(row.email, row.personId);
+      else if (accountPerson.get(row.email) !== row.personId) accountPerson.set(row.email, null);
+    }
 
     // Normalize every source to a unique person key. Multiple devices and an
     // admin + family login for the same person count only once.
@@ -152,6 +163,56 @@ export async function onRequest({ request, env }) {
       if (key) subscribedPeople.add(key);
       else unlinkedDevices++;
     }
+
+    const loginByEmail = new Map();
+    for (const session of (loginSessionsResult.results || [])) {
+      if (!session.email) continue;
+      const prior = loginByEmail.get(session.email);
+      if (!prior || String(session.lastLogin || "") > String(prior.lastLogin || "")) loginByEmail.set(session.email, session);
+    }
+    const notListedLogins = [];
+    const seenLoginKeys = new Set();
+    for (const session of loginByEmail.values()) {
+      const adminId = (adminMembersResult.results || []).find(row =>
+        String(row.adminId || "").toLowerCase() === String(session.userId || "").toLowerCase()
+      )?.adminId || null;
+      const resolvedPersonId = accountPerson.get(session.email) || null;
+      const identity = {
+        personId: resolvedPersonId,
+        adminId,
+        googleProfileName: session.googleProfileName || null
+      };
+      const key = personKey(identity);
+      if (key && enabledPersonKeys.has(key)) continue;
+      const uniqueKey = key || ("email:" + session.email);
+      if (seenLoginKeys.has(uniqueKey)) continue;
+      seenLoginKeys.add(uniqueKey);
+
+      const matchingDevices = browserDevices
+        .map(([, device]) => device)
+        .filter(device => device?.identity && personKey(device.identity) === key && key);
+      let reason = "לא נמצא דיווח מהמכשיר על הרשאת התראות. ייתכן שההתחברות בוצעה ממכשיר או מדפדפן אחר.";
+      if (matchingDevices.some(device => device.permission === "denied")) {
+        reason = "המשתמש חסם התראות בדפדפן. יש לאפשר התראות בהגדרות האתר בדפדפן.";
+      } else if (matchingDevices.some(device => device.permission === "default")) {
+        reason = "עדיין לא ניתנה הרשאה להתראות בדפדפן. יש לאשר את בקשת ההתראות באתר.";
+      } else if (matchingDevices.some(device => device.permission === "granted" && (!device.registered || !device.endpointHash))) {
+        reason = "ההרשאה בדפדפן אושרה, אך לא נוצר מנוי Push במכשיר.";
+      } else if (matchingDevices.some(device => device.permission === "granted" && device.endpointHash)) {
+        const hasSub = matchingDevices.some(device => subscriptionsByEndpointHash.has(device.endpointHash));
+        reason = hasSub
+          ? "קיים מנוי Push במכשיר, אך הוא לא שויך לזהות המשתמש או שהשיוך אינו מלא."
+          : "הדפדפן דיווח על הרשאה, אך המנוי אינו קיים עוד בשרת ההתראות.";
+      } else if (key && subscribedPeople.has(key)) {
+        reason = "נמצא מנוי Push פעיל, אך לא נמצא דיווח הרשאה תואם מהמכשיר.";
+      }
+      const person = resolvedPersonId ? peopleById.get(resolvedPersonId) : null;
+      const name = person
+        ? [person.firstName, person.lastName].filter(Boolean).join(" ")
+        : (session.googleProfileName || session.email);
+      notListedLogins.push({ name, reason, lastLogin: session.lastLogin || null });
+    }
+    notListedLogins.sort((a,b) => a.name.localeCompare(b.name, "he"));
 
     const totalPeople = activePeople.size;
     // Browser permission reports are counted as unique people where identity exists.
@@ -194,6 +255,7 @@ export async function onRequest({ request, env }) {
       totalPeople,
       enabledPeople,
       enabledNames,
+      notListedLogins,
       identifiedPermissionGrantedPeople: permissionGrantedPeople.size,
       percentage: totalPeople ? Math.round(enabledPeople * 1000 / totalPeople) / 10 : 0,
       activeSubscriptions,
