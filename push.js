@@ -292,9 +292,38 @@
   function updateBellPushState(){
     var bell=document.getElementById('push-header-btn');if(!bell)return;
     var mark=bell.querySelector('.hs-push-state');
-    function setReady(ready){bell.dataset.pushReady=ready?'true':'false';if(mark)mark.textContent=ready?'✓':'×';bell.setAttribute('aria-label',ready?'התראות מהאתר: ההרשאה פעילה':'התראות מהאתר: ההרשאה אינה פעילה');}
-    if(!supported||Notification.permission!=='granted'||!navigator.serviceWorker){setReady(false);return;}
-    getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){setReady(!!sub)}).catch(function(){setReady(false)});
+    function setState(symbol,color,label){
+      bell.dataset.pushState=color;
+      if(mark){mark.textContent=symbol;mark.style.background=color==='green'?'#159447':color==='red'?'#b42332':'#c58a18';}
+      bell.setAttribute('aria-label','התראות מהאתר: '+label);
+    }
+    if(!supported||!window.Notification||!navigator.serviceWorker){
+      setState('×','red','הדפדפן אינו תומך בהתראות');return;
+    }
+    var permission=Notification.permission;
+    if(permission==='denied'){setState('×','red','ההרשאה חסומה בדפדפן');return;}
+    if(permission!=='granted'){setState('-','orange','טרם ניתנה החלטה לגבי הרשאת הדפדפן');return;}
+    setState('✓','orange','אישור קבלת התראות בדפדפן');
+    Promise.all([
+      getReg().then(function(reg){return reg.pushManager.getSubscription()}),
+      fetch('/api/family/auth/session',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('session');return r.json()}).catch(function(){return{authenticated:false}})
+    ]).then(function(values){
+      var sub=values[0],session=values[1],identified=!!(session&&session.authenticated);
+      if(sub&&identified){setState('✓','green','הרשאת דפדפן ומנוי Push פעילים, משתמש מזוהה ב-Google');return;}
+      if(!identified)return;
+      if(!sub){
+        setState('✓','red','הרשאת דפדפן מאושרת אך מנוי Push נמחק או אינו פעיל');
+        var retryKey='hs-push-auto-register-at',last=0;
+        try{last=Number(sessionStorage.getItem(retryKey)||0)}catch(e){}
+        if(Date.now()-last<30000)return;
+        try{sessionStorage.setItem(retryKey,String(Date.now()))}catch(e){}
+        registerDefaultPush().then(function(){updateBellPushState()}).catch(function(error){
+          setState('✓','red','מנוי Push לא פעיל: '+((error&&error.message)||'הרישום האוטומטי נכשל'));
+        });
+        return;
+      }
+      setState('✓','green','הרשאת דפדפן ומנוי Push פעילים, משתמש מזוהה ב-Google');
+    }).catch(function(){});
   }
 
   function inject(){
