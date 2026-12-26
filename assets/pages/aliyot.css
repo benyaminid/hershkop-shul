@@ -73,3 +73,8 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 
 /* The flex gap controls spacing; remove the community badge's legacy inline margin. */
 .entry-membership-meta .community-active-tag{margin-inline-start:0;margin-inline-end:0}
+
+
+/* Pending aliyah verification is highlighted in orange. */
+.aliyah-response-tag.response-pending{background:linear-gradient(135deg,#713d12,#9a570f);border:1px solid #f0a43b;color:#fff0d6;}
+.aliyah-response-tag.response-pending::before{content:"…";font-size:1rem;}
