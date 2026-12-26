@@ -61,6 +61,9 @@
   +'#push-header-btn{width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(243,213,138,.42);border-radius:12px;background:rgba(255,255,255,.08);color:#f3d58a;font-size:1.25rem;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2);transition:background .2s,border-color .2s}'
   +'#push-header-btn:hover{background:rgba(243,213,138,.14);border-color:#f3d58a}'
   +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
+  +'#push-header-btn{position:relative}'
+  +'#push-header-btn .hs-push-state{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;display:grid;place-items:center;border:2px solid #080a10;border-radius:50%;font:900 11px/1 Arial,sans-serif;color:#fff;background:#b42332}'
+  +'#push-header-btn[data-push-ready=true] .hs-push-state{background:#159447}'
   +'#hs-google-header-btn{position:relative;width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(243,213,138,.42);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2);transition:background .2s,border-color .2s,transform .2s}'
   +'#hs-google-header-btn:hover{background:rgba(255,255,255,.14);border-color:#f3d58a;transform:translateY(-1px)}'
   +'#hs-google-header-btn svg{width:29px;height:29px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}'
@@ -226,7 +229,8 @@
     }).catch(function(){});
   }
   linkExistingSubscription();
-  window.addEventListener('focus',linkExistingSubscription);
+  window.addEventListener('focus',function(){linkExistingSubscription();updateBellPushState()});
+  window.addEventListener('pageshow',updateBellPushState);
   window.addEventListener('pageshow',linkExistingSubscription);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')linkExistingSubscription()});
 
@@ -285,6 +289,14 @@
     cancel.focus();
   }
 
+  function updateBellPushState(){
+    var bell=document.getElementById('push-header-btn');if(!bell)return;
+    var mark=bell.querySelector('.hs-push-state');
+    function setReady(ready){bell.dataset.pushReady=ready?'true':'false';if(mark)mark.textContent=ready?'✓':'×';bell.setAttribute('aria-label',ready?'התראות מהאתר: ההרשאה פעילה':'התראות מהאתר: ההרשאה אינה פעילה');}
+    if(!supported||Notification.permission!=='granted'||!navigator.serviceWorker){setReady(false);return;}
+    getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){setReady(!!sub)}).catch(function(){setReady(false)});
+  }
+
   function inject(){
     var burger=document.getElementById('burger');
     if(!burger||document.getElementById('push-header-btn'))return;
@@ -292,9 +304,10 @@
     b.type='button';b.id='push-header-btn';b.className='chip';
     b.setAttribute('aria-label','פתיחת הגדרות התראות');
     b.setAttribute('title','התראות מהאתר');
-    b.innerHTML='🔔';
+    b.innerHTML='🔔<span class="hs-push-state" aria-hidden="true">×</span>';
     b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openModal()});
     burger.parentNode.insertBefore(b,burger);
+    updateBellPushState();
     var g=document.createElement('button');g.type='button';g.id='hs-google-header-btn';g.setAttribute('aria-label','התחברות מהירה באמצעות Google');g.title='התחברות באמצעות Google';
     g.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="hs-user-blue" x1="7" y1="4" x2="40" y2="45" gradientUnits="userSpaceOnUse"><stop stop-color="#8fd4ff"/><stop offset=".38" stop-color="#347fc9"/><stop offset="1" stop-color="#102d61"/></linearGradient><linearGradient id="hs-user-shine" x1="12" y1="5" x2="35" y2="29" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="hs-user-shadow" x="-25%" y="-25%" width="150%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4"/><feOffset dy="1.5"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="24" cy="23" r="21.5" fill="#071a35" opacity=".65"/><circle cx="24" cy="22" r="21" fill="url(#hs-user-blue)" stroke="#a9ddff" stroke-width="1.4"/><path d="M5 21C7 10 15 2 26 2c7 0 13 4 16 10-8-5-22-5-37 9Z" fill="url(#hs-user-shine)"/><g filter="url(#hs-user-shadow)" fill="#f7fbff" stroke="#d8edff" stroke-width=".65"><circle cx="24" cy="16.5" r="7.2"/><path d="M9.2 38.2c1.7-8.1 7-12.3 14.8-12.3s13.1 4.2 14.8 12.3c.3 1.4-.8 2.6-2.2 2.6H11.4c-1.4 0-2.5-1.2-2.2-2.6Z"/></g><path d="M8 31c4-5 8-7 13-7" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.2" stroke-linecap="round"/></svg><span class="hs-google-state" aria-hidden="true">×</span>';
     g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fetch('/api/family/auth/session',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('לא ניתן לבדוק את מצב ההתחברות');return r.json()}).then(function(s){g.dataset.authenticated=s.authenticated?'true':'false';var mark=g.querySelector('.hs-google-state');if(mark)mark.textContent=s.authenticated?'✓':'×';if(s.authenticated)openGoogleDisconnectConfirm();else if(window.HSQuickGoogleLogin)window.HSQuickGoogleLogin();else location.hash='#links'}).catch(function(){if(window.HSQuickGoogleLogin)window.HSQuickGoogleLogin();else location.hash='#links'})});
