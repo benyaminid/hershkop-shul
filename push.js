@@ -277,7 +277,7 @@
   function openGoogleDisconnectConfirm(){
     if(document.getElementById('hs-google-confirm'))return;
     var ov=document.createElement('div');ov.id='hs-google-confirm';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','hs-google-confirm-title');
-    ov.innerHTML='<div class="gc-card"><div class="gc-icon" aria-hidden="true">◎</div><h2 id="hs-google-confirm-title">ניתוק חשבון Google?</h2><p>החשבון שלך מחובר כרגע לאתר. האם ברצונך להתנתק?</p><div class="gc-actions"><button type="button" class="gc-cancel">ביטול</button><button type="button" class="gc-disconnect">ניתוק חשבון</button></div></div>';
+    ov.innerHTML='<div class="gc-card"><h2 id="hs-google-confirm-title">ניתוק חשבון Google?</h2><p>החשבון שלך מחובר כרגע לאתר.<br>האם ברצונך להתנתק?</p><div class="gc-actions"><button type="button" class="gc-cancel">ביטול</button><button type="button" class="gc-disconnect">ניתוק חשבון</button></div></div>';
     document.body.appendChild(ov);var cancel=ov.querySelector('.gc-cancel'),disconnect=ov.querySelector('.gc-disconnect');
     function close(){if(ov.parentNode)ov.parentNode.removeChild(ov)}
     cancel.addEventListener('click',close);ov.addEventListener('click',function(e){if(e.target===ov)close()});
