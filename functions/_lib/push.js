@@ -612,3 +612,69 @@ export async function recordAliyahResponse(env, { endpoint, week, personId, toke
   await writeJson(env, key, record);
   return { status: response, alreadyAnswered: false };
 }
+
+
+// ---------- Birthday aliyah request to the gabbai ----------
+function birthdayAliyahRequestKey(requestId) {
+  return "birthday-aliyah-requests/" + requestId + ".json";
+}
+export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId, week, familyName, birthdayNames }) {
+  if (!env.PRODUCT_IMAGES || !env.FAMILY_DB) throw new Error("PushStorageUnavailable");
+  const targets = new Set(targetPersonIds || []);
+  if (!targets.size) throw new Error("GabbaiNotFound");
+  const data = await loadSubs(env);
+  const matches = Object.entries(data.subs || {}).filter(([, sub]) => targets.has(sub.identity?.personId));
+  const devices = matches.map(([id]) => id);
+  if (!devices.length) throw new Error("GabbaiNotSubscribed");
+
+  const requestId = crypto.randomUUID();
+  const token = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  const record = {
+    requestId, token, targetPersonIds: [...targets], familyId, week,
+    familyName: String(familyName || "").slice(0, 120),
+    birthdayNames: (birthdayNames || []).slice(0, 10),
+    status: "PENDING", sentAt: new Date().toISOString(), respondedAt: null
+  };
+  await writeJson(env, birthdayAliyahRequestKey(requestId), record);
+  const body = "משפחת " + record.familyName + " מבקשת לתאם עלייה לתורה בשבת הקרובה לכבוד יום ההולדת של " + record.birthdayNames.join(" ו") + ".";
+  const now = Date.now();
+  const hold = quietEndIfActive(now);
+  for (const id of devices) {
+    const sub = data.subs[id];
+    const message = {
+      cat: "aliyah", title: "בקשת עלייה לתורה לשבת", body,
+      url: "/aliyot.html",
+      actions: [
+        { action: "birthday-aliyah-approve", title: "אישור העלייה" },
+        { action: "birthday-aliyah-open", title: "צפייה באפליקציה" }
+      ],
+      data: { kind: "birthday-aliyah-request", requestId, token, personId: [...targets][0], url: "/aliyot.html" },
+      at: now
+    };
+    if (hold) sub.pending = (sub.pending || []).concat({ ...message, dueAt: hold }).slice(-20);
+    else sub.outbox = (sub.outbox || []).concat(message).slice(-5);
+  }
+  await saveSubs(env, data);
+  if (hold) return { devices: devices.length, queued: true, sent: false, requestId };
+  const delivery = await deliver(env, data, devices);
+  if (!delivery.accepted.length) {
+    record.status = "FAILED";
+    await writeJson(env, birthdayAliyahRequestKey(requestId), record);
+    throw new Error("GabbaiPushDeliveryFailed");
+  }
+  return { devices: delivery.accepted.length, queued: false, sent: true, requestId };
+}
+
+export async function recordBirthdayAliyahResponse(env, { endpoint, requestId, token }) {
+  if (!validEndpoint(endpoint) || !requestId || requestId.length > 100) throw new Error("InvalidResponse");
+  const data = await loadSubs(env);
+  const sub = data.subs[await hashEndpoint(endpoint)];
+  const record = await readJson(env, birthdayAliyahRequestKey(requestId), null);
+  if (!record || !token || record.token !== token) throw new Error("ConfirmationNotFound");
+  if (!sub || !record.targetPersonIds?.includes(sub.identity?.personId)) throw new Error("SubscriptionIdentityMismatch");
+  if (record.status !== "PENDING") return { status: record.status, alreadyAnswered: true };
+  record.status = "APPROVED";
+  record.respondedAt = new Date().toISOString();
+  await writeJson(env, birthdayAliyahRequestKey(requestId), record);
+  return { status: "APPROVED", alreadyAnswered: false };
+}
