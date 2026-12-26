@@ -645,7 +645,7 @@ export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId
       cat: "aliyah", title: "בקשת עלייה לתורה לשבת", body,
       url: "/aliyot.html",
       actions: [
-        { action: "birthday-aliyah-approve", title: "אישור העלייה" },
+        { action: "birthday-aliyah-ignore", title: "התעלם" },
         { action: "birthday-aliyah-open", title: "צפייה באפליקציה" }
       ],
       data: { kind: "birthday-aliyah-request", requestId, token, personId: [...targets][0], url: "/aliyot.html" },
