@@ -78,3 +78,5 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 /* Pending aliyah verification is highlighted in orange. */
 .aliyah-response-tag.response-pending{background:linear-gradient(135deg,#713d12,#9a570f);border:1px solid #f0a43b;color:#fff0d6;}
 
+
+.export-whatsapp{display:block;width:100%;margin-top:12px;padding:12px 16px;border:1px solid #5aa879;border-radius:12px;background:linear-gradient(135deg,#176b46,#124d38);color:#effff5;font-weight:800;box-shadow:0 4px 12px #0004}.export-whatsapp:disabled{opacity:.5;cursor:not-allowed}
