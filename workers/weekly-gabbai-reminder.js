@@ -244,13 +244,15 @@ async function runReminder(env, dateKey, options = {}) {
     getParsha(shabbatDate)
   ]);
   const messageText = makeWhatsAppText(roster, parsha, shabbatDate);
-  const whatsappUrl = "https://wa.me/" + GABBAI_WHATSAPP + "?text=" + encodeURIComponent(messageText);
+  const encodedWhatsAppText = encodeURIComponent(messageText);
+  const whatsappUrl = "https://wa.me/" + GABBAI_WHATSAPP + "?text=" + encodedWhatsAppText;
+  const whatsappAppUrl = "whatsapp://send?phone=" + GABBAI_WHATSAPP + "&text=" + encodedWhatsAppText;
   const message = {
     cat: "aliyah", title: "תזכורת לגבאי",
     body: "בוקר טוב, רשימת העולים לתורה לשבת הקרובה מוכנה לצפייה ולשליחה ב-WhatsApp.",
     url: "/aliyot.html",
     actions: [{ action: "weekly-gabbai-whatsapp", title: "פתיחת WhatsApp" }],
-    data: { kind: "weekly-gabbai-reminder", url: "/aliyot.html", whatsappUrl },
+    data: { kind: "weekly-gabbai-reminder", url: "/aliyot.html", whatsappUrl, whatsappAppUrl },
     at: Date.now()
   };
   for (const [, sub] of targets) sub.outbox = (sub.outbox || []).concat(message).slice(-5);
