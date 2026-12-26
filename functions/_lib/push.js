@@ -636,7 +636,10 @@ export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId
     status: "PENDING", sentAt: new Date().toISOString(), respondedAt: null
   };
   await writeJson(env, birthdayAliyahRequestKey(requestId), record);
-  const multipleBirthdays = record.birthdayNames.length > 1;\n  const body = multipleBirthdays\n    ? "משפחת " + record.familyName + " מבקשת לתאם עליות לתורה בשבת הקרובה לכבוד ימי ההולדת של " + record.birthdayNames.join(" ו") + "."\n    : "משפחת " + record.familyName + " מבקשת לתאם עלייה לתורה בשבת הקרובה לכבוד יום ההולדת של " + (record.birthdayNames[0] || "בן המשפחה") + ".";
+  const multipleBirthdays = record.birthdayNames.length > 1;
+  const body = multipleBirthdays
+    ? "משפחת " + record.familyName + " מבקשת לתאם עליות לתורה בשבת הקרובה לכבוד ימי ההולדת של " + record.birthdayNames.join(" ו") + "."
+    : "משפחת " + record.familyName + " מבקשת לתאם עלייה לתורה בשבת הקרובה לכבוד יום ההולדת של " + (record.birthdayNames[0] || "בן המשפחה") + ".";
   const now = Date.now();
   const hold = quietEndIfActive(now);
   for (const id of devices) {
