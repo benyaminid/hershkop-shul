@@ -26,3 +26,5 @@ async function init(){try{const s=await api("/api/family/auth/session");if(s.aut
 $("rangeWheel").onchange=()=>renderDetails();
 $("detailWheel").onchange=()=>loadBirthdays();
 init();
+
+// Keep the latest production deployment aligned with the complete push-subscription gate.
