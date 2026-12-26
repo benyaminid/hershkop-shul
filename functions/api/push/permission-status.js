@@ -1,6 +1,6 @@
 import { json, sameOrigin } from "../../_lib/admin-auth.js";
 import { emailFor, profileNameFor } from "../../_family/google_auth.js";
-import { hashEndpoint, validEndpoint } from "../../_lib/push.js";
+import { hashEndpoint, validEndpoint, linkSubscriptionIdentity } from "../../_lib/push.js";
 
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -42,6 +42,16 @@ export async function onRequest({ request, env }) {
       };
     } else if (googleProfileName) {
       identity = { adminId: null, personId: null, familyId: null, googleProfileName };
+    }
+    // When the browser reports permission after Google sign-in, refresh the
+    // identity on the existing subscription too. This does not create a new
+    // subscription and allows old anonymous subscriptions to become identified.
+    if (identity && endpoint && permission === "granted") {
+      try {
+        await linkSubscriptionIdentity(env, endpoint, identity);
+      } catch (error) {
+        console.error("Push identity relink failed:", error?.message || "UnknownError");
+      }
     }
     const previous = data.devices[deviceId] || {};
     data.devices[deviceId] = {
