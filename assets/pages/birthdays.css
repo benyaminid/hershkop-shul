@@ -39,3 +39,6 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .greet-gift .gift-message{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;font-size:clamp(.88rem,3.8vw,1.08rem);font-weight:800;letter-spacing:-.35px;text-shadow:0 2px 8px #0008}
 .greet-gift strong{display:block;margin:0;font-size:clamp(1.8rem,8vw,2.45rem);line-height:1.2;color:#ffdc78;text-shadow:0 0 14px #f3c75a66}
 .greet-gift[hidden]{display:none!important}
+
+/* A more cheerful, rounded birthday subtitle */
+.greet-subtitle{font-family:"Rubik",Heebo,Arial,sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:.2px;color:#ffdc78;text-shadow:0 2px 12px #f2c75c55;transform:rotate(-1deg)}
