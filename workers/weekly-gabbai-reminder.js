@@ -3,13 +3,13 @@ const VAPID_KEY = "push-vapid.json";
 const GABBAI_PHONE_SUFFIX = "586796770";
 const GABBAI_WHATSAPP = "972586796770";
 const enc = new TextEncoder();
+const TRIBAL_ORDER = Object.freeze({ COHEN: 0, LEVI: 1, ISRAEL: 2, UNKNOWN: 3 });
 
 function b64url(bytes) {
   let value = "";
   for (const byte of bytes) value += String.fromCharCode(byte);
   return btoa(value).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
-
 function ilTime(ms) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit",
@@ -17,7 +17,155 @@ function ilTime(ms) {
   }).formatToParts(new Date(ms));
   return Object.fromEntries(parts.map(part => [part.type, part.value]));
 }
-
+function isoDay(date) { return date.toISOString().slice(0, 10); }
+function addDays(value, days) {
+  const date = new Date(value + "T00:00:00.000Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return isoDay(date);
+}
+function hebrewDate(value) {
+  return new Intl.DateTimeFormat("he-IL-u-ca-hebrew", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jerusalem"
+  }).format(new Date(value + "T12:00:00.000Z"));
+}
+function tribalLabel(value) {
+  return ({ COHEN: "כהן", LEVI: "לוי", ISRAEL: "ישראל", UNKNOWN: "לא ידוע", NOT_APPLICABLE: "לא רלוונטי" })[value] || value || "לא ידוע";
+}
+function confirmationLabel(value) {
+  return value === "YES" ? "מעוניין בעלייה" :
+    value === "NO" ? "לא מעוניין בעלייה" :
+    value === "PENDING" ? "ממתין להודעת אימות" : "";
+}
+function activeStandingOrder(value) {
+  const progress = String(value ?? "").normalize("NFC").trim();
+  if (/^ללא\s+הגבלה$/i.test(progress)) return true;
+  const match = progress.match(/^(\d+)\s*\/\s*(\d+)$/);
+  return Boolean(match && Number(match[1]) < Number(match[2]));
+}
+function buildRoster(events) {
+  const roster = new Map();
+  for (const raw of events) {
+    const weekday = new Date(raw.eventDate + "T00:00:00.000Z").getUTCDay();
+    const date = new Date(raw.eventDate + "T00:00:00.000Z");
+    date.setUTCDate(date.getUTCDate() - (weekday === 6 ? 0 : weekday + 1));
+    const shabbatDate = isoDay(date);
+    const head = {
+      personId: raw.head.personId,
+      personName: raw.head.personName,
+      tribalStatus: raw.head.tribalStatus || "UNKNOWN"
+    };
+    const add = (person, code) => {
+      const key = shabbatDate + "|" + person.personId;
+      let entry = roster.get(key);
+      if (!entry) {
+        entry = {
+          shabbatDate, familyId: raw.familyId, familyName: raw.familyName,
+          personId: person.personId, personName: person.personName,
+          tribalStatus: person.tribalStatus || "UNKNOWN",
+          needsReview: (person.tribalStatus || "UNKNOWN") === "UNKNOWN", reasons: []
+        };
+        roster.set(key, entry);
+      }
+      entry.reasons.push({
+        code, eventType: raw.eventType, eventDate: raw.eventDate,
+        hebrewDate: raw.hebrewDate || null, subjectPersonId: raw.subjectPersonId,
+        subjectName: raw.subjectName
+      });
+    };
+    if (raw.eventType === "YAHRZEIT") add(head, "HEAD_FOR_YAHRZEIT");
+    else if (raw.subjectRole === "CHILD" && raw.subjectGender === "M" && Number.isInteger(raw.subject_age) && raw.subject_age >= 13) {
+      add({ personId: raw.subjectPersonId, personName: raw.subjectName, tribalStatus: raw.subjectTribalStatus || "UNKNOWN" }, "SON_BIRTHDAY_FROM_13");
+    } else add(head, "HEAD_FOR_FAMILY_BIRTHDAY");
+  }
+  return [...roster.values()].map(entry => ({
+    ...entry,
+    reasons: entry.reasons.sort((a,b) => a.eventDate.localeCompare(b.eventDate) || a.code.localeCompare(b.code))
+  })).sort((a,b) =>
+    a.shabbatDate.localeCompare(b.shabbatDate) ||
+    (TRIBAL_ORDER[a.tribalStatus] ?? 9) - (TRIBAL_ORDER[b.tribalStatus] ?? 9) ||
+    a.familyName.localeCompare(b.familyName, "he") ||
+    a.personName.localeCompare(b.personName, "he")
+  );
+}
+async function loadWeeklyRoster(env, shabbatDate, weekStart) {
+  const end = addDays(shabbatDate, 6);
+  const rowsResult = await env.FAMILY_DB.prepare(`
+    SELECT e.family_id,e.family_name,e.event_type,e.event_date,e.hebrew_date,
+      e.subject_role,e.subject_person_id,e.subject_name,e.subject_gender,e.subject_age,
+      e.subject_tribal_status,e.head_person_id,e.head_name,e.head_tribal_status
+    FROM event_occurrences e
+    JOIN families f ON f.family_id=e.family_id AND f.is_active=1
+    WHERE e.event_date>=? AND e.event_date<=? AND e.calculation_status='READY'
+    ORDER BY e.event_date,e.family_name,e.subject_name
+  `).bind(shabbatDate, end).all();
+  const events = (rowsResult.results || []).map(row => ({
+    familyId: row.family_id, familyName: row.family_name,
+    eventType: row.event_type, eventDate: row.event_date, hebrewDate: row.hebrew_date,
+    subjectRole: row.subject_role, subjectPersonId: row.subject_person_id,
+    subjectName: row.subject_name, subjectGender: row.subject_gender,
+    subject_age: row.subject_age, subjectTribalStatus: row.subject_tribal_status,
+    head: { personId: row.head_person_id, personName: row.head_name, tribalStatus: row.head_tribal_status }
+  }));
+  const roster = buildRoster(events);
+  const [orders, subsObject] = await Promise.all([
+    env.FAMILY_DB.prepare("SELECT person_id AS personId,payment_progress AS paymentProgress FROM standing_orders WHERE person_id IS NOT NULL").all(),
+    env.PRODUCT_IMAGES.get(SUBS_KEY)
+  ]);
+  const activePeople = new Set((orders.results || []).filter(x => activeStandingOrder(x.paymentProgress)).map(x => x.personId));
+  const subs = subsObject ? JSON.parse(await subsObject.text()) : { subs: {} };
+  const subscribedPeople = new Set(Object.values(subs.subs || {}).map(x => x?.identity?.personId).filter(Boolean));
+  for (const entry of roster) {
+    entry.isActiveCommunityMember = activePeople.has(entry.personId);
+    entry.hasNotificationSubscription = subscribedPeople.has(entry.personId);
+    const confirmationObject = await env.PRODUCT_IMAGES.get("aliyah-confirmations/" + weekStart + "/" + entry.personId + ".json");
+    const confirmation = confirmationObject ? JSON.parse(await confirmationObject.text()) : null;
+    entry.confirmation = confirmation ? { status: confirmation.status } : null;
+  }
+  return roster;
+}
+async function getParsha(shabbatDate) {
+  const params = new URLSearchParams({
+    v: "1", cfg: "json", start: shabbatDate, end: shabbatDate,
+    s: "on", i: "on", lg: "he-x-NoNikud", leyning: "off"
+  });
+  const response = await fetch("https://www.hebcal.com/hebcal?" + params.toString(), { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error("Hebcal request failed: " + response.status);
+  const payload = await response.json();
+  const item = (payload.items || []).find(x =>
+    x.date === shabbatDate && (x.category === "parashat" || /^פרשת\s/.test(x.title || "") || /^Parashat\s/.test(x.title || ""))
+  );
+  return item ? String(item.hebrew || item.title).replace(/^(פרשת|Parashat)\s*/, "").replace(/[\u0591-\u05C7]/g, "").trim() : "לא צוינה";
+}
+function makeWhatsAppText(roster, parsha, shabbatDate) {
+  const lines = [
+    "*עליות לתורה לשבת הקרובה*",
+    "פרשת " + parsha,
+    "שבת: " + hebrewDate(shabbatDate),
+    "",
+    "*רשימת העולים*"
+  ];
+  if (!roster.length) lines.push("אין מועמדים לעלייה לתורה.");
+  roster.forEach((entry, index) => {
+    lines.push(
+      "", (index + 1) + ". *" + entry.personName + "*",
+      "משפחה: " + (entry.familyName || "לא ידוע"),
+      "מעמד: " + tribalLabel(entry.tribalStatus),
+      "סטטוס אימות: " + (confirmationLabel(entry.confirmation?.status) || "טרם נשלחה בקשת אימות"),
+      "חבר קהילה פעיל: " + (entry.isActiveCommunityMember ? "כן" : "לא"),
+      "מנוי להתראות: " + (entry.hasNotificationSubscription ? "כן" : "לא")
+    );
+    for (const reason of entry.reasons || []) {
+      lines.push(
+        (reason.eventType === "YAHRZEIT" ? "אזכרה" : "יום הולדת") + " של " +
+        (reason.subjectName || "בן משפחה") + " · " + hebrewDate(reason.eventDate) +
+        (reason.hebrewDate ? " (" + reason.hebrewDate + ")" : "")
+      );
+    }
+    if (entry.needsReview) lines.push("⚠️ נדרש בירור: מעמד כהן/לוי/ישראל אינו ידוע.");
+  });
+  lines.push("", "המידע מתייחס לעולים לשבת הנוכחית בלבד.", "הופק מאתר הרשקופ שול.");
+  return lines.join("\n");
+}
 async function vapidAuthorization(env, endpoint) {
   const object = await env.PRODUCT_IMAGES.get(VAPID_KEY);
   if (!object) throw new Error("Push VAPID keys are missing from R2");
@@ -26,63 +174,58 @@ async function vapidAuthorization(env, endpoint) {
   const key = await crypto.subtle.importKey("jwk", stored.privateJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const header = b64url(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
   const claims = b64url(enc.encode(JSON.stringify({
-    aud: new URL(endpoint).origin,
-    exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+    aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600,
     sub: "https://hershkop-shul.pages.dev/"
   })));
   const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(header + "." + claims)));
-  return "vapid t=" + header + "." + claims + "." + b64url(signature) + ", k=" + stored.publicKey;
+  return "vapid t=" + header + "." + claims + "." + b64url(signature);
 }
-
 async function sendPing(env, endpoint) {
-  return fetch(endpoint, {
-    method: "POST",
-    headers: { Authorization: await vapidAuthorization(env, endpoint), TTL: "86400", Urgency: "normal" }
-  });
+  return fetch(endpoint, { method: "POST", headers: { Authorization: await vapidAuthorization(env, endpoint), TTL: "86400", Urgency: "normal" } });
 }
-
 async function runReminder(env, dateKey) {
   if (await env.PRODUCT_IMAGES.get("weekly-gabbai-reminder-sent/" + dateKey + ".json")) return { skipped: "already-sent" };
-
-  const result = await env.FAMILY_DB.prepare(
-    "SELECT person_id AS id FROM persons WHERE is_active=1 AND replace(replace(replace(replace(replace(phone_number,' ',''),'-',''),'(',''),')',''),'+','') LIKE ?"
-  ).bind("%" + GABBAI_PHONE_SUFFIX).all();
-  const personIds = new Set((result.results || []).map(row => row.id).filter(Boolean));
+  const localDate = dateKey;
+  const shabbatDate = addDays(localDate, 1);
+  const weekStart = addDays(shabbatDate, -6);
+  const [personResult, object] = await Promise.all([
+    env.FAMILY_DB.prepare(
+      "SELECT person_id AS id FROM persons WHERE is_active=1 AND replace(replace(replace(replace(replace(phone_number,' ',''),'-',''),'(',''),')',''),'+','') LIKE ?"
+    ).bind("%" + GABBAI_PHONE_SUFFIX).all(),
+    env.PRODUCT_IMAGES.get(SUBS_KEY)
+  ]);
+  const personIds = new Set((personResult.results || []).map(row => row.id).filter(Boolean));
   if (!personIds.size) throw new Error("Gabbai phone number was not found in active community records");
-
-  const object = await env.PRODUCT_IMAGES.get(SUBS_KEY);
   if (!object) throw new Error("Push subscribers file is missing from R2");
   const subscribers = JSON.parse(await object.text());
-  if (!subscribers || !subscribers.subs || typeof subscribers.subs !== "object") throw new Error("Push subscribers file has an invalid format");
+  if (!subscribers?.subs || typeof subscribers.subs !== "object") throw new Error("Push subscribers file has an invalid format");
+  const targets = Object.entries(subscribers.subs).filter(([, sub]) => personIds.has(sub?.identity?.personId));
+  if (!targets.length) throw new Error("Gabbai has no active push subscription linked to the phone number");
 
-  const messageText = "תזכורת: יש לקבל את רשימת העולים לתורה לשבת הקרובה.";
+  const [roster, parsha] = await Promise.all([
+    loadWeeklyRoster(env, shabbatDate, weekStart),
+    getParsha(shabbatDate)
+  ]);
+  const messageText = makeWhatsAppText(roster, parsha, shabbatDate);
   const whatsappUrl = "https://wa.me/" + GABBAI_WHATSAPP + "?text=" + encodeURIComponent(messageText);
   const message = {
-    cat: "aliyah",
-    title: "תזכורת לגבאי",
-    body: "בוקר טוב, תזכורת לקבלת רשימת העולים לתורה לשבת הקרובה.",
+    cat: "aliyah", title: "תזכורת לגבאי",
+    body: "בוקר טוב, רשימת העולים לתורה לשבת הקרובה מוכנה לצפייה ולשליחה ב-WhatsApp.",
     url: "/aliyot.html",
     actions: [{ action: "weekly-gabbai-whatsapp", title: "פתיחת WhatsApp" }],
     data: { kind: "weekly-gabbai-reminder", url: "/aliyot.html", whatsappUrl },
     at: Date.now()
   };
-
-  const targets = Object.entries(subscribers.subs).filter(([, sub]) => personIds.has(sub?.identity?.personId));
-  if (!targets.length) throw new Error("Gabbai has no active push subscription linked to the phone number");
-
   for (const [, sub] of targets) sub.outbox = (sub.outbox || []).concat(message).slice(-5);
   await env.PRODUCT_IMAGES.put(SUBS_KEY, JSON.stringify(subscribers), {
     httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" }
   });
-
   const responses = await Promise.allSettled(targets.map(([, sub]) => sendPing(env, sub.endpoint)));
-  const accepted = [];
-  const dead = [];
+  const accepted = [], dead = [];
   responses.forEach((response, index) => {
     if (response.status === "fulfilled" && response.value.status >= 200 && response.value.status < 300) accepted.push(index);
     else if (response.status === "fulfilled" && [404, 410].includes(response.value.status)) dead.push(index);
   });
-
   if (dead.length) {
     const freshObject = await env.PRODUCT_IMAGES.get(SUBS_KEY);
     const fresh = freshObject ? JSON.parse(await freshObject.text()) : { subs: {} };
@@ -92,13 +235,12 @@ async function runReminder(env, dateKey) {
     });
   }
   if (!accepted.length) throw new Error("Push delivery failed for the gabbai's devices");
-
   await env.PRODUCT_IMAGES.put("weekly-gabbai-reminder-sent/" + dateKey + ".json", JSON.stringify({
-    date: dateKey, sentAt: new Date().toISOString(), devices: accepted.length
+    date: dateKey, sentAt: new Date().toISOString(), devices: accepted.length,
+    shabbatDate, rosterCount: roster.length, parsha
   }), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" } });
-  return { sent: accepted.length };
+  return { sent: accepted.length, rosterCount: roster.length, parsha };
 }
-
 export default {
   async scheduled(controller, env, ctx) {
     const local = ilTime(controller.scheduledTime);
@@ -109,7 +251,5 @@ export default {
       throw error;
     }));
   },
-  async fetch() {
-    return new Response("Weekly gabbai reminder worker is active.", { status: 200 });
-  }
+  async fetch() { return new Response("Weekly gabbai reminder worker is active.", { status: 200 }); }
 };
