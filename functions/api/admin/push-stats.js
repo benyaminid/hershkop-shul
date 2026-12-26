@@ -89,13 +89,28 @@ export async function onRequest({ request, env }) {
       for (const variant of normalizedGroup) firstNameGroupByVariant.set(variant, normalizedGroup);
     }
 
+    // Curated surname spelling variants. Keep these explicit rather than using
+    // broad fuzzy matching, which could incorrectly identify another family.
+    const lastNameGroups = [
+      ["קאפלושניק", "קפלושניק"]
+    ];
+    const lastNameGroupByVariant = new Map();
+    for (const group of lastNameGroups) {
+      const normalizedGroup = [...new Set(group.map(normalizeProfileName))];
+      for (const variant of normalizedGroup) lastNameGroupByVariant.set(variant, normalizedGroup);
+    }
+
     for (const person of people) {
       const firstName = normalizeProfileName(person.firstName);
       const lastName = normalizeProfileName(person.lastName);
       if (!firstName || !lastName) continue;
-      addProfileNameMatch([firstName, lastName].join(" "), person.id);
-      const variants = firstNameGroupByVariant.get(firstName) || [firstName];
-      for (const variant of variants) addProfileNameMatch([variant, lastName].join(" "), person.id);
+      const firstVariants = firstNameGroupByVariant.get(firstName) || [firstName];
+      const lastVariants = lastNameGroupByVariant.get(lastName) || [lastName];
+      for (const firstVariant of firstVariants) {
+        for (const lastVariant of lastVariants) {
+          addProfileNameMatch([firstVariant, lastVariant].join(" "), person.id);
+        }
+      }
     }
     const adminPerson = new Map((adminMembersResult.results || []).map(row => [row.adminId, row.personId]));
 
