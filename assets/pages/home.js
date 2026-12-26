@@ -202,13 +202,13 @@ function relinkPushAfterGoogleLogin(){
 function updateGoogleHeaderState(authenticated){var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
 window.HSQuickGoogleLogin=function(){window.HSGoogleQuickPrompt=true;if(location.hash!=="#links"){location.hash="#links";return;}setupLinksGoogle();if(window.google&&google.accounts&&google.accounts.id){setTimeout(function(){google.accounts.id.prompt();window.HSGoogleQuickPrompt=false;},250);}};
 function setupLinksGoogle(){
-  var host=document.getElementById("links-google-signin"),status=document.getElementById("links-google-status"),title=document.getElementById("links-google-title"),hint=document.getElementById("links-google-hint"),adminTools=document.getElementById("links-admin-tools");
+  var host=document.getElementById("links-google-signin"),status=document.getElementById("links-google-status"),title=document.getElementById("links-google-title"),hint=document.getElementById("links-google-hint"),adminTools=document.getElementById("links-admin-tools"),adminNav=document.getElementById("admin-nav-link");
   if(host&&host.dataset.ready==="1")return;
   if(host)host.dataset.ready="1";
   fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("session");return r.json()}).then(function(s){
     var authenticated=!!s.authenticated;
     updateGoogleHeaderState(authenticated);
-    if(adminTools)adminTools.hidden=!(authenticated&&s.role==="ADMIN");
+    var isAdmin=authenticated&&s.role==="ADMIN";if(adminTools)adminTools.hidden=!isAdmin;if(adminNav)adminNav.hidden=!isAdmin;
     if(authenticated){
       if(title)title.textContent="התחברת באמצעות Google";
       if(hint)hint.remove();
@@ -233,10 +233,12 @@ function setupLinksGoogle(){
     });
   }).catch(function(err){
     if(adminTools)adminTools.hidden=true;
+    if(adminNav)adminNav.hidden=true;
     if(status)status.textContent="לא ניתן לבדוק הרשאות מנהל. נסו לרענן את הדף.";
     console.error("Links admin access check failed:",err);
   });
 }
+setupLinksGoogle();
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(".birthday-cta");if(!a)return;e.preventDefault();if(a.dataset.checking==="1")return;a.dataset.checking="1";fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("session");return r.json()}).then(function(d){if(d&&d.authenticated){location.href=a.id==="family-profile-link"?"./family.html":a.id==="family-donations-link"?"./family-donations.html?rev=3":a.id==="whatsapp-group-link"?a.href:"./birthdays.html";return}if(a.id==="whatsapp-group-link"){var login=document.querySelector(".links-login");if(login)login.scrollIntoView({behavior:"smooth",block:"center"})}showBirthdayToast()}).catch(showBirthdayToast).finally(function(){a.dataset.checking="0"})});
 function showBirthdayToast(){var t=document.getElementById("birthday-toast");if(!t){t=document.createElement("div");t.id="birthday-toast";t.className="birthday-toast";t.setAttribute("role","status");t.setAttribute("aria-live","polite");document.body.appendChild(t)}t.textContent="נדרשת התחברות לצפייה בדף";t.classList.add("show");clearTimeout(t._hideTimer);t._hideTimer=setTimeout(function(){t.classList.remove("show")},3200)}
 function pageRender(k){var p=PAGES[k];if(k==="fathers")setTimeout(refreshWinnerStatus,0);if(k==="bulletin"){var pt=String(p.t).split(" – ");document.getElementById(k).innerHTML='<div class="bh"><h1>'+em(pt[0])+'</h1>'+(pt[1]?'<span class="bp">'+em(pt.slice(1).join(" – "))+'</span>':'')+'</div>'+bullHtml()+(cloud?'<p><button class="btn alt" data-edit="bulletin">✏ עריכת העלון</button></p>':'');fbInit();return}
