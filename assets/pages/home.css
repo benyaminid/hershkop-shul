@@ -399,11 +399,15 @@ input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 #tiles a:nth-of-type(4) .tile-visual img{animation-delay:-9s;animation-direction:alternate-reverse}
 
 
-/* הרש-קישורים: מרווחים אחידים, כפתורים ממוסגרים וללא שטח ריק מיותר בתחתית */
+
+
+/* הרש-קישורים: מסגרת כחולה עדינה ומרווח אחיד בין כל הכפתורים */
 #links .panel{margin:0 0 12px;padding:0;background:none;border:0;box-shadow:none}
-#links .panel p{margin:0}
-#links .panel:last-of-type{margin-bottom:0}
-#links .lnk{border:1px solid var(--gold2);box-shadow:0 4px 12px rgba(31,58,104,.22)}
-#links .lnk:hover{box-shadow:0 7px 16px rgba(31,58,104,.3)}
+#links .panel p{margin:0 0 12px}
+#links .panel p:last-child{margin-bottom:0}
+#links .lnk{border:1px solid #516d96;box-shadow:0 4px 10px rgba(31,58,104,.35)}
+#links .lnk:hover{box-shadow:0 7px 14px rgba(31,58,104,.45)}
+#links .birthday-cta{margin:0 0 12px}
+#links .links-admin-tools{margin:0 0 12px}
 main:has(#links.sec.on){padding-bottom:18px}
 main:has(#links.sec.on)+footer{padding-top:14px;padding-bottom:18px}
