@@ -1,4 +1,4 @@
-const CACHE="hershkop-shul-v306";
+const CACHE="hershkop-shul-v307";
 const CORE=["./","./manifest.webmanifest"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
@@ -24,6 +24,26 @@ self.addEventListener("notificationclick",event=>{
   const notification=event.notification;
   const data=notification.data||{};
   notification.close();
+  if(data.kind==="birthday-aliyah-request"&&event.action==="birthday-aliyah-approve"){
+    event.waitUntil((async()=>{
+      try{
+        const sub=await self.registration.pushManager.getSubscription();
+        if(!sub)return;
+        const response=await fetch("/api/push/birthday-aliyah-response",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({endpoint:sub.endpoint,requestId:data.requestId,token:data.token}),
+          cache:"no-store"
+        });
+        const result=await response.json().catch(()=>({}));
+        await self.registration.showNotification(response.ok?"בקשת העלייה אושרה":"לא ניתן לאשר את בקשת העלייה",{
+          body:response.ok?"אישרת את בקשת העלייה לתורה לשבת הקרובה.":(result.error||"נסה שוב או פנה למנהל האתר."),
+          tag:"birthday-aliyah-approved-"+data.requestId,
+          dir:"rtl",lang:"he",vibrate:[200,100,200],data:{url:"/aliyot.html"}
+        });
+      }catch(e){}
+    })());
+    return;
+  }
   if(data.kind==="aliyah-confirmation"&&(event.action==="aliyah-yes"||event.action==="aliyah-no")){
     event.waitUntil((async()=>{
       try{
