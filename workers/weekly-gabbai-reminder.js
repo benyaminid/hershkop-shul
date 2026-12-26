@@ -363,10 +363,10 @@ async function runBirthdayGreetings(env, dateKey) {
 export default {
   async scheduled(controller, env, ctx) {
     const local=ilTime(controller.scheduledTime);
-    const isOneOffTest=controller.cron==="42 21 26 12 *";
+    const isOneOffTest=controller.cron==="12 22 26 12 *";
     const dateKey=local.year+"-"+local.month+"-"+local.day;
     if(isOneOffTest){
-      ctx.waitUntil(runReminder(env,dateKey,{shabbatDate:"2027-01-02",dedupeKey:"one-off-test-20261226-2142"}).catch(error=>{
+      ctx.waitUntil(runReminder(env,dateKey,{shabbatDate:"2027-01-02",dedupeKey:"one-off-test-20261227-0012"}).catch(error=>{
         console.error(JSON.stringify({event:"weekly_gabbai_reminder_test_failed",date:dateKey,error:error?.message||"UnknownError"}));throw error;
       }));
       return;
