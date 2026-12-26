@@ -35,7 +35,7 @@ function exportRosterToGabai(){
     unassigned.forEach((item,index)=>lines.push((review.length+index+1)+". "+(item.familyName||"משפחה לא ידועה")+" · "+(item.subjectName||"שם לא ידוע")+" · "+(item.eventType==="YAHRZEIT"?"אזכרה":"יום הולדת")+" · "+(item.sourceDate||"תאריך לא ידוע")+" · "+reviewReasonLabel(item.reason)));
   }
   lines.push("","הנתונים הופקו מרשימת העליות באתר הרשקופ שול.");
-  const url="https://wa.me/97258679770?text="+encodeURIComponent(lines.join("\n"));
+  const url="https://wa.me/972586796770?text="+encodeURIComponent(lines.filter(Boolean).join(" | "));
   window.open(url,"_blank","noopener");
 }
 
