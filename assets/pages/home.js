@@ -192,6 +192,13 @@ function stk(x){if(x.s==null||x.s==="")return "";if(x.s>0)return '<div class="st
 function em(s){return esc(s).replace(/\*([^*\n]+)\*/g,"<strong>$1</strong>")}
 function ruleBody(s){return String(s||"").split("\n").map(function(l){return l.trim()?'<p>'+em(l)+'</p>':''}).join("")}
 function ruleCard(title,body){return '<details class="panel rules-panel"><summary>'+em(title.replace(/\\*$/,""))+'</summary><div class="rules-content">'+ruleBody(body)+'</div></details>'}
+function relinkPushAfterGoogleLogin(){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window))return Promise.resolve();
+ return Promise.race([navigator.serviceWorker.ready,new Promise(function(resolve){setTimeout(function(){resolve(null)},5000)})])
+  .then(function(reg){if(!reg)return null;return reg.pushManager.getSubscription()})
+  .then(function(sub){if(!sub)return null;return fetch("/api/push/subscribe",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",endpoint:sub.endpoint})}).then(function(r){return r.json().catch(function(){return {}})})})
+  .catch(function(){return null});
+}
 function setupLinksGoogle(){
  var host=document.getElementById("links-google-signin"),status=document.getElementById("links-google-status"),title=document.getElementById("links-google-title"),hint=document.getElementById("links-google-hint"),adminTools=document.getElementById("links-admin-tools");
  var donationsLink=document.getElementById("family-donations-link");
@@ -212,6 +219,7 @@ function setupLinksGoogle(){
      status.textContent="מתחבר...";
      fetch("/api/family/auth/google",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:x.credential,nonce:c.nonce})})
       .then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"ההתחברות נכשלה");return d})})
+      .then(function(d){return relinkPushAfterGoogleLogin().then(function(){return d})})
       .then(function(d){if(d.role!=="ADMIN")return;return fetch("/api/family/admin/normalize-imported",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw Error("ההתחברות הצליחה, אך סנכרון אנשי הקשר דורש בדיקת מנהל")})})
       .then(function(){location.reload()}).catch(function(err){status.textContent=err.message});
     }});
