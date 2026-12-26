@@ -24,6 +24,7 @@
   +'#hs-push .hd{text-align:center;margin:0 0 6px;padding:0 28px 5px;border-bottom:1px solid rgba(243,213,138,.2)}'
   +'#hs-push .hd h2{margin:0 0 5px;font-size:1.32rem;font-weight:800;line-height:1.25;color:#f3d58a;text-shadow:0 2px 12px rgba(217,170,72,.16)}'
   +'#hs-push p.sub{margin:0;font-size:.84rem;color:#c0c7d4;line-height:1.4}'
+  +'#hs-push .current-status{margin:0 0 4px;font-size:.82rem;font-weight:800;line-height:1.35}'
   +'#hs-push .xbtn{position:absolute;top:10px;left:10px;z-index:2;width:30px;height:30px;min-height:30px;padding:0;border-radius:11px;border:1px solid rgba(243,213,138,.35);background:rgba(255,255,255,.06);color:#f3d58a;font-size:1.35rem;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:none}'
   +'#hs-push .row{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:13px;padding:7px 10px;margin:0 0 3px;transition:border-color .2s,background .2s,box-shadow .2s}'
   +'#hs-push .row.on{border-color:rgba(217,170,72,.75);background:linear-gradient(110deg,rgba(201,151,28,.13),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(217,170,72,.08)}'
@@ -136,11 +137,27 @@
     else if(window.Notification&&Notification.permission==='denied')warn='הדפדפן מדווח כרגע שהרשאת ההתראות היא "חסומה". גם אם רק סגרת או התעלמת מבקשת האישור, ייתכן שהדפדפן שינה את מצב ההרשאה. כדי להציג שוב את בקשת האישור, צריך לאפס את הרשאת האתר בהגדרות הדפדפן.';
     var ov=document.createElement('div');
     ov.id='hs-push';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
-    ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
+    ov.innerHTML='<div class="pc"><button type="button" class="xbtn" id="hs-x" aria-label="סגירה">&times;</button><div class="hd"><h2>🔔 התראות מהאתר</h2><p class="current-status" id="hs-current-status" aria-live="polite">בודק את מצב ההתראות...</p><p class="sub">בחרו על מה לקבל התראה, ומתי.</p></div>'+rows
       +'<div class="msg'+(warn?' err':'')+'">'+esc(warn)+'</div>'
       +'<div class="btns"><button type="button" class="test" id="hs-test">בדיקת התראות</button><button type="button" class="help" id="hs-help" aria-expanded="false" style="display:none">עזרה בהפעלת התראות</button><button type="button" class="pri" id="hs-save">שמירת העדפות</button></div><div class="helpbox" id="hs-helpbox" role="region" aria-label="עזרה בהפעלת התראות"></div><p class="shab"><strong>לא יישלחו הודעות בשבתות וחגים (לפי שעון ישראל)</strong></p><div class="state-legend" aria-label="הסבר סימוני מצב ההתראות"><span><b class="red">×</b> ההרשאה חסומה</span><span><b class="red">✓</b> הרשאה כללית מנוי לא פעיל</span><span><b class="orange">✓</b> הרשאה כללית אין קישור למשתמש</span><span><b class="green">✓</b> הרשאה פרטית מקושרת למשתמש</span></div></div>';
     document.body.appendChild(ov);
     var msg=ov.querySelector('.msg');
+    var currentStatus=ov.querySelector('#hs-current-status');
+    function showCurrentStatus(symbol,color,label){currentStatus.textContent=symbol+' '+label;currentStatus.style.color=color==='green'?'#35c477':color==='red'?'#f05a65':'#e3a72e'}
+    function refreshCurrentStatus(){
+      if(!supported||!window.Notification||!navigator.serviceWorker){showCurrentStatus('×','red','הדפדפן אינו תומך בהתראות');return}
+      var permission=Notification.permission;
+      if(permission==='denied'){showCurrentStatus('×','red','ההרשאה חסומה בדפדפן');return}
+      if(permission!=='granted'){showCurrentStatus('-','orange','טרם ניתנה החלטה לגבי הרשאת הדפדפן');return}
+      getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
+        if(!sub){showCurrentStatus('✓','red','הרשאת דפדפן מאושרת אך מנוי Push אינו פעיל');return}
+        return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(status){
+          if(status&&status.identityLinked)showCurrentStatus('✓','green','ההתראות פעילות והמכשיר מקושר למשתמש');
+          else showCurrentStatus('✓','orange','ההתראות פעילות, אך המכשיר אינו מקושר למשתמש');
+        }).catch(function(){showCurrentStatus('✓','orange','ההרשאה ניתנה, אך לא ניתן לבדוק כרגע את קישור המכשיר למשתמש')});
+      }).catch(function(){showCurrentStatus('✓','red','לא ניתן לבדוק אם מנוי ההתראות פעיל')});
+    }
+    refreshCurrentStatus();
     function say(t,err){msg.textContent=t;msg.className='msg'+(err?' err':'')}
     function markSel(row,h){[].forEach.call(row.querySelectorAll('.it'),function(it){it.classList.toggle('sel',Number(it.getAttribute('data-h'))===h)})}
     function syncWheel(row){var sel=row.querySelector('.hr'),w=row.querySelector('.wheel'),h=parseInt(sel.value,10);w.scrollTop=(h-HOUR_MIN)*ITEM;markSel(row,h)}
