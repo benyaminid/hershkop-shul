@@ -1,3 +1,4 @@
+import { quietEndIfActive } from "../functions/_lib/push.js";
 const SUBS_KEY = "push-subscribers.json";
 const VAPID_KEY = "push-vapid.json";
 const GABBAI_PHONE_SUFFIX = "586796770";
@@ -317,7 +318,8 @@ async function runBirthdayGreetings(env, dateKey) {
     "SELECT a.admin_id AS adminId,u.person_id AS personId FROM admin_users a JOIN user_permissions u ON lower(u.google_account_email)=lower(a.google_account_email) AND u.approval_status='APPROVED' AND u.is_active=1 WHERE a.is_active=1 AND u.person_id IS NOT NULL AND a.admin_id IN ("+adminIds.map(()=>"?").join(",")+")"
   ).bind(...adminIds).all():{results:[]};
   const adminPeople=new Map((adminRows.results||[]).map(x=>[x.adminId,x.personId]));
-  const targets=[];
+  const targets=[],quietUntil=quietEndIfActive(Date.now());
+  let queued=0;
   for(const [hash,sub] of Object.entries(subscribers.subs)){
     const id=sub?.identity?.personId||adminPeople.get(sub?.identity?.adminId);
     const person=id?people.get(id):null;if(!person)continue;
@@ -326,18 +328,23 @@ async function runBirthdayGreetings(env, dateKey) {
       :person.self.length
         ?(person.self.length===1?"מזל טוב, "+person.self[0]+"! מאחלים לך יום הולדת שמח! 🎂":"מזל טוב! מאחלים לכם יום הולדת שמח! 🎂")
         :"מזל טוב! היום יום ההולדת של "+person.children.join(" ו")+". 🎉";
-    sub.outbox=(sub.outbox||[]).concat({
+    const message={
       cat:"birthday",title:"יום הולדת שמח! 🎉",body,url:"/birthdays.html",
       actions:[{action:"birthday-page",title:"צפייה בימי ההולדת"}],
       data:{kind:"birthday-greeting",url:"/birthdays.html"},at:Date.now()
-    }).slice(-5);
-    targets.push({hash,endpoint:sub.endpoint});
+    };
+    if(quietUntil){sub.pending=(sub.pending||[]).concat({...message,dueAt:quietUntil}).slice(-20);queued++}
+    else{sub.outbox=(sub.outbox||[]).concat(message).slice(-5);targets.push({hash,endpoint:sub.endpoint})}
   }
-  if(!targets.length){
+  if(!targets.length&&!queued){
     await env.PRODUCT_IMAGES.put(sentKey,JSON.stringify({date:dateKey,sentAt:new Date().toISOString(),birthdays:birthdays.length,devices:0}));
     return {sent:0,birthdays:birthdays.length,reason:"no-linked-subscribers"};
   }
   await env.PRODUCT_IMAGES.put(SUBS_KEY,JSON.stringify(subscribers),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+  if(queued){
+    await env.PRODUCT_IMAGES.put(sentKey,JSON.stringify({date:dateKey,sentAt:new Date().toISOString(),birthdays:birthdays.length,queued}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+    return {sent:0,queued,birthdays:birthdays.length};
+  }
   const responses=await Promise.allSettled(targets.map(x=>sendPing(env,x.endpoint)));
   const accepted=[],dead=[];
   responses.forEach((r,i)=>{if(r.status==="fulfilled"&&r.value.status>=200&&r.value.status<300)accepted.push(i);else if(r.status==="fulfilled"&&[404,410].includes(r.value.status))dead.push(i)});
