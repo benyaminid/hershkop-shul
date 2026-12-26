@@ -1,5 +1,6 @@
 import { json, sameOrigin } from "../../_lib/admin-auth.js";
-import { principal } from "../../_family/google_auth.js";
+import { principal, emailFor } from "../../_family/google_auth.js";
+import { getPushSubscriptionPersonIds } from "../../_lib/push.js";
 import { rebuildEventOccurrences } from "../../_family/event_generation.js";
 import { sendBirthdayAliyahRequest } from "../../_lib/push.js";
 
@@ -29,6 +30,12 @@ export async function onRequest({ request, env }) {
   if (!user || !user.familyId) return json({ error: "נדרשת התחברות לחשבון משפחה" }, 401);
   if (!env.FAMILY_DB || !env.PRODUCT_IMAGES) return json({ error: "מאגר הקהילה או ההתראות אינו זמין" }, 503);
   try {
+    const email = await emailFor(request, env);
+    const member = email ? await env.FAMILY_DB.prepare("SELECT person_id AS personId FROM user_permissions WHERE lower(google_account_email)=lower(?) AND family_id=? AND approval_status='APPROVED' AND is_active=1 AND person_id IS NOT NULL LIMIT 1").bind(email, user.familyId).first() : null;
+    const subscribedPeople = await getPushSubscriptionPersonIds(env);
+    if (!member?.personId || !subscribedPeople.has(member.personId)) {
+      return json({ code: "PUSH_SUBSCRIPTION_REQUIRED", error: "כדי לשלוח בקשה לגבאי, חובה להפעיל התראות ולהירשם למנוי Push במכשיר הזה." }, 409);
+    }
     const raw = await request.text();
     if (raw.length > 4000) return json({ error: "הבקשה גדולה מדי" }, 413);
     const input = JSON.parse(raw);
