@@ -304,15 +304,22 @@
     if(permission==='denied'){setState('×','red','ההרשאה חסומה בדפדפן');return;}
     if(permission!=='granted'){setState('-','orange','טרם ניתנה החלטה לגבי הרשאת הדפדפן');return;}
     setState('✓','orange','אישור קבלת התראות בדפדפן');
-    Promise.all([
-      getReg().then(function(reg){return reg.pushManager.getSubscription()}),
-      fetch('/api/family/auth/session',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('session');return r.json()}).catch(function(){return{authenticated:false}})
-    ]).then(function(values){
-      var sub=values[0],session=values[1],identified=!!(session&&session.authenticated);
-      if(sub&&identified){setState('✓','green','הרשאת דפדפן ומנוי Push פעילים, משתמש מזוהה ב-Google');return;}
-      if(!identified)return;
-      if(!sub){
-        setState('✓','red','הרשאת דפדפן מאושרת אך מנוי Push נמחק או אינו פעיל');
+    getReg().then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
+      if(sub){
+        // Check the persistent server-side person link, not the current Google session.
+        return post('/api/push/subscribe',{action:'get',endpoint:sub.endpoint}).then(function(status){
+          if(status&&status.identityLinked){
+            setState('✓','green','הרשאת דפדפן, מנוי Push וקישור משתמש שמורים ופעילים');
+          }else{
+            setState('✓','orange','הרשאת דפדפן ומנוי Push פעילים, אך המכשיר אינו מקושר למשתמש');
+          }
+        }).catch(function(){
+          setState('✓','orange','הרשאת הדפדפן ניתנה, אך לא ניתן לבדוק כרגע את קישור המכשיר למשתמש');
+        });
+      }
+      return fetch('/api/family/auth/session',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('session');return r.json()}).catch(function(){return{authenticated:false}}).then(function(session){
+        if(!session||!session.authenticated)return;
+        setState('✓','red','הרשאת דפדפן מאושרת אך מנוי Push אינו פעיל');
         var retryKey='hs-push-auto-register-at',last=0;
         try{last=Number(sessionStorage.getItem(retryKey)||0)}catch(e){}
         if(Date.now()-last<30000)return;
@@ -320,9 +327,7 @@
         registerDefaultPush().then(function(){updateBellPushState()}).catch(function(error){
           setState('✓','red','מנוי Push לא פעיל: '+((error&&error.message)||'הרישום האוטומטי נכשל'));
         });
-        return;
-      }
-      setState('✓','green','הרשאת דפדפן ומנוי Push פעילים, משתמש מזוהה ב-Google');
+      });
     }).catch(function(){});
   }
 
