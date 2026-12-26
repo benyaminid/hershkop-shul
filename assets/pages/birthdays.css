@@ -51,4 +51,4 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 
 /* Keep the Torah aliyah request on one line and make the birthday greeting prominent */
 .greet-subtitle{font-size:clamp(1.85rem,7vw,2.5rem);line-height:1.2;white-space:nowrap;margin:8px 0 18px}
-.greet-actions #greetAliyah{white-space:nowrap;font-size:clamp(.82rem,4.5vw,1.08rem);padding-inline:8px;letter-spacing:-.2px}
+.greet-actions #greetAliyah{white-space:nowrap;font-size:1rem;padding-inline:8px;letter-spacing:normal}
