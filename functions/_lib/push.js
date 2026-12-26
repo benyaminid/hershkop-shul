@@ -253,10 +253,14 @@ export async function getPrefs(env, endpoint) {
 // Link an existing browser subscription to the authenticated account when settings are opened.
 // This repairs older subscriptions that were saved before identity linking was added.
 export async function linkSubscriptionIdentity(env, endpoint, identity) {
-  if (!identity || typeof identity !== "object") return false;
   const data = await loadSubs(env);
   const sub = data.subs[await hashEndpoint(endpoint)];
   if (!sub) return false;
+  // A stored identity remains valid after Google logout. Report its presence
+  // without exposing the linked person's identifiers to the browser.
+  if (!identity || typeof identity !== "object") {
+    return !!(sub.identity?.personId || sub.identity?.adminId);
+  }
   sub.identity = {
     ...(sub.identity || {}),
     personId: identity.personId || sub.identity?.personId || null,
