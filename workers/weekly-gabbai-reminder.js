@@ -280,11 +280,11 @@ async function runReminder(env, dateKey, options = {}) {
 export default {
   async scheduled(controller, env, ctx) {
     const local = ilTime(controller.scheduledTime);
-    const isOneOffTest = controller.cron === "8 21 26 12 *";
+    const isOneOffTest = controller.cron === "18 21 26 12 *";
     if (!isOneOffTest && (local.weekday !== "Fri" || Number(local.hour) !== 8)) return;
     const dateKey = local.year + "-" + local.month + "-" + local.day;
     const options = isOneOffTest
-      ? { shabbatDate: "2027-01-02", dedupeKey: "one-off-test-20261226-2108" }
+      ? { shabbatDate: "2027-01-02", dedupeKey: "one-off-test-20261226-2118" }
       : {};
     ctx.waitUntil(runReminder(env, dateKey, options).catch(error => {
       console.error(JSON.stringify({ event: isOneOffTest ? "weekly_gabbai_reminder_test_failed" : "weekly_gabbai_reminder_failed", date: dateKey, error: error?.message || "UnknownError" }));
