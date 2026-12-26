@@ -61,6 +61,12 @@
   +'#push-header-btn{width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(243,213,138,.42);border-radius:12px;background:rgba(255,255,255,.08);color:#f3d58a;font-size:1.25rem;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2);transition:background .2s,border-color .2s}'
   +'#push-header-btn:hover{background:rgba(243,213,138,.14);border-color:#f3d58a}'
   +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
+  +'#hs-google-header-btn{position:relative;width:42px;height:42px;min-width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(174,112,255,.5);border-radius:12px;background:rgba(111,55,190,.18);color:#fff;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2)}'
+  +'#hs-google-header-btn svg{width:25px;height:25px;display:block}'
+  +'#hs-google-header-btn .hs-google-state{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;display:grid;place-items:center;border:2px solid #080a10;border-radius:50%;font:900 11px/1 Arial,sans-serif;color:#fff;background:#b42332}'
+  +'#hs-google-header-btn[data-authenticated=true] .hs-google-state{background:#159447}'
+  +'#hs-google-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
+  +'#push-header-btn:focus-visible{outline:2px solid #f3d58a;outline-offset:3px}'
   +'@media(max-width:480px){#hs-push{padding:5px}#hs-push .pc{max-height:calc(100dvh - 10px);padding:11px 9px 8px;border-radius:17px}#hs-push .hd{margin-bottom:7px;padding-bottom:6px}#hs-push .hd h2{font-size:1.22rem}#hs-push .row{padding:7px 9px;margin-bottom:4px}#hs-push .btns{gap:6px}#hs-push button{padding:8px 7px;font-size:.88rem}}'
   +'#hs-push button.test{grid-column:1/-1}'
   +'#hs-push .btns #hs-help{grid-column:1/-1;width:100%;justify-self:stretch}'
@@ -267,6 +273,11 @@
     b.innerHTML='🔔';
     b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openModal()});
     burger.parentNode.insertBefore(b,burger);
+    var g=document.createElement('button');g.type='button';g.id='hs-google-header-btn';g.setAttribute('aria-label','התחברות מהירה באמצעות Google');g.title='התחברות באמצעות Google';
+    g.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#7138c8"/><circle cx="24" cy="17" r="7" fill="#fff"/><path d="M10 38c1.8-8 7-12 14-12s12.2 4 14 12" fill="#fff"/></svg><span class="hs-google-state" aria-hidden="true">×</span>';
+    g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(window.HSQuickGoogleLogin)window.HSQuickGoogleLogin();else location.hash='#links'});
+    burger.parentNode.insertBefore(g,b);
+    fetch('/api/family/auth/session',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('session');return r.json()}).then(function(s){g.dataset.authenticated=s.authenticated?'true':'false';g.querySelector('.hs-google-state').textContent=s.authenticated?'✓':'×';g.setAttribute('aria-label',s.authenticated?'חשבון Google מחובר':'התחברות מהירה באמצעות Google')}).catch(function(){g.dataset.authenticated='false';g.querySelector('.hs-google-state').textContent='×'});
   }
   function start(){inject();setTimeout(inject,1500);setTimeout(inject,4000)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
