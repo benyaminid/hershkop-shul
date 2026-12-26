@@ -138,7 +138,10 @@ export async function onRequest({ request, env }) {
       if (!sub?.endpoint) continue;
       activeSubscriptions++;
       const endpointHash = await hashEndpoint(sub.endpoint);
-      const linkedIdentity = sub?.identity || devicesByEndpointHash.get(endpointHash) || {};
+      const linkedIdentity = {
+        ...(devicesByEndpointHash.get(endpointHash) || {}),
+        ...(sub?.identity || {})
+      };
       const key = personKey(linkedIdentity);
       if (key) subscribedPeople.add(key);
       else unlinkedDevices++;
