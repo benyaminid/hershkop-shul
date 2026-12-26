@@ -37,7 +37,7 @@ function hebrewNumeral(value) {
   return parts.join("");
 }
 function markedHebrewNumeral(value) {
-  return value.length === 1 ? value + "׳" : value.slice(0, -1) + "״" + value.slice(-1);
+  return value.length === 1 ? value + "’" : value.slice(0, -1) + "״" + value.slice(-1);
 }
 function hebrewDateWords(value) {
   const date = new Date(value + "T12:00:00.000Z");
