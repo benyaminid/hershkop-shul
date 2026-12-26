@@ -187,11 +187,11 @@ async function vapidAuthorization(env, endpoint) {
 async function sendPing(env, endpoint) {
   return fetch(endpoint, { method: "POST", headers: { Authorization: await vapidAuthorization(env, endpoint), TTL: "86400", Urgency: "normal" } });
 }
-async function runReminder(env, dateKey) {
-  if (await env.PRODUCT_IMAGES.get("weekly-gabbai-reminder-sent/" + dateKey + ".json")) return { skipped: "already-sent" };
-  const localDate = dateKey;
-  const shabbatDate = addDays(localDate, 1);
+async function runReminder(env, dateKey, options = {}) {
+  const shabbatDate = options.shabbatDate || addDays(dateKey, 1);
   const weekStart = addDays(shabbatDate, -6);
+  const dedupeKey = options.dedupeKey || dateKey;
+  if (await env.PRODUCT_IMAGES.get("weekly-gabbai-reminder-sent/" + dedupeKey + ".json")) return { skipped: "already-sent" };
   const [personResult, object] = await Promise.all([
     env.FAMILY_DB.prepare(
       "SELECT person_id AS id FROM persons WHERE is_active=1 AND replace(replace(replace(replace(replace(phone_number,' ',''),'-',''),'(',''),')',''),'+','') LIKE ?"
@@ -239,8 +239,8 @@ async function runReminder(env, dateKey) {
     });
   }
   if (!accepted.length) throw new Error("Push delivery failed for the gabbai's devices");
-  await env.PRODUCT_IMAGES.put("weekly-gabbai-reminder-sent/" + dateKey + ".json", JSON.stringify({
-    date: dateKey, sentAt: new Date().toISOString(), devices: accepted.length,
+  await env.PRODUCT_IMAGES.put("weekly-gabbai-reminder-sent/" + dedupeKey + ".json", JSON.stringify({
+    date: dateKey, dedupeKey, sentAt: new Date().toISOString(), devices: accepted.length,
     shabbatDate, rosterCount: roster.length, parsha
   }), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" } });
   return { sent: accepted.length, rosterCount: roster.length, parsha };
@@ -248,10 +248,14 @@ async function runReminder(env, dateKey) {
 export default {
   async scheduled(controller, env, ctx) {
     const local = ilTime(controller.scheduledTime);
-    if (local.weekday !== "Fri" || Number(local.hour) !== 8) return;
+    const isOneOffTest = controller.cron === "8 21 26 12 *";
+    if (!isOneOffTest && (local.weekday !== "Fri" || Number(local.hour) !== 8)) return;
     const dateKey = local.year + "-" + local.month + "-" + local.day;
-    ctx.waitUntil(runReminder(env, dateKey).catch(error => {
-      console.error(JSON.stringify({ event: "weekly_gabbai_reminder_failed", date: dateKey, error: error?.message || "UnknownError" }));
+    const options = isOneOffTest
+      ? { shabbatDate: "2027-01-02", dedupeKey: "one-off-test-20261226-2108" }
+      : {};
+    ctx.waitUntil(runReminder(env, dateKey, options).catch(error => {
+      console.error(JSON.stringify({ event: isOneOffTest ? "weekly_gabbai_reminder_test_failed" : "weekly_gabbai_reminder_failed", date: dateKey, error: error?.message || "UnknownError" }));
       throw error;
     }));
   },
