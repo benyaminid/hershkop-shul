@@ -138,9 +138,15 @@ export async function onRequest({ request, env }) {
       if (!sub?.endpoint) continue;
       activeSubscriptions++;
       const endpointHash = await hashEndpoint(sub.endpoint);
+      const browserIdentity = devicesByEndpointHash.get(endpointHash) || {};
+      const subscriptionIdentity = sub?.identity || {};
       const linkedIdentity = {
-        ...(devicesByEndpointHash.get(endpointHash) || {}),
-        ...(sub?.identity || {})
+        ...browserIdentity,
+        ...subscriptionIdentity,
+        personId: subscriptionIdentity.personId || browserIdentity.personId || null,
+        familyId: subscriptionIdentity.familyId || browserIdentity.familyId || null,
+        adminId: subscriptionIdentity.adminId || browserIdentity.adminId || null,
+        googleProfileName: subscriptionIdentity.googleProfileName || browserIdentity.googleProfileName || null
       };
       const key = personKey(linkedIdentity);
       if (key) subscribedPeople.add(key);
