@@ -11,7 +11,7 @@ function sundayForShabbat(s){const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.get
 function reviewReasonLabel(code){const labels={ACTIVE_HEAD_MISSING:"לא נמצא ראש בית אב פעיל במשפחה",SUNSET_STATUS_UNKNOWN:"לא צוין אם התאריך חל לאחר השקיעה",BIRTH_DATE_INCOMPLETE:"תאריך הלידה חסר או חלקי",HEBREW_BIRTH_DATE_INCOMPLETE:"תאריך הלידה העברי חסר או חלקי",AMBIGUOUS_ADAR:"חודש אדר לא הוגדר באופן חד-משמעי",BIRTH_DATE_ORIGIN_UNKNOWN:"לא ידוע אם תאריך הלידה הוזן כתאריך עברי או הומר מתאריך לועזי",YAHRZEIT_DATE_INCOMPLETE:"תאריך הפטירה חסר או חלקי",HEBREW_YAHRZEIT_DATE_INCOMPLETE:"תאריך הפטירה העברי חסר או חלקי",YAHRZEIT_DATE_ORIGIN_UNKNOWN:"לא ידוע אם תאריך הפטירה הוזן כתאריך עברי או הומר מתאריך לועזי",GREGORIAN_ADAR_YAHRZEIT_NEEDS_HEBREW_REVIEW:"תאריך האזכרה חל באדר לפי התאריך הלועזי ודורש אימות של התאריך העברי",GREGORIAN_ADAR_BIRTHDAY_NEEDS_HEBREW_REVIEW:"יום ההולדת חל באדר לפי התאריך הלועזי ודורש אימות של התאריך העברי",BIRTH_HEBREW_YEAR_OUT_OF_RANGE:"שנת הלידה העברית מחוץ לטווח השנים שניתן לחשב",DEATH_HEBREW_YEAR_OUT_OF_RANGE:"שנת הפטירה העברית מחוץ לטווח השנים שניתן לחשב",BIOLOGICAL_LINK_NOT_CONFIRMED:"הקשר הביולוגי בין ההורה לילד עדיין לא אושר",AGE_OUT_OF_RANGE:"הגיל שחושב אינו בטווח תקין",AGE_UNAVAILABLE:"לא ניתן לחשב את הגיל לפי הנתונים הקיימים",SOURCE_DATE_NOT_COMPLETE:"תאריך המקור חסר או לא הושלם",YAHRZEIT_ADAR_RULE_PENDING:"כלל חישוב האזכרה בחודש אדר דורש בדיקה",ADAR_I_30_COMMUNITY_OVERRIDE_REQUIRED:"נדרש אימות של כלל הקהילה לתאריך ל׳ באדר א׳",TRIBAL_STATUS_UNKNOWN:"מעמד כהן, לוי או ישראל של ראש המשפחה אינו ידוע",CALCULATION_NEEDS_REVIEW:"נדרשת בדיקה ידנית של חישוב התאריך"};return labels[code]||"נדרשת בדיקה ידנית של פרטי האירוע"}
 function statusName(x){return({COHEN:"כהן",LEVI:"לוי",ISRAEL:"ישראל",UNKNOWN:"לא ידוע",NOT_APPLICABLE:"לא רלוונטי"})[x]||x||"לא ידוע"}
 function reasonText(reasons){return reasons.map(r=>r.eventType==="YAHRZEIT"?"פטירה של "+(r.subjectName||"קרוב משפחה"):"יומולדת ל"+(r.subjectName||"בן משפחה")).join(" וגם ")}
-function confirmationLabel(status){return status==="YES"?"מעוניין בעלייה":status==="NO"?"לא מעוניין בעלייה":""}
+function confirmationLabel(status){return status==="YES"?"מעוניין בעלייה":status==="NO"?"לא מעוניין בעלייה":status==="PENDING"?"ממתין להודעת אימות":""}
 let activeWeek="";
 const confirmationRequestsInFlight=new Set();
 function getConfirmationStatus(row,personId){
@@ -35,7 +35,7 @@ async function refreshConfirmationStatuses(){
       const tag=$("response-status-"+entry.personId);
       let send=$("send-status-"+entry.personId);
       const status=entry.confirmation?.status||"";
-      if(tag){tag.textContent=confirmationLabel(status);tag.className="aliyah-response-tag "+(status==="YES"?"response-yes":status==="NO"?"response-no":"");tag.hidden=!confirmationLabel(status);}
+      if(tag){tag.textContent=confirmationLabel(status);tag.className="aliyah-response-tag "+(status==="YES"?"response-yes":status==="NO"?"response-no":status==="PENDING"?"response-pending":"");tag.hidden=!confirmationLabel(status);}
       if(status){
         const row=tag?.closest(".entry")?.querySelector(".confirmation-row");
         if(row)send=getConfirmationStatus(row,entry.personId);
