@@ -42,3 +42,8 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 
 /* A more cheerful, rounded birthday subtitle */
 .greet-subtitle{font-family:"Rubik",Heebo,Arial,sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:.2px;color:#ffdc78;text-shadow:0 2px 12px #f2c75c55;transform:rotate(-1deg)}
+
+/* Larger celebrant name and personal birthday wish */
+.greet-names{font-size:1.75rem;line-height:1.45;margin:18px 0;font-weight:800}
+.greet-blessing{font-size:1.3rem;line-height:2;margin:0 auto 20px;max-width:420px;font-weight:600}
+@media(max-width:560px){.greet-names{font-size:1.6rem}.greet-blessing{font-size:1.2rem;line-height:1.9}}
