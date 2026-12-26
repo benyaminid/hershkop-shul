@@ -124,17 +124,21 @@ async function loadWeeklyRoster(env, shabbatDate, weekStart) {
   return roster;
 }
 async function getParsha(shabbatDate) {
-  const params = new URLSearchParams({
-    v: "1", cfg: "json", start: shabbatDate, end: shabbatDate,
-    s: "on", i: "on", lg: "he-x-NoNikud", leyning: "off"
-  });
-  const response = await fetch("https://www.hebcal.com/hebcal?" + params.toString(), { signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw new Error("Hebcal request failed: " + response.status);
-  const payload = await response.json();
-  const item = (payload.items || []).find(x =>
-    x.date === shabbatDate && (x.category === "parashat" || /^פרשת\s/.test(x.title || "") || /^Parashat\s/.test(x.title || ""))
-  );
-  return item ? String(item.hebrew || item.title).replace(/^(פרשת|Parashat)\s*/, "").replace(/[\u0591-\u05C7]/g, "").trim() : "לא צוינה";
+  try {
+    const params = new URLSearchParams({
+      v: "1", cfg: "json", start: shabbatDate, end: shabbatDate,
+      s: "on", i: "on", lg: "he-x-NoNikud", leyning: "off"
+    });
+    const response = await fetch("https://www.hebcal.com/hebcal?" + params.toString(), { signal: AbortSignal.timeout(12000) });
+    if (!response.ok) return "לא צוינה";
+    const payload = await response.json();
+    const item = (payload.items || []).find(x =>
+      x.date === shabbatDate && (x.category === "parashat" || /^פרשת\\s/.test(x.title || "") || /^Parashat\\s/.test(x.title || ""))
+    );
+    return item ? String(item.hebrew || item.title).replace(/^(פרשת|Parashat)\\s*/, "").replace(/[\\u0591-\\u05C7]/g, "").trim() : "לא צוינה";
+  } catch {
+    return "לא צוינה";
+  }
 }
 function makeWhatsAppText(roster, parsha, shabbatDate) {
   const lines = [
