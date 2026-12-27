@@ -210,9 +210,16 @@ window.HSQuickGoogleLogin=function(){
   }
 };
 function setupLinksGoogle(){
-  if(googleSetupStarted)return;
-  googleSetupStarted=true;
   var adminTools=document.getElementById("links-admin-tools"),adminNav=document.getElementById("admin-nav-link");
+  if(googleSetupStarted){
+    fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("session");return r.json()}).then(function(s){
+      updateGoogleHeaderState(!!s.authenticated);
+      if(adminTools)adminTools.hidden=!(s.authenticated&&s.role==="ADMIN");
+      if(adminNav)adminNav.hidden=!(s.authenticated&&s.role==="ADMIN");
+    }).catch(function(){});
+    return;
+  }
+  googleSetupStarted=true;
   fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("session");return r.json()}).then(function(s){
     var authenticated=!!s.authenticated;
     updateGoogleHeaderState(authenticated);
