@@ -199,33 +199,36 @@ function relinkPushAfterGoogleLogin(){
   .then(function(sub){if(!sub)return null;return fetch("/api/push/subscribe",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",endpoint:sub.endpoint})}).then(function(r){return r.json().catch(function(){return {}})})})
   .catch(function(){return null});
 }
-function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
+function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";b.textContent=authenticated?"✓":"G";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות באמצעות Google");b.title=authenticated?"חשבון Google מחובר":"התחברות באמצעות Google";}
 var googleSetupStarted=false,googleSetupReady=false;
 function showGoogleLoginFallback(){
   showBirthdayToast("חלון ההתחברות של Google לא הוצג. בדוק שהדפדפן מאפשר חלונות התחברות ונסה שוב.");
 }
 window.HSQuickGoogleLogin=function(){
   if(window.HSShopGoogleAuthenticated===true)return;
-  window.HSGoogleQuickPrompt=true;
-  setupLinksGoogle();
-  var attempts=0;
-  function openGooglePrompt(){
-    if(window.HSShopGoogleAuthenticated===true){window.HSGoogleQuickPrompt=false;return}
-    if(googleSetupReady&&window.google&&google.accounts&&google.accounts.id){
-      window.HSGoogleQuickPrompt=false;
-      try{
-        google.accounts.id.prompt(function(n){
-          if(n&&n.isNotDisplayed())showGoogleLoginFallback();
-        });
-      }catch(e){console.error("Google prompt failed:",e);showGoogleLoginFallback()}
-      return;
-    }
-    if(++attempts<80){setTimeout(openGooglePrompt,150);return}
-    window.HSGoogleQuickPrompt=false;
-    showBirthdayToast("ההתחברות ל-Google עדיין נטענת. רענן את הדף ונסה שוב.");
+  if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id){
+    showBirthdayToast("ההתחברות ל-Google עדיין נטענת. נסה שוב בעוד רגע.");
+    return;
   }
-  openGooglePrompt();
+  try{
+    google.accounts.id.prompt(function(n){
+      if(n&&n.isNotDisplayed()){
+        var reason=n.getNotDisplayedReason?n.getNotDisplayedReason():"";
+        console.warn("Google One Tap was not displayed:",reason);
+        showBirthdayToast("Google לא הציג את חלון ההתחברות. בדוק שהדפדפן מאפשר התחברות לחשבונות Google.");
+      }
+    });
+  }catch(e){
+    console.error("Google prompt failed:",e);
+    showBirthdayToast("לא ניתן לפתוח את חלון ההתחברות של Google כרגע.");
+  }
 };
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("#hs-google-header-btn");
+  if(!b)return;
+  e.preventDefault();
+  window.HSQuickGoogleLogin();
+});
 function setupLinksGoogle(){
   var adminTools=document.getElementById("links-admin-tools"),adminNav=document.getElementById("admin-nav-link");
   if(googleSetupStarted){
