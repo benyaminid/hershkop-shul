@@ -413,8 +413,3 @@ main:has(#links.sec.on){padding-bottom:14px!important}
 #links>:last-child{margin-bottom:0!important}
 
 .site-copyright{text-align:center;color:var(--muted);padding:14px 16px 20px;font-size:.85rem;font-weight:400}
-
-#links .links-login{margin-top:18px;text-align:center}
-#links .links-login h2{margin:0 0 8px;font-size:1.15rem;color:var(--accent)}
-#links #links-google-signin{display:flex;justify-content:center;min-height:42px}
-#links #links-google-status{margin:8px 0 0}
