@@ -409,5 +409,6 @@ input,select,textarea{background:#0c1526;color:#edf2ff;border-color:#496895}
 #links .lnk:hover{box-shadow:0 7px 14px rgba(31,58,104,.45)}
 #links .birthday-cta{margin:0 0 12px}
 #links .links-admin-tools{margin:0 0 12px}
-main:has(#links.sec.on){padding-bottom:0!important}
+main:has(#links.sec.on){padding-bottom:14px!important}
+body:has(#links.sec.on) footer{padding:10px 16px 18px!important;font-size:.85rem}
 #links>:last-child{margin-bottom:0!important}
