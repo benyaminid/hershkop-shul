@@ -201,12 +201,49 @@ function relinkPushAfterGoogleLogin(){
 }
 function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
 var googleSetupStarted=false,googleSetupReady=false;
+function showGoogleLoginFallback(){
+  if(!window.google||!google.accounts||!google.accounts.id||!googleSetupReady){
+    showBirthdayToast("לא ניתן לפתוח כרגע את ההתחברות ל-Google. נסה לרענן את הדף.");
+    return;
+  }
+  var old=document.getElementById("hs-google-login-fallback");
+  if(old)old.remove();
+  var overlay=document.createElement("div");
+  overlay.id="hs-google-login-fallback";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-label","התחברות באמצעות Google");
+  overlay.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)";
+  var panel=document.createElement("div");
+  panel.style.cssText="position:relative;width:min(100%,360px);padding:30px 20px 24px;border:1px solid #c9a64b;border-radius:16px;background:#171717;color:#fff;text-align:center;box-shadow:0 12px 40px #0009";
+  panel.innerHTML='<button type="button" aria-label="סגירה" style="position:absolute;top:8px;left:12px;border:0;background:transparent;color:#fff;font-size:28px;cursor:pointer">×</button><div style="font-size:18px;font-weight:700;margin:4px 0 22px">התחברות לחשבון Google</div><div id="hs-google-login-fallback-button" style="display:flex;justify-content:center;min-height:44px"></div>';
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+  panel.querySelector("button").addEventListener("click",function(){overlay.remove()});
+  overlay.addEventListener("click",function(e){if(e.target===overlay)overlay.remove()});
+  google.accounts.id.renderButton(document.getElementById("hs-google-login-fallback-button"),{type:"standard",theme:"outline",size:"large",text:"signin_with",shape:"pill",width:280,locale:"he"});
+}
 window.HSQuickGoogleLogin=function(){
+  if(window.HSShopGoogleAuthenticated===true)return;
   window.HSGoogleQuickPrompt=true;
   setupLinksGoogle();
-  if(googleSetupReady&&window.google&&google.accounts&&google.accounts.id){
-    setTimeout(function(){google.accounts.id.prompt();window.HSGoogleQuickPrompt=false;},250);
+  var attempts=0;
+  function openGooglePrompt(){
+    if(window.HSShopGoogleAuthenticated===true){window.HSGoogleQuickPrompt=false;return}
+    if(googleSetupReady&&window.google&&google.accounts&&google.accounts.id){
+      window.HSGoogleQuickPrompt=false;
+      try{
+        google.accounts.id.prompt(function(n){
+          if(n&&(n.isNotDisplayed()||n.isSkippedMoment()||n.isDismissedMoment()))showGoogleLoginFallback();
+        });
+      }catch(e){console.error("Google prompt failed:",e);showGoogleLoginFallback()}
+      return;
+    }
+    if(++attempts<80){setTimeout(openGooglePrompt,150);return}
+    window.HSGoogleQuickPrompt=false;
+    showBirthdayToast("ההתחברות ל-Google עדיין נטענת. רענן את הדף ונסה שוב.");
   }
+  openGooglePrompt();
 };
 function setupLinksGoogle(){
   var adminTools=document.getElementById("links-admin-tools"),adminNav=document.getElementById("admin-nav-link");
