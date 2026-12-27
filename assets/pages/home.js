@@ -202,29 +202,7 @@ function relinkPushAfterGoogleLogin(){
 function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות באמצעות Google");b.title=authenticated?"חשבון Google מחובר":"התחברות באמצעות Google";}
 var googleSetupStarted=false,googleSetupReady=false,googleLoginRequested=false;
 function showGoogleLoginFallback(){
-  if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id||!google.accounts.id.renderButton){
-    showBirthdayToast("מנגנון ההתחברות של Google עדיין לא מוכן. נסה שוב בעוד רגע.");
-    return;
-  }
-  var id="hs-google-login-sheet",old=document.getElementById(id);
-  if(old)old.remove();
-  var ov=document.createElement("div");
-  ov.id=id;
-  ov.setAttribute("role","dialog");
-  ov.setAttribute("aria-modal","true");
-  ov.setAttribute("aria-label","התחברות באמצעות Google");
-  ov.style.cssText="position:fixed;inset:0;z-index:2300;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:rgba(3,8,18,.42);direction:rtl";
-  ov.innerHTML='<section style="position:relative;width:100%;max-width:440px;padding:22px 18px max(22px,env(safe-area-inset-bottom));border:1px solid rgba(243,213,138,.55);border-bottom:0;border-radius:22px 22px 12px 12px;background:linear-gradient(155deg,#182944,#0b1629);box-shadow:0 -12px 45px rgba(0,0,0,.4);color:#f4f7fc;text-align:center;font-family:Heebo,Arial,sans-serif"><button type="button" id="hs-google-sheet-close" aria-label="סגירה" style="position:absolute;top:9px;left:12px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:23px">×</button><div style="font-size:1.12rem;font-weight:800;color:#f3d58a;margin:4px 0 7px">התחברות לאתר הרשקופ שול</div><div style="font-size:.92rem;color:#d5deeb;margin-bottom:16px">להמשך, התחבר באמצעות חשבון Google</div><div id="hs-google-login-button" style="display:flex;justify-content:center;min-height:44px"></div></section>';
-  document.body.appendChild(ov);
-  document.getElementById("hs-google-sheet-close").addEventListener("click",function(){ov.remove()});
-  ov.addEventListener("click",function(e){if(e.target===ov)ov.remove()});
-  try{
-    google.accounts.id.renderButton(document.getElementById("hs-google-login-button"),{type:"standard",theme:"outline",size:"large",text:"signin_with",shape:"pill",logo_alignment:"left",width:280});
-  }catch(e){
-    console.error("Google fallback button failed:",e);
-    ov.remove();
-    showBirthdayToast("לא ניתן לטעון את כפתור ההתחברות של Google. רענן את האתר ונסה שוב.");
-  }
+  showBirthdayToast("Google לא הציג את חלונית ההזדהות. אפשר לנסות שוב בעוד רגע או לבדוק שהדפדפן מאפשר חלונות Google.");
 }
 function showGoogleOneTap(){
   if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id)return false;
@@ -245,10 +223,9 @@ function showGoogleOneTap(){
 }
 window.HSQuickGoogleLogin=function(){
   if(window.HSShopGoogleAuthenticated===true)return;
-  if(showGoogleOneTap())return;
+  if(googleSetupReady){showGoogleOneTap();return;}
   googleLoginRequested=true;
   if(!googleSetupStarted)setupLinksGoogle();
-  showBirthdayToast("מכין את חלונית ההתחברות של Google. הלחיצה נשמרה והיא תיפתח כשהמערכת תהיה מוכנה.");
 };
 function setupLinksGoogle(){
   var adminTools=document.getElementById("links-admin-tools"),adminNav=document.getElementById("admin-nav-link");
@@ -261,39 +238,49 @@ function setupLinksGoogle(){
     return;
   }
   googleSetupStarted=true;
-  fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("session");return r.json()}).then(function(s){
-    var authenticated=!!s.authenticated;
+  Promise.all([
+    fetch("/api/family/auth/session",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("session");return r.json()}),
+    fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Google config");return r.json()})
+  ]).then(function(results){
+    var s=results[0],c=results[1],authenticated=!!s.authenticated;
     updateGoogleHeaderState(authenticated);
     var isAdmin=authenticated&&s.role==="ADMIN";
     if(adminTools)adminTools.hidden=!isAdmin;
     if(adminNav)adminNav.hidden=!isAdmin;
     if(authenticated)return;
-    return fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json()}).then(function(c){
-      if(!c.clientId){googleSetupStarted=false;showBirthdayToast("לא התקבל מזהה התחברות מ-Google. נסה שוב בעוד רגע.");return;}
-      var render=function(){
-        if(!window.google||!google.accounts||!google.accounts.id){setTimeout(render,120);return}
-        google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,callback:function(x){
-          fetch("/api/family/auth/google",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:x.credential,nonce:c.nonce})})
-            .then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"ההתחברות נכשלה");return d})})
-            .then(function(d){return relinkPushAfterGoogleLogin().then(function(){return d})})
-            .then(function(d){if(d.role!=="ADMIN")return;return fetch("/api/family/admin/normalize-imported",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw Error("ההתחברות הצליחה, אך סנכרון אנשי הקשר דורש בדיקת מנהל")})})
-            .then(function(){location.reload()}).catch(function(err){console.error("Google sign-in failed:",err);var msg=String(err&&err.message||"");if(/חבר.?קהילה|לא אושר|אינו מאושר|not.?community|not.?approved/i.test(msg)){showCommunityApprovalModal()}else{alert(msg||"ההתחברות נכשלה")}});
-        }});
-        googleSetupReady=true;
-        if(googleLoginRequested||window.HSGoogleQuickPrompt){
-          googleLoginRequested=false;
-          setTimeout(function(){showGoogleOneTap();window.HSGoogleQuickPrompt=false;},250);
+    if(!c.clientId||!c.nonce)throw new Error("לא התקבלו הגדרות התחברות מ-Google");
+    function initialize(){
+      if(googleSetupReady)return;
+      if(!window.google||!google.accounts||!google.accounts.id){
+        var script=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+        if(script){
+          script.addEventListener("load",initialize,{once:true});
+          script.addEventListener("error",function(){googleSetupStarted=false;showBirthdayToast("טעינת שירות ההזדהות של Google נכשלה. בדוק את החיבור ונסה שוב.")},{once:true});
         }
-      };
-      render();
-    });
+        return;
+      }
+      google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,callback:function(x){
+        fetch("/api/family/auth/google",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:x.credential,nonce:c.nonce})})
+          .then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"ההתחברות נכשלה");return d})})
+          .then(function(d){return relinkPushAfterGoogleLogin().then(function(){return d})})
+          .then(function(d){if(d.role!=="ADMIN")return;return fetch("/api/family/admin/normalize-imported",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw Error("ההתחברות הצליחה, אך סנכרון אנשי הקשר דורש בדיקת מנהל")})})
+          .then(function(){location.reload()}).catch(function(err){console.error("Google sign-in failed:",err);var msg=String(err&&err.message||"");if(/חבר.?קהילה|לא אושר|אינו מאושר|not.?community|not.?approved/i.test(msg)){showCommunityApprovalModal()}else{alert(msg||"ההתחברות נכשלה")}});
+      }});
+      googleSetupReady=true;
+      if(googleLoginRequested||window.HSGoogleQuickPrompt){
+        googleLoginRequested=false;
+        showGoogleOneTap();
+        window.HSGoogleQuickPrompt=false;
+      }
+    }
+    initialize();
   }).catch(function(err){
     googleSetupStarted=false;
     googleSetupReady=false;
     if(adminTools)adminTools.hidden=true;
     if(adminNav)adminNav.hidden=true;
-    console.error("Google session check failed:",err);
-    if(googleLoginRequested)showBirthdayToast("טעינת ההתחברות של Google נכשלה. אפשר ללחוץ שוב על סמל איש הקשר כדי לנסות מחדש.");
+    console.error("Google session/config initialization failed:",err);
+    if(googleLoginRequested)showBirthdayToast("לא ניתן להכין את ההזדהות של Google כרגע. אפשר ללחוץ שוב כדי לנסות מחדש.");
   });
 }
 setupLinksGoogle();
