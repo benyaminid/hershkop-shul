@@ -202,27 +202,7 @@ function relinkPushAfterGoogleLogin(){
 function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
 var googleSetupStarted=false,googleSetupReady=false;
 function showGoogleLoginFallback(){
-  if(!document.getElementById("hs-google-sheet-animation")){var st=document.createElement("style");st.id="hs-google-sheet-animation";st.textContent="@keyframes hsGoogleShadeIn{from{opacity:0}to{opacity:1}}@keyframes hsGoogleSheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}";document.head.appendChild(st)}
-  if(!window.google||!google.accounts||!google.accounts.id||!googleSetupReady){
-    showBirthdayToast("לא ניתן לפתוח כרגע את ההתחברות ל-Google. נסה לרענן את הדף.");
-    return;
-  }
-  var old=document.getElementById("hs-google-login-fallback");
-  if(old)old.remove();
-  var overlay=document.createElement("div");
-  overlay.id="hs-google-login-fallback";
-  overlay.setAttribute("role","dialog");
-  overlay.setAttribute("aria-modal","true");
-  overlay.setAttribute("aria-label","התחברות באמצעות Google");
-  overlay.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.48);animation:hsGoogleShadeIn .18s ease-out";
-  var panel=document.createElement("div");
-  panel.style.cssText="position:relative;width:min(100%,520px);padding:25px 20px calc(22px + env(safe-area-inset-bottom, 0px));border:1px solid #c9a64b;border-bottom:0;border-radius:22px 22px 0 0;background:#171717;color:#fff;text-align:center;box-shadow:0 -10px 36px #0007;animation:hsGoogleSheetUp .24s cubic-bezier(.2,.75,.25,1)";
-  panel.innerHTML='<button type="button" aria-label="סגירה" style="position:absolute;top:8px;left:12px;border:0;background:transparent;color:#fff;font-size:28px;cursor:pointer">×</button><div style="font-size:18px;font-weight:700;margin:4px 0 22px">התחברות לחשבון Google</div><div id="hs-google-login-fallback-button" style="display:flex;justify-content:center;min-height:44px"></div>';
-  overlay.appendChild(panel);
-  document.body.appendChild(overlay);
-  panel.querySelector("button").addEventListener("click",function(){overlay.remove()});
-  overlay.addEventListener("click",function(e){if(e.target===overlay)overlay.remove()});
-  google.accounts.id.renderButton(document.getElementById("hs-google-login-fallback-button"),{type:"standard",theme:"outline",size:"large",text:"signin_with",shape:"pill",width:280,locale:"he"});
+  showBirthdayToast("חלון ההתחברות של Google לא הוצג. בדוק שהדפדפן מאפשר חלונות התחברות ונסה שוב.");
 }
 window.HSQuickGoogleLogin=function(){
   if(window.HSShopGoogleAuthenticated===true)return;
@@ -235,7 +215,7 @@ window.HSQuickGoogleLogin=function(){
       window.HSGoogleQuickPrompt=false;
       try{
         google.accounts.id.prompt(function(n){
-          if(n&&(n.isNotDisplayed()||n.isSkippedMoment()||n.isDismissedMoment()))showGoogleLoginFallback();
+          if(n&&n.isNotDisplayed())showGoogleLoginFallback();
         });
       }catch(e){console.error("Google prompt failed:",e);showGoogleLoginFallback()}
       return;
