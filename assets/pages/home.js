@@ -210,7 +210,7 @@ function showGoogleLoginFallback(reason){
   panel.setAttribute("role","dialog");
   panel.setAttribute("aria-modal","true");
   panel.setAttribute("aria-label","התחברות באמצעות Google");
-  panel.style.cssText="position:fixed;inset:0;z-index:100001;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.58);padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);box-sizing:border-box;direction:rtl";
+  panel.style.cssText="position:fixed;inset:0;z-index:100001;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.58);padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);box-sizing:border-box;direction:rtl;visibility:hidden;opacity:0;transition:opacity .12s ease";
   var sheet=document.createElement("div");
   sheet.style.cssText="position:relative;width:min(100%,420px);box-sizing:border-box;padding:22px 18px 20px;background:#111827;color:#fff;border:1px solid rgba(214,168,75,.55);border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.45);text-align:center";
   var close=document.createElement("button");
@@ -223,16 +223,17 @@ function showGoogleLoginFallback(reason){
   description.textContent="להמשך מהיר, התחבר באמצעות חשבון Google";
   description.style.cssText="font-size:14px;color:#e5e7eb;margin:0 0 18px";
   var mount=document.createElement("div");
-  mount.style.cssText="display:flex;justify-content:center;min-height:44px;direction:ltr";
+  mount.style.cssText="display:flex;align-items:center;justify-content:center;width:100%;height:48px;min-height:48px;overflow:hidden;direction:ltr";
   var status=document.createElement("div");
   status.textContent="טוען אפשרות התחברות…";
-  status.style.cssText="font-size:12px;color:#cbd5e1;margin-top:10px";
+  status.style.cssText="height:16px;min-height:16px;overflow:hidden;font-size:12px;line-height:16px;color:#cbd5e1;margin-top:8px";
   function closePanel(){panel.classList.remove("show");panel.remove();document.removeEventListener("keydown",onKey)}
   function onKey(e){if(e.key==="Escape")closePanel()}
   close.addEventListener("click",closePanel);
   panel.addEventListener("click",function(e){if(e.target===panel)closePanel()});
   sheet.appendChild(close);sheet.appendChild(title);sheet.appendChild(description);sheet.appendChild(mount);sheet.appendChild(status);panel.appendChild(sheet);document.body.appendChild(panel);
   document.addEventListener("keydown",onKey);
+  function revealPanel(){requestAnimationFrame(function(){if(!document.getElementById("hs-google-official-fallback"))return;panel.style.visibility="visible";panel.style.opacity="1"})}
   function renderOfficialButton(){
     if(!document.getElementById("hs-google-official-fallback"))return;
     if(!window.google||!google.accounts||!google.accounts.id||typeof google.accounts.id.renderButton!=="function"){
@@ -250,7 +251,9 @@ function showGoogleLoginFallback(reason){
       return false;
     }
   }
-  if(!renderOfficialButton()){
+  var buttonReady=renderOfficialButton();
+  revealPanel();
+  if(!buttonReady){
     var script=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
     if(script){
       script.addEventListener("load",renderOfficialButton,{once:true});
