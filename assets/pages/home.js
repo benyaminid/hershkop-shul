@@ -242,7 +242,7 @@ function showGoogleLoginFallback(reason){
     try{
       mount.innerHTML="";
       google.accounts.id.renderButton(mount,{type:"standard",theme:"filled_blue",size:"large",text:"signin_with",shape:"pill",width:Math.min(320,Math.max(220,window.innerWidth-76)),logo_alignment:"left"});
-      status.textContent="ההתחברות תתבצע כאן, בלי לעבור לדף אחר.";
+      status.textContent="";
       return true;
     }catch(error){
       console.error("Google official button render failed:",error);
