@@ -202,6 +202,7 @@ function relinkPushAfterGoogleLogin(){
 function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
 var googleSetupStarted=false,googleSetupReady=false;
 function showGoogleLoginFallback(){
+  if(!document.getElementById("hs-google-sheet-animation")){var st=document.createElement("style");st.id="hs-google-sheet-animation";st.textContent="@keyframes hsGoogleShadeIn{from{opacity:0}to{opacity:1}}@keyframes hsGoogleSheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}";document.head.appendChild(st)}
   if(!window.google||!google.accounts||!google.accounts.id||!googleSetupReady){
     showBirthdayToast("לא ניתן לפתוח כרגע את ההתחברות ל-Google. נסה לרענן את הדף.");
     return;
