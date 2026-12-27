@@ -253,6 +253,8 @@ function setupLinksGoogle(){
             .then(function(){location.reload()}).catch(function(err){console.error("Google sign-in failed:",err);var msg=String(err&&err.message||"");if(/חבר.?קהילה|לא אושר|אינו מאושר|not.?community|not.?approved/i.test(msg)){showCommunityApprovalModal()}else{alert(msg||"ההתחברות נכשלה")}});
         }});
         googleSetupReady=true;
+        window.HSGoogleReady=true;
+        if(window.HSRenderGoogleHeaderButton)window.HSRenderGoogleHeaderButton();
         if(window.HSGoogleQuickPrompt){setTimeout(function(){google.accounts.id.prompt();window.HSGoogleQuickPrompt=false;},250)}
       };
       render();
