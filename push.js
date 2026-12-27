@@ -362,6 +362,16 @@
   var compactHeaderCss=document.createElement('style');
   compactHeaderCss.textContent='@media(max-width:480px){.bar{padding:8px 12px;gap:8px}.brand{font-size:1.22rem}#burger,#push-header-btn,#hs-google-header-btn{width:34px;height:34px;min-width:34px;border-radius:10px}#burger{font-size:1.45rem}#push-header-btn{font-size:1.05rem}#hs-google-header-btn svg{width:24px;height:24px}#push-header-btn .hs-push-state,#hs-google-header-btn .hs-google-state{width:13px;height:13px;font-size:9px;border-width:1.5px}#install-app{width:66px!important;min-width:66px!important;flex-basis:66px!important;font-size:.7rem!important;padding:5px 4px!important}}';
   document.head.appendChild(compactHeaderCss);
+  window.HSRenderGoogleHeaderButton=function(){
+    var target=document.querySelector('#hs-google-header-btn .hs-google-gis');
+    if(!target||target.dataset.rendered==='true'||!window.google||!google.accounts||!google.accounts.id)return;
+    try{
+      google.accounts.id.renderButton(target,{type:'icon',theme:'outline',size:'large',shape:'circle'});
+      target.dataset.rendered='true';
+      var wrap=document.getElementById('hs-google-header-btn');
+      if(wrap)wrap.classList.add('google-ready');
+    }catch(e){console.error('Google sign-in button render failed:',e)}
+  };
   function inject(){
     var burger=document.getElementById('burger');
     if(!burger||document.getElementById('push-header-btn'))return;
