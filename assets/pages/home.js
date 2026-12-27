@@ -202,23 +202,45 @@ function relinkPushAfterGoogleLogin(){
 function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות באמצעות Google");b.title=authenticated?"חשבון Google מחובר":"התחברות באמצעות Google";}
 var googleSetupStarted=false,googleSetupReady=false,googleLoginRequested=false;
 function showGoogleLoginFallback(){
-  showBirthdayToast("חלון ההתחברות של Google לא הוצג. בדוק שהדפדפן מאפשר חלונות התחברות ונסה שוב.");
+  if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id||!google.accounts.id.renderButton){
+    showBirthdayToast("מנגנון ההתחברות של Google עדיין לא מוכן. נסה שוב בעוד רגע.");
+    return;
+  }
+  var id="hs-google-login-sheet",old=document.getElementById(id);
+  if(old)old.remove();
+  var ov=document.createElement("div");
+  ov.id=id;
+  ov.setAttribute("role","dialog");
+  ov.setAttribute("aria-modal","true");
+  ov.setAttribute("aria-label","התחברות באמצעות Google");
+  ov.style.cssText="position:fixed;inset:0;z-index:2300;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:rgba(3,8,18,.42);direction:rtl";
+  ov.innerHTML='<section style="position:relative;width:100%;max-width:440px;padding:22px 18px max(22px,env(safe-area-inset-bottom));border:1px solid rgba(243,213,138,.55);border-bottom:0;border-radius:22px 22px 12px 12px;background:linear-gradient(155deg,#182944,#0b1629);box-shadow:0 -12px 45px rgba(0,0,0,.4);color:#f4f7fc;text-align:center;font-family:Heebo,Arial,sans-serif"><button type="button" id="hs-google-sheet-close" aria-label="סגירה" style="position:absolute;top:9px;left:12px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:23px">×</button><div style="font-size:1.12rem;font-weight:800;color:#f3d58a;margin:4px 0 7px">התחברות לאתר הרשקופ שול</div><div style="font-size:.92rem;color:#d5deeb;margin-bottom:16px">להמשך, התחבר באמצעות חשבון Google</div><div id="hs-google-login-button" style="display:flex;justify-content:center;min-height:44px"></div></section>';
+  document.body.appendChild(ov);
+  document.getElementById("hs-google-sheet-close").addEventListener("click",function(){ov.remove()});
+  ov.addEventListener("click",function(e){if(e.target===ov)ov.remove()});
+  try{
+    google.accounts.id.renderButton(document.getElementById("hs-google-login-button"),{type:"standard",theme:"outline",size:"large",text:"signin_with",shape:"pill",logo_alignment:"left",width:280});
+  }catch(e){
+    console.error("Google fallback button failed:",e);
+    ov.remove();
+    showBirthdayToast("לא ניתן לטעון את כפתור ההתחברות של Google. רענן את האתר ונסה שוב.");
+  }
 }
 function showGoogleOneTap(){
   if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id)return false;
   try{
     google.accounts.id.prompt(function(n){
-      if(n&&n.isNotDisplayed()){
-        var reason=n.getNotDisplayedReason?n.getNotDisplayedReason():"";
+      if(n&&(n.isNotDisplayed()||(n.isSkippedMoment&&n.isSkippedMoment()))){
+        var reason=n.getNotDisplayedReason?n.getNotDisplayedReason():(n.getSkippedReason?n.getSkippedReason():"");
         console.warn("Google One Tap was not displayed:",reason);
-        showBirthdayToast("Google לא הציג את חלון ההתחברות. ייתכן שהחלונית נחסמה בהגדרות Google או בדפדפן.");
+        showGoogleLoginFallback();
       }
     });
     return true;
   }catch(e){
     console.error("Google prompt failed:",e);
-    showBirthdayToast("לא ניתן לפתוח את חלון ההתחברות של Google כרגע.");
-    return false;
+    showGoogleLoginFallback();
+    return true;
   }
 }
 window.HSQuickGoogleLogin=function(){
