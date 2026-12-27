@@ -203,7 +203,6 @@ function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated
 var googleSetupStarted=false,googleSetupReady=false;
 window.HSQuickGoogleLogin=function(){
   window.HSGoogleQuickPrompt=true;
-  if(location.hash!=="#links"){location.hash="#links";return;}
   setupLinksGoogle();
   if(googleSetupReady&&window.google&&google.accounts&&google.accounts.id){
     setTimeout(function(){google.accounts.id.prompt();window.HSGoogleQuickPrompt=false;},250);
