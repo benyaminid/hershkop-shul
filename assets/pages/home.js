@@ -234,10 +234,10 @@ function showGoogleOneTap(){
   if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id)return false;
   try{
     google.accounts.id.prompt(function(n){
-      if(n&&(n.isNotDisplayed()||(n.isSkippedMoment&&n.isSkippedMoment()))){
-        var reason=n.getNotDisplayedReason?n.getNotDisplayedReason():(n.getSkippedReason?n.getSkippedReason():"");
+      if(n&&(n.isNotDisplayed()||(n.isSkippedMoment&&n.isSkippedMoment())||(n.isDismissedMoment&&n.isDismissedMoment()))){
+        var reason=n.getNotDisplayedReason?n.getNotDisplayedReason():(n.getSkippedReason?n.getSkippedReason():(n.getDismissedReason?n.getDismissedReason():""));
         console.warn("Google One Tap was not displayed:",reason);
-        showGoogleLoginFallback();
+        showGoogleLoginFallback(reason);
       }
     });
     return true;
@@ -285,7 +285,7 @@ function setupLinksGoogle(){
         }
         return;
       }
-      google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,callback:function(x){
+      google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,auto_select:true,callback:function(x){
         fetch("/api/family/auth/google",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:x.credential,nonce:c.nonce})})
           .then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"ההתחברות נכשלה");return d})})
           .then(function(d){return relinkPushAfterGoogleLogin().then(function(){return d})})
