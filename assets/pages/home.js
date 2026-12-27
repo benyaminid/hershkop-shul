@@ -202,32 +202,60 @@ function relinkPushAfterGoogleLogin(){
 function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;if(authenticated){var fallback=document.getElementById("hs-google-official-fallback");if(fallback)fallback.remove();}document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות באמצעות Google");b.title=authenticated?"חשבון Google מחובר":"התחברות באמצעות Google";}
 var googleSetupStarted=false,googleSetupReady=false,googleLoginRequested=false;
 function showGoogleLoginFallback(reason){
-  console.warn("Google One Tap fallback:",reason||"no display reason");
   if(window.HSShopGoogleAuthenticated===true)return;
   var existing=document.getElementById("hs-google-official-fallback");
-  if(existing)return;
-  if(!window.google||!google.accounts||!google.accounts.id||typeof google.accounts.id.renderButton!=="function"){
-    showBirthdayToast("Google לא הציג חלונית אוטומטית. נסה שוב בעוד רגע.");
-    return;
-  }
+  if(existing){existing.classList.add("show");return}
   var panel=document.createElement("div");
   panel.id="hs-google-official-fallback";
   panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-modal","true");
   panel.setAttribute("aria-label","התחברות באמצעות Google");
-  panel.style.cssText="position:fixed;z-index:100001;top:calc(env(safe-area-inset-top) + 58px);right:12px;max-width:calc(100vw - 24px);padding:12px;background:#fff;border:1px solid #dadce0;border-radius:14px;box-shadow:0 8px 28px #0005;direction:ltr";
+  panel.style.cssText="position:fixed;inset:0;z-index:100001;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.58);padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);box-sizing:border-box;direction:rtl";
+  var sheet=document.createElement("div");
+  sheet.style.cssText="position:relative;width:min(100%,420px);box-sizing:border-box;padding:22px 18px 20px;background:#111827;color:#fff;border:1px solid rgba(214,168,75,.55);border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.45);text-align:center";
   var close=document.createElement("button");
   close.type="button";close.textContent="×";close.setAttribute("aria-label","סגירה");
-  close.style.cssText="position:absolute;top:2px;right:5px;border:0;background:transparent;color:#555;font-size:22px;line-height:24px;cursor:pointer";
-  close.addEventListener("click",function(){panel.remove()});
+  close.style.cssText="position:absolute;top:8px;left:12px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:25px;line-height:1;cursor:pointer";
+  var title=document.createElement("div");
+  title.textContent="התחברות לחשבון";
+  title.style.cssText="font-size:20px;font-weight:800;color:#e2bd69;margin:0 30px 8px";
+  var description=document.createElement("div");
+  description.textContent="להמשך מהיר, התחבר באמצעות חשבון Google";
+  description.style.cssText="font-size:14px;color:#e5e7eb;margin:0 0 18px";
   var mount=document.createElement("div");
-  mount.style.cssText="padding:10px 18px 2px 2px";
-  panel.appendChild(close);panel.appendChild(mount);document.body.appendChild(panel);
-  try{
-    google.accounts.id.renderButton(mount,{type:"standard",theme:"outline",size:"large",text:"signin_with",shape:"pill",width:250});
-    showBirthdayToast("החלונית האוטומטית לא נפתחה. אפשר להתחבר דרך כפתור Google הרשמי שמופיע למעלה.");
-  }catch(error){
-    panel.remove();console.error("Google official button render failed:",error);
-    showBirthdayToast("לא ניתן להציג כרגע את כפתור ההתחברות של Google. נסה לרענן את האתר.");
+  mount.style.cssText="display:flex;justify-content:center;min-height:44px;direction:ltr";
+  var status=document.createElement("div");
+  status.textContent="טוען אפשרות התחברות…";
+  status.style.cssText="font-size:12px;color:#cbd5e1;margin-top:10px";
+  function closePanel(){panel.classList.remove("show");panel.remove();document.removeEventListener("keydown",onKey)}
+  function onKey(e){if(e.key==="Escape")closePanel()}
+  close.addEventListener("click",closePanel);
+  panel.addEventListener("click",function(e){if(e.target===panel)closePanel()});
+  sheet.appendChild(close);sheet.appendChild(title);sheet.appendChild(description);sheet.appendChild(mount);sheet.appendChild(status);panel.appendChild(sheet);document.body.appendChild(panel);
+  document.addEventListener("keydown",onKey);
+  function renderOfficialButton(){
+    if(!document.getElementById("hs-google-official-fallback"))return;
+    if(!window.google||!google.accounts||!google.accounts.id||typeof google.accounts.id.renderButton!=="function"){
+      status.textContent="שירות Google עדיין נטען…";
+      return false;
+    }
+    try{
+      mount.innerHTML="";
+      google.accounts.id.renderButton(mount,{type:"standard",theme:"filled_blue",size:"large",text:"signin_with",shape:"pill",width:Math.min(320,Math.max(220,window.innerWidth-76)),logo_alignment:"left"});
+      status.textContent="ההתחברות תתבצע כאן, בלי לעבור לדף אחר.";
+      return true;
+    }catch(error){
+      console.error("Google official button render failed:",error);
+      status.textContent="לא ניתן לטעון את כפתור Google. סגור ונסה שוב.";
+      return false;
+    }
+  }
+  if(!renderOfficialButton()){
+    var script=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+    if(script){
+      script.addEventListener("load",renderOfficialButton,{once:true});
+      script.addEventListener("error",function(){status.textContent="טעינת שירות Google נכשלה. בדוק את החיבור ונסה שוב."},{once:true});
+    }
   }
 }
 function showGoogleOneTap(){
@@ -249,7 +277,7 @@ function showGoogleOneTap(){
 }
 window.HSQuickGoogleLogin=function(){
   if(window.HSShopGoogleAuthenticated===true)return;
-  if(googleSetupReady){showGoogleOneTap();return;}
+  if(googleSetupReady){showGoogleLoginFallback("manual");return;}
   googleLoginRequested=true;
   if(!googleSetupStarted)setupLinksGoogle();
 };
@@ -295,7 +323,7 @@ function setupLinksGoogle(){
       googleSetupReady=true;
       if(googleLoginRequested||window.HSGoogleQuickPrompt){
         googleLoginRequested=false;
-        showGoogleOneTap();
+        showGoogleLoginFallback("manual");
         window.HSGoogleQuickPrompt=false;
       }
     }
