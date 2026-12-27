@@ -223,12 +223,6 @@ window.HSQuickGoogleLogin=function(){
     showBirthdayToast("לא ניתן לפתוח את חלון ההתחברות של Google כרגע.");
   }
 };
-document.addEventListener("click",function(e){
-  var b=e.target.closest&&e.target.closest("#hs-google-header-btn");
-  if(!b)return;
-  e.preventDefault();
-  window.HSQuickGoogleLogin();
-});
 function setupLinksGoogle(){
   var adminTools=document.getElementById("links-admin-tools"),adminNav=document.getElementById("admin-nav-link");
   if(googleSetupStarted){
