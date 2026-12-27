@@ -213,9 +213,9 @@ function showGoogleLoginFallback(){
   overlay.setAttribute("role","dialog");
   overlay.setAttribute("aria-modal","true");
   overlay.setAttribute("aria-label","התחברות באמצעות Google");
-  overlay.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)";
+  overlay.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.48);animation:hsGoogleShadeIn .18s ease-out";
   var panel=document.createElement("div");
-  panel.style.cssText="position:relative;width:min(100%,360px);padding:30px 20px 24px;border:1px solid #c9a64b;border-radius:16px;background:#171717;color:#fff;text-align:center;box-shadow:0 12px 40px #0009";
+  panel.style.cssText="position:relative;width:min(100%,520px);padding:25px 20px calc(22px + env(safe-area-inset-bottom, 0px));border:1px solid #c9a64b;border-bottom:0;border-radius:22px 22px 0 0;background:#171717;color:#fff;text-align:center;box-shadow:0 -10px 36px #0007;animation:hsGoogleSheetUp .24s cubic-bezier(.2,.75,.25,1)";
   panel.innerHTML='<button type="button" aria-label="סגירה" style="position:absolute;top:8px;left:12px;border:0;background:transparent;color:#fff;font-size:28px;cursor:pointer">×</button><div style="font-size:18px;font-weight:700;margin:4px 0 22px">התחברות לחשבון Google</div><div id="hs-google-login-fallback-button" style="display:flex;justify-content:center;min-height:44px"></div>';
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
