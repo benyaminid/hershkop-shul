@@ -6,7 +6,7 @@ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async b=>new Uint8Array(await crypto.subtle.digest("SHA-256",b));
 const random=()=>b64u(crypto.getRandomValues(new Uint8Array(32)));
 const rpId=u=>u.hostname;
-function readCbor(buf,state){const p=state.p,first=buf[p++],major=first>>5,ai=first&31;let n;
+function readCbor(buf,state){let p=state.p,first=buf[p++],major=first>>5,ai=first&31;let n;
  if(ai<24)n=ai;else if(ai===24)n=buf[p++];else if(ai===25){n=(buf[p]<<8)|buf[p+1];p+=2}else if(ai===26){n=new DataView(buf.buffer,buf.byteOffset+p,4).getUint32(0);p+=4}else if(ai===27){n=Number(new DataView(buf.buffer,buf.byteOffset+p,8).getBigUint64(0));p+=8}else throw Error("CBOR_LENGTH");
  state.p=p;
  if(major===0)return n;if(major===1)return -1-n;
