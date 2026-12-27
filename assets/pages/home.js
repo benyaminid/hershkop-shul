@@ -199,10 +199,36 @@ function relinkPushAfterGoogleLogin(){
   .then(function(sub){if(!sub)return null;return fetch("/api/push/subscribe",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",endpoint:sub.endpoint})}).then(function(r){return r.json().catch(function(){return {}})})})
   .catch(function(){return null});
 }
-function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות באמצעות Google");b.title=authenticated?"חשבון Google מחובר":"התחברות באמצעות Google";}
+function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;if(authenticated){var fallback=document.getElementById("hs-google-official-fallback");if(fallback)fallback.remove();}document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות באמצעות Google");b.title=authenticated?"חשבון Google מחובר":"התחברות באמצעות Google";}
 var googleSetupStarted=false,googleSetupReady=false,googleLoginRequested=false;
-function showGoogleLoginFallback(){
-  showBirthdayToast("Google לא הציג את חלונית ההזדהות. אפשר לנסות שוב בעוד רגע או לבדוק שהדפדפן מאפשר חלונות Google.");
+function showGoogleLoginFallback(reason){
+  console.warn("Google One Tap fallback:",reason||"no display reason");
+  if(window.HSShopGoogleAuthenticated===true)return;
+  var existing=document.getElementById("hs-google-official-fallback");
+  if(existing)return;
+  if(!window.google||!google.accounts||!google.accounts.id||typeof google.accounts.id.renderButton!=="function"){
+    showBirthdayToast("Google לא הציג חלונית אוטומטית. נסה שוב בעוד רגע.");
+    return;
+  }
+  var panel=document.createElement("div");
+  panel.id="hs-google-official-fallback";
+  panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-label","התחברות באמצעות Google");
+  panel.style.cssText="position:fixed;z-index:100001;top:calc(env(safe-area-inset-top) + 58px);right:12px;max-width:calc(100vw - 24px);padding:12px;background:#fff;border:1px solid #dadce0;border-radius:14px;box-shadow:0 8px 28px #0005;direction:ltr";
+  var close=document.createElement("button");
+  close.type="button";close.textContent="×";close.setAttribute("aria-label","סגירה");
+  close.style.cssText="position:absolute;top:2px;right:5px;border:0;background:transparent;color:#555;font-size:22px;line-height:24px;cursor:pointer";
+  close.addEventListener("click",function(){panel.remove()});
+  var mount=document.createElement("div");
+  mount.style.cssText="padding:10px 18px 2px 2px";
+  panel.appendChild(close);panel.appendChild(mount);document.body.appendChild(panel);
+  try{
+    google.accounts.id.renderButton(mount,{type:"standard",theme:"outline",size:"large",text:"signin_with",shape:"pill",width:250});
+    showBirthdayToast("החלונית האוטומטית לא נפתחה. אפשר להתחבר דרך כפתור Google הרשמי שמופיע למעלה.");
+  }catch(error){
+    panel.remove();console.error("Google official button render failed:",error);
+    showBirthdayToast("לא ניתן להציג כרגע את כפתור ההתחברות של Google. נסה לרענן את האתר.");
+  }
 }
 function showGoogleOneTap(){
   if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id)return false;
