@@ -200,28 +200,33 @@ function relinkPushAfterGoogleLogin(){
   .catch(function(){return null});
 }
 function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות באמצעות Google");b.title=authenticated?"חשבון Google מחובר":"התחברות באמצעות Google";}
-var googleSetupStarted=false,googleSetupReady=false;
+var googleSetupStarted=false,googleSetupReady=false,googleLoginRequested=false;
 function showGoogleLoginFallback(){
   showBirthdayToast("חלון ההתחברות של Google לא הוצג. בדוק שהדפדפן מאפשר חלונות התחברות ונסה שוב.");
 }
-window.HSQuickGoogleLogin=function(){
-  if(window.HSShopGoogleAuthenticated===true)return;
-  if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id){
-    showBirthdayToast("ההתחברות ל-Google עדיין נטענת. נסה שוב בעוד רגע.");
-    return;
-  }
+function showGoogleOneTap(){
+  if(!googleSetupReady||!window.google||!google.accounts||!google.accounts.id)return false;
   try{
     google.accounts.id.prompt(function(n){
       if(n&&n.isNotDisplayed()){
         var reason=n.getNotDisplayedReason?n.getNotDisplayedReason():"";
         console.warn("Google One Tap was not displayed:",reason);
-        showBirthdayToast("Google לא הציג את חלון ההתחברות. בדוק שהדפדפן מאפשר התחברות לחשבונות Google.");
+        showBirthdayToast("Google לא הציג את חלון ההתחברות. ייתכן שהחלונית נחסמה בהגדרות Google או בדפדפן.");
       }
     });
+    return true;
   }catch(e){
     console.error("Google prompt failed:",e);
     showBirthdayToast("לא ניתן לפתוח את חלון ההתחברות של Google כרגע.");
+    return false;
   }
+}
+window.HSQuickGoogleLogin=function(){
+  if(window.HSShopGoogleAuthenticated===true)return;
+  if(showGoogleOneTap())return;
+  googleLoginRequested=true;
+  if(!googleSetupStarted)setupLinksGoogle();
+  showBirthdayToast("מכין את חלונית ההתחברות של Google. הלחיצה נשמרה והיא תיפתח כשהמערכת תהיה מוכנה.");
 };
 function setupLinksGoogle(){
   var adminTools=document.getElementById("links-admin-tools"),adminNav=document.getElementById("admin-nav-link");
@@ -242,7 +247,7 @@ function setupLinksGoogle(){
     if(adminNav)adminNav.hidden=!isAdmin;
     if(authenticated)return;
     return fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json()}).then(function(c){
-      if(!c.clientId)return;
+      if(!c.clientId){googleSetupStarted=false;showBirthdayToast("לא התקבל מזהה התחברות מ-Google. נסה שוב בעוד רגע.");return;}
       var render=function(){
         if(!window.google||!google.accounts||!google.accounts.id){setTimeout(render,120);return}
         google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,callback:function(x){
@@ -253,14 +258,20 @@ function setupLinksGoogle(){
             .then(function(){location.reload()}).catch(function(err){console.error("Google sign-in failed:",err);var msg=String(err&&err.message||"");if(/חבר.?קהילה|לא אושר|אינו מאושר|not.?community|not.?approved/i.test(msg)){showCommunityApprovalModal()}else{alert(msg||"ההתחברות נכשלה")}});
         }});
         googleSetupReady=true;
-        if(window.HSGoogleQuickPrompt){setTimeout(function(){google.accounts.id.prompt();window.HSGoogleQuickPrompt=false;},250)}
+        if(googleLoginRequested||window.HSGoogleQuickPrompt){
+          googleLoginRequested=false;
+          setTimeout(function(){showGoogleOneTap();window.HSGoogleQuickPrompt=false;},250);
+        }
       };
       render();
     });
   }).catch(function(err){
+    googleSetupStarted=false;
+    googleSetupReady=false;
     if(adminTools)adminTools.hidden=true;
     if(adminNav)adminNav.hidden=true;
     console.error("Google session check failed:",err);
+    if(googleLoginRequested)showBirthdayToast("טעינת ההתחברות של Google נכשלה. אפשר ללחוץ שוב על סמל איש הקשר כדי לנסות מחדש.");
   });
 }
 setupLinksGoogle();
