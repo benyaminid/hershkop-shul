@@ -199,7 +199,7 @@ function relinkPushAfterGoogleLogin(){
   .then(function(sub){if(!sub)return null;return fetch("/api/push/subscribe",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",endpoint:sub.endpoint})}).then(function(r){return r.json().catch(function(){return {}})})})
   .catch(function(){return null});
 }
-function updateGoogleHeaderState(authenticated){document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
+function updateGoogleHeaderState(authenticated){window.HSShopGoogleAuthenticated=!!authenticated;document.querySelectorAll(".birthday-cta").forEach(function(el){el.classList.toggle("is-google-authenticated",!!authenticated)});if(document.getElementById("shopgrid")&&typeof render==="function")render();var b=document.getElementById("hs-google-header-btn");if(!b)return;b.dataset.authenticated=authenticated?"true":"false";var mark=b.querySelector(".hs-google-state");if(mark)mark.textContent=authenticated?"✓":"×";b.setAttribute("aria-label",authenticated?"חשבון Google מחובר":"התחברות מהירה באמצעות Google");}
 var googleSetupStarted=false,googleSetupReady=false;
 window.HSQuickGoogleLogin=function(){
   window.HSGoogleQuickPrompt=true;
