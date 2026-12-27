@@ -420,7 +420,7 @@ main:has(#links.sec.on){padding-bottom:14px!important}
 .community-approval-box{position:relative;width:100%;max-width:430px;max-height:calc(100dvh - 36px);overflow:auto;box-sizing:border-box;padding:30px 22px 24px;border:1px solid rgba(242,199,92,.72);border-radius:20px;background:linear-gradient(145deg,#1b2a43,#101a2c);color:#edf2ff;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.55)}
 .community-approval-close{position:absolute;top:8px;left:12px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:27px;line-height:1;cursor:pointer}
 .community-approval-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 auto 12px;border:1px solid #f2c75c;border-radius:50%;color:#f2c75c;font-size:29px;font-weight:800}
-.community-approval-box h2{margin:0 0 14px;color:#f2c75c;font-size:1.28rem;line-height:1.4}
+.community-approval-box h2{margin:0 0 14px;color:#f2c75c;font-size:clamp(.94rem,4.1vw,1.12rem);line-height:1.4;white-space:nowrap}
 .community-approval-box p{margin:0 0 12px;font-size:.98rem;line-height:1.7;color:#edf2ff}
 .community-approval-box .community-approval-note{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-weight:650}
 .community-approval-whatsapp{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:16px;padding:10px 16px;border:1px solid #36b875;border-radius:12px;background:linear-gradient(135deg,#16864a,#20a85f);color:#fff;text-decoration:none;font-weight:850;font-size:1.02rem;box-shadow:0 5px 14px rgba(0,0,0,.25)}
