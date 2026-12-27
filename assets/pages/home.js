@@ -223,7 +223,33 @@ function showGoogleLoginFallback(reason){
   description.textContent="להמשך מהיר, התחבר באמצעות חשבון Google";
   description.style.cssText="font-size:14px;color:#e5e7eb;margin:0 0 18px";
   var mount=document.createElement("div");
-  mount.style.cssText="display:flex;align-items:center;justify-content:center;width:100%;height:48px;min-height:48px;overflow:hidden;direction:ltr";
+  mount.style.cssText="display:flex;align-items:center;justify-content:center;width:100%;height:48px;min-height:48px;overflow:hidden;direction:ltr;opacity:0;transition:opacity .12s ease";
+  var buttonRevealTimer=null,buttonObserver=null;
+  function revealGoogleButton(){
+    if(buttonRevealTimer){clearTimeout(buttonRevealTimer);buttonRevealTimer=null}
+    if(buttonObserver){buttonObserver.disconnect();buttonObserver=null}
+    mount.style.opacity="1";
+  }
+  function waitForGoogleButton(){
+    var frame=mount.querySelector("iframe");
+    if(frame){
+      frame.addEventListener("load",revealGoogleButton,{once:true});
+      buttonRevealTimer=setTimeout(revealGoogleButton,1400);
+    }else if(window.MutationObserver){
+      buttonObserver=new MutationObserver(function(){
+        var loadedFrame=mount.querySelector("iframe");
+        if(loadedFrame){
+          buttonObserver.disconnect();buttonObserver=null;
+          loadedFrame.addEventListener("load",revealGoogleButton,{once:true});
+          buttonRevealTimer=setTimeout(revealGoogleButton,1400);
+        }
+      });
+      buttonObserver.observe(mount,{childList:true,subtree:true});
+      buttonRevealTimer=setTimeout(revealGoogleButton,1800);
+    }else{
+      buttonRevealTimer=setTimeout(revealGoogleButton,700);
+    }
+  }
   var status=document.createElement("div");
   status.textContent="טוען אפשרות התחברות…";
   status.style.cssText="height:16px;min-height:16px;overflow:hidden;font-size:12px;line-height:16px;color:#cbd5e1;margin-top:8px";
@@ -244,6 +270,7 @@ function showGoogleLoginFallback(reason){
       mount.innerHTML="";
       google.accounts.id.renderButton(mount,{type:"standard",theme:"filled_blue",size:"large",text:"signin_with",shape:"pill",width:Math.min(320,Math.max(220,window.innerWidth-76)),logo_alignment:"left"});
       status.textContent="";
+      waitForGoogleButton();
       return true;
     }catch(error){
       console.error("Google official button render failed:",error);
