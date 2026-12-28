@@ -97,6 +97,19 @@ export async function onRequest({ request, env }) {
     await env.PRODUCT_IMAGES.put("weekly-lottery.json", JSON.stringify(lottery), {
       httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" }
     });
+    try {
+      const key = "gift-eligibility-history.json";
+      const stored = await env.PRODUCT_IMAGES.get(key);
+      const history = stored ? JSON.parse(await stored.text()) : { fathers: [], birthdays: [] };
+      if (!Array.isArray(history.fathers)) history.fathers = [];
+      const sourceId = "fathers:" + number + ":" + String(lottery.date || lottery.wk || "");
+      if (!history.fathers.some(item => item.sourceId === sourceId)) {
+        history.fathers.push({ sourceId, name: firstName + " " + lastName, number, amount: 50, createdAt: new Date().toISOString(), parsha: String(lottery.parsha || lottery.wk || "") });
+        await env.PRODUCT_IMAGES.put(key, JSON.stringify(history), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" } });
+      }
+    } catch (historyError) {
+      console.error("Winner gift history write failed:", historyError?.message || "UnknownError");
+    }
     return json({ success: true });
   } catch (error) {
     console.error("Winner registration failed:", error?.message || "UnknownError");
