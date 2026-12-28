@@ -13,7 +13,7 @@ function numeral(value) {
 export function hebrewYearLabel(value) {
   let raw = String(value ?? "").trim();
   if (!raw) return "";
-  if (/^\\d{4}$/.test(raw)) {
+  if (/^\d{4}$/.test(raw)) {
     const year = Number(raw);
     if (year >= 5000 && year <= 6500) return numeral(year % 1000);
   }
@@ -21,4 +21,9 @@ export function hebrewYearLabel(value) {
   const letters = raw.replace(/['"]/g, "");
   if (/^[א-תךםןףץ]+$/.test(letters)) return letters.length === 1 ? letters + "'" : letters.slice(0, -1) + '"' + letters.slice(-1);
   return raw;
+}
+
+export function hebrewDateLabel(value) {
+  const raw = String(value ?? "").trim();
+  return raw.replace(/ (5\\d{3})$/, (_, year) => " " + hebrewYearLabel(year));
 }
