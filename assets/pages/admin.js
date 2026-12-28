@@ -34,15 +34,17 @@ const bulletinLottery=window.HershkopAdminBulletinLottery.create({$,api,message,
 const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
 const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 const pushStats=window.HershkopAdminPushStats.create({$,api,message});
-$("giftHistoryRefresh").addEventListener("click",loadGiftHistory);
 async function loadGiftHistory(){
- const root=$("giftHistoryContent");root.innerHTML='<p class="muted">טוען היסטוריית זכיות...</p>';
+ const root=$("giftHistoryContent");root.innerHTML="";
  try{
   const data=await api("/api/admin/gift-history");
-  const render=items=>items.length?items.map(item=>'<div class="item" style="cursor:default"><div class="itemmain"><strong>'+escapeHtml(item.name||"")+'</strong><small>'+escapeHtml(item.detail||"")+' · '+escapeHtml(item.dateLabel||"")+'</small></div><strong style="white-space:nowrap;color:#f2c75c">50 הרשקלים</strong></div>').join(""):'<p class="muted">אין עדיין רישומים בקטגוריה זו.</p>';
-  $("giftHistoryFathers").innerHTML=render(data.fathers||[]);
-  $("giftHistoryBirthdays").innerHTML=render(data.birthdays||[]);
-  $("giftHistorySummary").textContent="נמצאו "+((data.fathers||[]).length+(data.birthdays||[]).length)+" רישומי זכאות.";
+  const render=items=>items.length?items.map(item=>'<div class="item" style="cursor:default"><div class="itemmain"><strong>'+escapeHtml(item.name||"")+'</strong><small>'+escapeHtml(item.detail||"")+' · '+escapeHtml(item.dateLabel||"")+'</small></div></div>').join(""):'<p class="muted">אין עדיין רישומים בקטגוריה זו.</p>';
+  const fathers=data.fathers||[],birthdays=data.birthdays||[];
+  const groups=new Map();
+  fathers.forEach(item=>{const parsha=item.parsha||"ללא פרשה",year=item.year||"";const key=parsha+"|"+year;if(!groups.has(key))groups.set(key,{parsha,year,items:[]});groups.get(key).items.push(item)});
+  $("giftHistoryFathers").innerHTML=groups.size?Array.from(groups.values()).map(group=>'<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">'+escapeHtml(group.parsha)+(group.year?' '+escapeHtml(group.year):'')+' ('+group.items.length+')</summary><div style="padding-top:8px">'+render(group.items)+'</div></details>').join(""):'<p class="muted">אין עדיין רישומים בקטגוריה זו.</p>';
+  $("giftHistoryBirthdays").innerHTML=render(birthdays);
+  $("giftHistoryBirthdaysSummary").textContent="היסטוריית זכיות ביום הולדת ("+birthdays.length+")";
  }catch(error){root.innerHTML='<p class="notice error">טעינת היסטוריית הזכיות נכשלה: '+escapeHtml(error.message)+'</p>'}
 }
 
