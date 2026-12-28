@@ -18,7 +18,7 @@
 <div id="googleSignInButton" style="min-height:44px;display:flex;align-items:center"></div>
 <div id="loginMsg" class="notice" hidden></div>
 </section><section id="app" hidden>
-<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 מודעות והתראות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button></nav>
+<nav class="admin-tabs"><button type="button" class="admin-tab active" data-admin-tab="products">🛍️ ניהול מוצרים</button><button type="button" class="admin-tab" data-admin-tab="banners">📢 מודעות והתראות</button><button type="button" class="admin-tab" data-admin-tab="bulletin">📰 עדכון העלון</button><button type="button" class="admin-tab" data-admin-tab="lottery">🎟️ הגרלה שבועית</button><button type="button" class="admin-tab" data-admin-tab="rules">📝 עריכת נהלים</button><button type="button" class="admin-tab" data-admin-tab="managers">✉️ מנהלים</button><button type="button" class="admin-tab" data-admin-tab="giftHistory">🏆 היסטוריית זכיות</button></nav>
 <div id="productsTab" class="admin-tab-panel">
 <div class="panel">
 <div class="topline"><div><h1>ניהול מוצרים</h1><p class="muted">ניהול המוצרים והמלאי בחנות.</p></div></div>
@@ -159,6 +159,12 @@
   <div class="actions"><button type="submit" id="managerAddButton">＋ הוספת מנהלים</button></div>
  </form>
  <div id="managersMsg" class="notice" hidden></div><h3>מנהלים פעילים</h3><div id="managersList"></div>
+</div></section>
+<section id="giftHistoryTab" class="admin-tab-panel" hidden><div class="panel">
+ <div class="topline"><div><h2>🏆 היסטוריית זכיות</h2><p class="muted" id="giftHistorySummary">רישומי זכאות של 50 הרשקלים.</p></div><button type="button" class="secondary" id="giftHistoryRefresh" onclick="location.reload()">↻ רענון</button></div>
+ <details class="panel" style="margin:10px 0;padding:12px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">היסטוריית זכיות 50 הרשקלים מאבות ובנים</summary><div id="giftHistoryFathers" style="padding-top:10px"></div></details>
+ <details class="panel" style="margin:10px 0;padding:12px"><summary style="cursor:pointer;font-weight:800;color:#f2c75c">היסטוריית זכיות 50 הרשקלים ביום הולדת</summary><div id="giftHistoryBirthdays" style="padding-top:10px"></div></details>
+ <div id="giftHistoryContent"></div>
 </div></section>
 <section id="editor" class="panel" hidden>
 <h2 id="editorTitle">מוצר חדש</h2>
