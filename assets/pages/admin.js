@@ -42,7 +42,7 @@ async function loadGiftHistory(){
   const fathers=data.fathers||[],birthdays=data.birthdays||[];
   const groups=new Map();
   fathers.forEach(item=>{const parsha=item.parsha||"ללא פרשה",year=item.year||"";const key=parsha+"|"+year;if(!groups.has(key))groups.set(key,{parsha,year,items:[]});groups.get(key).items.push(item)});
-  $("giftHistoryFathers").innerHTML=groups.size?Array.from(groups.values()).map(group=>'<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">'+escapeHtml(group.parsha)+(group.year?' '+escapeHtml(group.year):'')+' ('+group.items.length+')</summary><div style="padding-top:8px">'+render(group.items)+'</div></details>').join(""):'<p class="muted">אין עדיין רישומים בקטגוריה זו.</p>';
+  $("giftHistoryFathers").innerHTML=groups.size?Array.from(groups.values()).map(group=>'<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">'+(group.parsha.startsWith("פרשת ")?escapeHtml(group.parsha):"פרשת "+escapeHtml(group.parsha))+(group.year?' '+escapeHtml(group.year):'')+' ('+group.items.length+')</summary><div style="padding-top:8px">'+render(group.items)+'</div></details>').join(""):'<p class="muted">אין עדיין רישומים בקטגוריה זו.</p>';
   $("giftHistoryBirthdays").innerHTML=render(birthdays);
   $("giftHistoryBirthdaysSummary").textContent="היסטוריית זכיות ביום הולדת ("+birthdays.length+")";
  }catch(error){root.innerHTML='<p class="notice error">טעינת היסטוריית הזכיות נכשלה: '+escapeHtml(error.message)+'</p>'}
