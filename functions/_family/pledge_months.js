@@ -1,9 +1,10 @@
+import { hebrewYearLabel } from "../_lib/hebrew-year.js";
 const HEBREW_VALUES={א:1,ב:2,ג:3,ד:4,ה:5,ו:6,ז:7,ח:8,ט:9,י:10,כ:20,ך:20,ל:30,מ:40,ם:40,נ:50,ן:50,ס:60,ע:70,פ:80,ף:80,צ:90,ץ:90,ק:100,ר:200,ש:300,ת:400};
 function value(row,keys){for(const key of keys){const v=row?.[key];if(v!==undefined&&v!==null&&String(v).trim()!=="")return v}return ""}
 function normalizePledgeRow(row){
  return {...row,
   date:value(row,["date","pledgeDate","dueDate","תאריך","תאריך התחייבות"]),
-  year:value(row,["year","hebrewYear","שנה","שנה עברית"]),
+  year:hebrewYearLabel(value(row,["year","hebrewYear","שנה","שנה עברית"])),
   parsha:value(row,["parsha","holiday","parasha","פרשה/חג","פרשה","חג"])
  };
 }
