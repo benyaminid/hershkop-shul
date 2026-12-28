@@ -13,13 +13,14 @@ function setAdminTab(tab){
  $("lotteryTab").hidden=tab!=="lottery";
  $("rulesTab").hidden=tab!=="rules";
  $("managersTab").hidden=tab!=="managers";
+ $("giftHistoryTab").hidden=tab!=="giftHistory";
 
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="banners")pushStats.load();if(tab==="bulletin")bulletinLottery.loadBulletin();if(tab==="lottery")bulletinLottery.loadLottery();if(tab==="rules")rulesManager.loadRules();if(tab==="managers")orderManager.loadManagers()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="banners")pushStats.load();if(tab==="bulletin")bulletinLottery.loadBulletin();if(tab==="lottery")bulletinLottery.loadLottery();if(tab==="rules")rulesManager.loadRules();if(tab==="managers")orderManager.loadManagers();if(tab==="giftHistory")loadGiftHistory()}));
 function splitRuleSections(site){
  const news=site&&site.pages&&site.pages.news||{},parts=String(news.b||"").split(/\n\s*\n/).filter(Boolean);
  const read=(part)=>{const lines=String(part||"").split("\n"),heading=(lines.shift()||"").trim().replace(/^\*|\*$/g,"").replace(/:$/,"").trim();return{heading,body:lines.join("\n").trim()}};
@@ -33,6 +34,16 @@ const bulletinLottery=window.HershkopAdminBulletinLottery.create({$,api,message,
 const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
 const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 const pushStats=window.HershkopAdminPushStats.create({$,api,message});
+async function loadGiftHistory(){
+ const root=$("giftHistoryContent");root.innerHTML='<p class="muted">טוען היסטוריית זכיות...</p>';
+ try{
+  const data=await api("/api/admin/gift-history");
+  const render=items=>items.length?items.map(item=>'<div class="item" style="cursor:default"><div class="itemmain"><strong>'+escapeHtml(item.name||"")+'</strong><small>'+escapeHtml(item.detail||"")+' · '+escapeHtml(item.dateLabel||"")+'</small></div><strong style="white-space:nowrap;color:#f2c75c">50 הרשקלים</strong></div>').join(""):'<p class="muted">אין עדיין רישומים בקטגוריה זו.</p>';
+  $("giftHistoryFathers").innerHTML=render(data.fathers||[]);
+  $("giftHistoryBirthdays").innerHTML=render(data.birthdays||[]);
+  $("giftHistorySummary").textContent="נמצאו "+((data.fathers||[]).length+(data.birthdays||[]).length)+" רישומי זכאות.";
+ }catch(error){root.innerHTML='<p class="notice error">טעינת היסטוריית הזכיות נכשלה: '+escapeHtml(error.message)+'</p>'}
+}
 
 async function api(url,options={}){
   const response=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
