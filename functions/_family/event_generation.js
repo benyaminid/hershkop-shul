@@ -1,3 +1,4 @@
+import{hebrewDateLabel}from "../_lib/hebrew-year.js";
 import{parseHebrewNumeral,yearFromHebrewText}from "./hebrew_date_text.js";
 import{fetchHebrewOccurrences}from "./hebcal_occurrences.js";
 import{fetchChabadAdarYahrzeitOccurrences}from "./chabad_yahrzeit.js";
@@ -152,6 +153,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  LEFT JOIN parent_child_links l ON l.family_id=d.family_id AND l.deceased_parent_id=d.deceased_parent_id AND l.is_active=1 AND l.relation_type='BIOLOGICAL'
  WHERE f.is_active=1 AND f.match_status='CONFIRMED' AND l.link_id IS NULL`).all();
   for(const row of missingLinks.results||[]){const e=baseEvent(row,"YAHRZEIT","DECEASED_PARENT",row.deceased_parent_id,row.full_name,null,"UNKNOWN",{date_origin:row.date_origin,date_status:row.date_status,death_gregorian_date:row.death_gregorian_date,death_after_sunset:row.death_after_sunset,death_hebrew_day:parseHebrewNumeral(row.death_hebrew_day_text)||Number(row.death_hebrew_day),death_hebrew_month:row.death_hebrew_month,death_hebrew_year:yearFromHebrewText(row.death_hebrew_year_text)||Number(row.death_hebrew_year)});addReview(e,"BIOLOGICAL_LINK_NOT_CONFIRMED",sourceDateLabel(e))}
+  for(const occurrence of occurrences)occurrence.hebrewDate=hebrewDateLabel(occurrence.hebrewDate);
   await writeStage(db,generationId,occurrences,reviews,generatedAt);
   await db.batch([
    db.prepare("DELETE FROM event_occurrences"),
