@@ -1,3 +1,4 @@
+import { hebrewYearLabel } from "../../_lib/hebrew-year.js";
 import { json, isAdmin } from "../../_lib/admin-auth.js";
 
 function dateLabel(value) {
@@ -15,7 +16,7 @@ export async function onRequest({ request, env }) {
       name: String(item.name || ""),
       detail: kind === "fathers" ? "מספר זכייה " + String(item.number || "") : "יום הולדת · גיל " + String(item.age || ""),
       parsha: kind === "fathers" ? String(item.parsha || "") : "",
-      year: item.createdAt && Number.isFinite(new Date(item.createdAt).getTime()) ? new Intl.DateTimeFormat("he-IL-u-ca-hebrew", { timeZone: "Asia/Jerusalem", year: "numeric" }).format(new Date(item.createdAt)) : "",
+      year: item.createdAt && Number.isFinite(new Date(item.createdAt).getTime()) ? hebrewYearLabel(new Intl.DateTimeFormat("he-IL-u-ca-hebrew", { timeZone: "Asia/Jerusalem", year: "numeric" }).format(new Date(item.createdAt))) : "",
       dateLabel: dateLabel(item.createdAt)
     });
     return json({
