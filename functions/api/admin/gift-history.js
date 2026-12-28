@@ -13,7 +13,9 @@ export async function onRequest({ request, env }) {
     const history = object ? JSON.parse(await object.text()) : { fathers: [], birthdays: [] };
     const present = (item, kind) => ({
       name: String(item.name || ""),
-      detail: kind === "fathers" ? "מספר זכייה " + String(item.number || "") + (item.parsha ? " · " + item.parsha : "") : "יום הולדת · גיל " + String(item.age || ""),
+      detail: kind === "fathers" ? "מספר זכייה " + String(item.number || "") : "יום הולדת · גיל " + String(item.age || ""),
+      parsha: kind === "fathers" ? String(item.parsha || "") : "",
+      year: item.createdAt && Number.isFinite(new Date(item.createdAt).getTime()) ? new Date(item.createdAt).toLocaleString("en-US", { timeZone: "Asia/Jerusalem", year: "numeric" }) : "",
       dateLabel: dateLabel(item.createdAt)
     });
     return json({
