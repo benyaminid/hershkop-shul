@@ -25,5 +25,5 @@ export function hebrewYearLabel(value) {
 
 export function hebrewDateLabel(value) {
   const raw = String(value ?? "").trim();
-  return raw.replace(/ (5\\d{3})$/, (_, year) => " " + hebrewYearLabel(year));
+  return raw.replace(/ (5[0-9]{3})$/, (_, year) => " " + hebrewYearLabel(year));
 }
