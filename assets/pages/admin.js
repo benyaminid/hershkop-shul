@@ -34,6 +34,7 @@ const bulletinLottery=window.HershkopAdminBulletinLottery.create({$,api,message,
 const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
 const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 const pushStats=window.HershkopAdminPushStats.create({$,api,message});
+$("giftHistoryRefresh").addEventListener("click",loadGiftHistory);
 async function loadGiftHistory(){
  const root=$("giftHistoryContent");root.innerHTML='<p class="muted">טוען היסטוריית זכיות...</p>';
  try{
