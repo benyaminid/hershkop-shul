@@ -348,7 +348,7 @@ function setupLinksGoogle(){
           .then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"ההתחברות נכשלה");return d})})
           .then(function(d){document.documentElement.classList.add("app-loading");var authPanel=document.getElementById("hs-google-official-fallback");if(authPanel)authPanel.remove();return relinkPushAfterGoogleLogin().then(function(){return d})})
           .then(function(d){if(d.role!=="ADMIN")return;return fetch("/api/family/admin/normalize-imported",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw Error("ההתחברות הצליחה, אך סנכרון אנשי הקשר דורש בדיקת מנהל")})})
-          .then(function(){location.reload()}).catch(function(err){console.error("Google sign-in failed:",err);var msg=String(err&&err.message||"");if(/חבר.?קהילה|לא אושר|אינו מאושר|not.?community|not.?approved/i.test(msg)){showCommunityApprovalModal()}else{alert(msg||"ההתחברות נכשלה")}});
+          .then(function(){return new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(resolve,700)})})})}).then(function(){location.reload()}).catch(function(err){document.documentElement.classList.remove("app-loading");console.error("Google sign-in failed:",err);var msg=String(err&&err.message||"");if(/חבר.?קהילה|לא אושר|אינו מאושר|not.?community|not.?approved/i.test(msg)){showCommunityApprovalModal()}else{alert(msg||"ההתחברות נכשלה")}});
       }});
       googleSetupReady=true;
       if(googleLoginRequested||window.HSGoogleQuickPrompt){
