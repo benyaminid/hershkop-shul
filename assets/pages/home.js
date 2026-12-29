@@ -3,9 +3,15 @@ function A(i){i=String(i);return i.charAt(0)==="/"||/^https?:\/\//i.test(i)?i:"i
 
 var HOME_PARASHA="";var HOME_TILE_IMAGES={"#shop-all":"/img/hersh-shop-wide.png","#fathers":"/img/avot-uvanim-wide.png","#bulletin":"/img/weekly_bulletin_banner_v7.png","#links":"/img/hersh-kishurim-wide.png"};
 var page="home";
+var routeScrollPositions={};
+var routeScrollY=0;
+try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e){}
+window.addEventListener("scroll",function(){routeScrollY=window.scrollY||window.pageYOffset||0;routeScrollPositions[page]=routeScrollY},{passive:true});
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\"#\"]");if(a){routeScrollY=window.scrollY||window.pageYOffset||0;routeScrollPositions[page]=routeScrollY} },true);
 function route(){
   var h=(location.hash||"#home").slice(1);
   var previousPage=page||"";
+  if(previousPage)routeScrollPositions[previousPage]=routeScrollY;
   page=h;var sec=h.indexOf("shop-")===0?"shop":h;
   if(!document.getElementById(sec)){sec="home";page="home"}
   document.querySelectorAll(".sec").forEach(function(s){s.classList.toggle("on",s.id===sec)});
@@ -14,7 +20,7 @@ function route(){
   var dd=document.getElementById("dd");if(dd)dd.classList.remove("open");
   if(sec==="shop")document.getElementById("shban").innerHTML=banHtml(page.slice(5));
 if(sec==="shop"){document.getElementById("schips").innerHTML=["all","100","250","over"].map(function(k){return '<a class="chip'+(page==="shop-"+k?' on':'')+'" href="#shop-'+k+'">'+TIERS[k].replace("מוצרים ","")+'</a>'}).join("");renderTagFilters();}
-document.getElementById("shopedit").innerHTML=cloud&&sec==="shop"?'<p><button class="btn alt" data-edit="shop">✏ ניהול מוצרים</button></p>':'';document.documentElement.classList.toggle("nosc",sec==="bulletin");document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+"px");closeSideMenu();window.scrollTo(0,0);if(sec==="admin")renderAdmin();if(PAGES[sec])pageRender(sec);if(sec==="home")homeRender();render();if(!(sec==="shop"&&previousPage.indexOf("shop-")===0))pgAnim(sec);
+document.getElementById("shopedit").innerHTML=cloud&&sec==="shop"?'<p><button class="btn alt" data-edit="shop">✏ ניהול מוצרים</button></p>':'';document.documentElement.classList.toggle("nosc",sec==="bulletin");document.documentElement.style.setProperty("--hh",document.querySelector("header").offsetHeight+"px");closeSideMenu();routeScrollY=Object.prototype.hasOwnProperty.call(routeScrollPositions,page)?routeScrollPositions[page]:0;window.scrollTo(0,routeScrollY);if(sec==="admin")renderAdmin();if(PAGES[sec])pageRender(sec);if(sec==="home")homeRender();render();if(!(sec==="shop"&&previousPage.indexOf("shop-")===0))pgAnim(sec);
 }
 function closeSideMenu(){var h=document.querySelector("header"),b=document.getElementById("menu-backdrop"),g=document.getElementById("burger");h.classList.remove("open");document.body.classList.remove("menu-open");document.documentElement.classList.remove("menu-open");b.classList.remove("show");g.setAttribute("aria-expanded","false");g.setAttribute("aria-label","פתיחת תפריט")}
 document.addEventListener("click",function(e){var h=document.querySelector("header");if(!h.classList.contains("open"))return;if(e.target.closest("nav")||e.target.closest("#burger")||e.target.closest("#push-header-btn"))return;closeSideMenu();if(e.target.closest("header")){e.preventDefault();e.stopImmediatePropagation()}},true);
