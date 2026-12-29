@@ -26,7 +26,7 @@ html.app-loading #app-loader{opacity:1;visibility:visible}
 @keyframes loaderSparkFloat{0%,100%{transform:translate3d(0,5px,0) scale(.65);opacity:.25}50%{transform:translate3d(8px,-12px,0) scale(1.2);opacity:1}}
 @keyframes loaderProgressReveal{to{opacity:1}}
 @keyframes loaderProgressSweep{0%{transform:translateX(240%)}100%{transform:translateX(-140%)}}
-@media(prefers-reduced-motion:reduce){.loader-coin:before,.loader-coin:after,.loader-aura,.loader-sparks i,.loader-progress:after,.loader-progress-secondary:after{animation:none}.loader-progress-secondary{opacity:1;animation:none}}
+/* Keep the branded loading animation active; reduced-motion only affects navigation controls. */
 
 
 /* Canonical shared navigation shell for standalone pages. */
