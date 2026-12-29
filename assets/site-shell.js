@@ -18,8 +18,10 @@
   window.HSShowError=showErrorDetails;
   window.addEventListener("error",function(event){showErrorDetails(event.error||event.message,"שגיאת מערכת")});
   window.addEventListener("unhandledrejection",function(event){showErrorDetails(event.reason,"פעולה שלא הושלמה")});
-  if(document.readyState==="complete")finishLoading();
-  else window.addEventListener("load",finishLoading,{once:true});
+  if(!(document.getElementById("app-loader")&&document.getElementById("home"))){
+    if(document.readyState==="complete")finishLoading();
+    else window.addEventListener("load",finishLoading,{once:true});
+  }
   (function(){
   "use strict";
   var header=document.querySelector(".site-header");
