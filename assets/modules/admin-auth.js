@@ -3,8 +3,9 @@
 function create({$,api,message,showLogin,showApp,load,onLogout}){
 async function initializeGoogleAdminLogin(){
  try{
-  const config=await fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());
-  if(!config.clientId||!config.nonce)throw new Error("התחברות Google אינה זמינה כרגע.");
+  const configResponse=await fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"});
+  const config=await configResponse.json();
+  if(!configResponse.ok||!config.clientId||!config.nonce)throw new Error("התחברות Google אינה זמינה כרגע."+(config.code?" | קוד אבחון: "+config.code:""));
   const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;
   script.onload=()=>{
    if(!window.google?.accounts?.id){message($("loginMsg"),"לא ניתן לטעון התחברות Google.",true);return}
