@@ -9,8 +9,10 @@ export async function onRequest({request,env}){
  }catch(e){
   const code=SAFE_CODES.has(e?.message)?e.message:"UNEXPECTED_AUTH_ERROR";
   const stage=String(e?.authStage||"REQUEST_OR_ROUTE").replace(/[^A-Z0-9_]/g,"").slice(0,48)||"REQUEST_OR_ROUTE";
-  const diagnostic=code+":"+stage;
-  console.error("[google-auth-diagnostic]",JSON.stringify({event:"google_login_failed",diagnostic,errorName:String(e?.name||"Error").slice(0,80),errorMessage:String(e?.message||"unknown").slice(0,500)}));
+  const errorName=String(e?.name||"Error").replace(/[^A-Za-z0-9_]/g,"").slice(0,40)||"Error";
+  const errorDetail=String(e?.message||"unknown").replace(/[\\r\\n\\t]/g," ").replace(/[^A-Za-z0-9 _.:/-]/g,"").slice(0,160);
+  const diagnostic=code+":"+stage+":"+errorName+":"+errorDetail;
+  console.error("[google-auth-diagnostic]",JSON.stringify({event:"google_login_failed",diagnostic,errorName,errorMessage:String(e?.message||"unknown").slice(0,500)}));
   return json({error:e.message==="AUTH_NOT_CONFIGURED"?"התחברות Google עדיין לא הוגדרה":e.message==="NOT_AUTHORIZED"?"חשבון Google זה עדיין לא אושר כחבר בקהילה":"לא ניתן לאמת את חשבון Google",code:diagnostic},e.message==="AUTH_NOT_CONFIGURED"?503:e.message==="NOT_AUTHORIZED"?403:401);
  }
 }
