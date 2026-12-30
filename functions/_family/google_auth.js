@@ -61,8 +61,11 @@ export async function login(request,env){
   if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,b64(parts[2]),enc.encode(parts[0]+"."+parts[1])))throw Error("BAD_SIGNATURE");
   stage="NONCE_VALIDATE";
   if(typeof body.nonce!=="string"||body.nonce.length<32||c.nonce!==body.nonce)throw Error("BAD_NONCE");
-  stage="NONCE_CONSUME";
-  const nonceHash=await hash(body.nonce),consumed=await env.FAMILY_DB.prepare("DELETE FROM google_auth_nonces WHERE nonce_hash=? AND expires_at>?").bind(nonceHash,new Date().toISOString()).run();
+  stage="NONCE_HASH";
+  const nonceHash=await hash(body.nonce);
+  stage="NONCE_DELETE";
+  const consumed=await env.FAMILY_DB.prepare("DELETE FROM google_auth_nonces WHERE nonce_hash=? AND expires_at>?").bind(nonceHash,new Date().toISOString()).run();
+  stage="NONCE_RESULT";
   if(!consumed.meta||consumed.meta.changes!==1)throw Error("BAD_NONCE");
   stage="ACCOUNT_LOOKUP";
   const email=String(c.email).trim().toLowerCase();
