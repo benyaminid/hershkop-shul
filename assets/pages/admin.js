@@ -55,7 +55,8 @@ async function api(url,options={}){
     if(response.status===401)showLogin();
     const reason=data.reason||data.details||data.cause;
     const path=String(url).split("?")[0];
-    const error=new Error((data.error||data.message||"הפעולה נכשלה")+(reason?" | סיבה: "+reason:"")+" (HTTP "+response.status+", "+path+")");
+    const diagnostic=data.code?" | קוד אבחון: "+data.code:"";
+    const error=new Error((data.error||data.message||"הפעולה נכשלה")+diagnostic+(reason?" | סיבה: "+reason:"")+" (HTTP "+response.status+", "+path+")");
     error.status=response.status;error.reason=reason||null;error.url=path;throw error;
   }
   return data;
