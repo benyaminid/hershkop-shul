@@ -4,13 +4,13 @@ import { getPushSubscriptionPersonIds } from "../../_lib/push.js";
 import { rebuildEventOccurrences } from "../../_family/event_generation.js";
 import { sendBirthdayAliyahRequest } from "../../_lib/push.js";
 
-function currentWeek() {
+function upcomingShabbatWindow() {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit"
   }).formatToParts(new Date()).map(x => [x.type, x.value]));
-  const today = new Date(parts.year + "-" + parts.month + "-" + parts.day + "T00:00:00Z");
-  const start = new Date(today);
-  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+  const start = new Date(parts.year + "-" + parts.month + "-" + parts.day + "T00:00:00Z");
+  const daysUntilShabbat = (6 - start.getUTCDay() + 7) % 7;
+  start.setUTCDate(start.getUTCDate() + daysUntilShabbat);
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 6);
   return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
