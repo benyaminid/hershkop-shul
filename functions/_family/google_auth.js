@@ -41,34 +41,53 @@ export async function profileNameFor(request,env){
  return c?.google_profile_name||null;
 }
 export async function login(request,env){
- if(!env.FAMILY_DB||!env.GOOGLE_CLIENT_ID)throw Error("AUTH_NOT_CONFIGURED");
- const body=await request.json(),parts=String(body.credential||"").split(".");
- if(parts.length!==3)throw Error("BAD_TOKEN");
- const h=JSON.parse(new TextDecoder().decode(b64(parts[0]))),c=JSON.parse(new TextDecoder().decode(b64(parts[1])));
- if(h.alg!=="RS256"||!h.kid||!["accounts.google.com","https://accounts.google.com"].includes(c.iss)||c.aud!==env.GOOGLE_CLIENT_ID||!c.sub||!c.email||c.email_verified!==true||!Number.isFinite(c.exp)||c.exp<=Date.now()/1000||c.iat>Date.now()/1000+60)throw Error("BAD_CLAIMS");
- const kr=await fetch("https://www.googleapis.com/oauth2/v3/certs");if(!kr.ok)throw Error("GOOGLE_KEYS");
- const jwks=await kr.json(),jwk=(jwks.keys||[]).find(k=>k.kid===h.kid&&k.alg==="RS256");if(!jwk)throw Error("KEY_NOT_FOUND");
- const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
- if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,b64(parts[2]),enc.encode(parts[0]+"."+parts[1])))throw Error("BAD_SIGNATURE");
- if(typeof body.nonce!=="string"||body.nonce.length<32||c.nonce!==body.nonce)throw Error("BAD_NONCE");
- const nonceHash=await hash(body.nonce),consumed=await env.FAMILY_DB.prepare("DELETE FROM google_auth_nonces WHERE nonce_hash=? AND expires_at>? RETURNING nonce_hash").bind(nonceHash,new Date().toISOString()).first();
- if(!consumed)throw Error("BAD_NONCE");
- const email=String(c.email).trim().toLowerCase();
- const a=await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1").bind(email).first();
- let role,uid,familyId=null;
- if(a){role="ADMIN";uid=a.admin_id;}
- else{
-  if(!await allowlisted(email,env))throw Error("NOT_AUTHORIZED");
-  const member=await approvedCommunityMember(email,env);
-  role=member?"FAMILY_USER":"COMMUNITY_USER";uid=member?String(c.sub):String(c.sub);familyId=member?.family_id||null;
+ let stage="CONFIG_CHECK";
+ try{
+  if(!env.FAMILY_DB||!env.GOOGLE_CLIENT_ID)throw Error("AUTH_NOT_CONFIGURED");
+  stage="REQUEST_PARSE";
+  const body=await request.json();
+  stage="TOKEN_PARSE";
+  const parts=String(body.credential||"").split(".");
+  if(parts.length!==3)throw Error("BAD_TOKEN");
+  const h=JSON.parse(new TextDecoder().decode(b64(parts[0]))),c=JSON.parse(new TextDecoder().decode(b64(parts[1])));
+  stage="CLAIMS_VALIDATE";
+  if(h.alg!=="RS256"||!h.kid||!["accounts.google.com","https://accounts.google.com"].includes(c.iss)||c.aud!==env.GOOGLE_CLIENT_ID||!c.sub||!c.email||c.email_verified!==true||!Number.isFinite(c.exp)||c.exp<=Date.now()/1000||c.iat>Date.now()/1000+60)throw Error("BAD_CLAIMS");
+  stage="GOOGLE_KEYS_FETCH";
+  const kr=await fetch("https://www.googleapis.com/oauth2/v3/certs");if(!kr.ok)throw Error("GOOGLE_KEYS");
+  stage="GOOGLE_KEY_LOOKUP";
+  const jwks=await kr.json(),jwk=(jwks.keys||[]).find(k=>k.kid===h.kid&&k.alg==="RS256");if(!jwk)throw Error("KEY_NOT_FOUND");
+  stage="SIGNATURE_VERIFY";
+  const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,b64(parts[2]),enc.encode(parts[0]+"."+parts[1])))throw Error("BAD_SIGNATURE");
+  stage="NONCE_VALIDATE";
+  if(typeof body.nonce!=="string"||body.nonce.length<32||c.nonce!==body.nonce)throw Error("BAD_NONCE");
+  stage="NONCE_CONSUME";
+  const nonceHash=await hash(body.nonce),consumed=await env.FAMILY_DB.prepare("DELETE FROM google_auth_nonces WHERE nonce_hash=? AND expires_at>? RETURNING nonce_hash").bind(nonceHash,new Date().toISOString()).first();
+  if(!consumed)throw Error("BAD_NONCE");
+  stage="ACCOUNT_LOOKUP";
+  const email=String(c.email).trim().toLowerCase();
+  const a=await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1").bind(email).first();
+  let role,uid,familyId=null;
+  if(a){role="ADMIN";uid=a.admin_id;}
+  else{
+   stage="COMMUNITY_ALLOWLIST_CHECK";
+   if(!await allowlisted(email,env))throw Error("NOT_AUTHORIZED");
+   stage="COMMUNITY_MEMBER_CHECK";
+   const member=await approvedCommunityMember(email,env);
+   role=member?"FAMILY_USER":"COMMUNITY_USER";uid=String(c.sub);familyId=member?.family_id||null;
+  }
+  const raw=crypto.getRandomValues(new Uint8Array(32)),token=Array.from(raw,x=>x.toString(16).padStart(2,"0")).join(""),sid=await hash(token),now=new Date().toISOString(),expires=new Date(Date.now()+604800000).toISOString();
+  stage=role==="COMMUNITY_USER"?"COMMUNITY_SESSION_INSERT":"AUTH_SESSION_INSERT";
+  if(role==="COMMUNITY_USER"){
+   await env.FAMILY_DB.prepare("INSERT INTO community_auth_sessions(session_id,user_id,google_account_email,expires_at,created_at,google_profile_name) VALUES(?,?,?,?,?,?)").bind(sid,uid,email,expires,now,String(c.name||"").trim().slice(0,160)||null).run();
+  }else{
+   await env.FAMILY_DB.prepare("INSERT INTO auth_sessions(session_id,principal_type,user_id,google_account_email,family_id,expires_at,created_at,google_profile_name) VALUES(?,?,?,?,?,?,?,?)").bind(sid,role,uid,email,familyId,expires,now,String(c.name||"").trim().slice(0,160)||null).run();
+  }
+  return{token,role};
+ }catch(error){
+  if(error&&typeof error==="object")error.authStage=stage;
+  throw error;
  }
- const raw=crypto.getRandomValues(new Uint8Array(32)),token=Array.from(raw,x=>x.toString(16).padStart(2,"0")).join(""),sid=await hash(token),now=new Date().toISOString(),expires=new Date(Date.now()+604800000).toISOString();
- if(role==="COMMUNITY_USER"){
-  await env.FAMILY_DB.prepare("INSERT INTO community_auth_sessions(session_id,user_id,google_account_email,expires_at,created_at,google_profile_name) VALUES(?,?,?,?,?,?)").bind(sid,uid,email,expires,now,String(c.name||"").trim().slice(0,160)||null).run();
- }else{
-  await env.FAMILY_DB.prepare("INSERT INTO auth_sessions(session_id,principal_type,user_id,google_account_email,family_id,expires_at,created_at,google_profile_name) VALUES(?,?,?,?,?,?,?,?)").bind(sid,role,uid,email,familyId,expires,now,String(c.name||"").trim().slice(0,160)||null).run();
- }
- return{token,role};
 }
 export async function revoke(request,env){
  const t=getToken(request);if(t&&env.FAMILY_DB){const id=await hash(t),now=new Date().toISOString();await env.FAMILY_DB.prepare("UPDATE auth_sessions SET revoked_at=? WHERE session_id=? AND revoked_at IS NULL").bind(now,id).run();await env.FAMILY_DB.prepare("UPDATE community_auth_sessions SET revoked_at=? WHERE session_id=? AND revoked_at IS NULL").bind(now,id).run();}
