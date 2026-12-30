@@ -8,3 +8,20 @@ main{padding:18px 12px 48px}
 
 
 main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.35px;white-space:nowrap}h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d58a,#c9971c);margin-top:10px}
+
+
+.date-notice-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,18,.82);backdrop-filter:blur(7px)}
+.date-notice{width:min(100%,470px);max-height:min(90vh,720px);overflow:auto;padding:24px 20px 20px;border:1px solid #627da6;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#263d60 0,#17263e 48%,#101a2b 100%);box-shadow:0 24px 80px #000b;text-align:center}
+.date-notice-mark{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 10px;border:1px solid #e6bd55;border-radius:50%;background:#493b1d;color:#ffdc7d;font-size:1.5rem;font-weight:800}
+.date-notice h2{margin:0 0 12px;color:#f2c75c;font-size:1.25rem}
+.date-notice p{margin:10px 0;color:#d5deee;line-height:1.65}
+.date-notice-details{display:grid;gap:9px;margin:16px 0;padding:13px;border:1px solid #405a80;border-radius:14px;background:#0c1729;text-align:right}
+.date-notice-details div{display:grid;gap:3px}
+.date-notice-details span{color:#9ba9c3;font-size:.82rem}
+.date-notice-details strong{color:#f6d98e;font-size:1rem}
+.date-notice-note{font-size:.88rem;color:#aebbd0!important}
+.date-notice-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+.date-notice-actions button{margin:0;min-height:46px;font-weight:800}
+.date-notice-save{background:linear-gradient(135deg,#e7c66d,#b78b34);border-color:#f4d98e;color:#172033}
+.date-notice-review{background:#1a2b45;border-color:#536d91;color:#e6edfa}
+@media(max-width:420px){.date-notice{padding:21px 15px 16px}.date-notice-actions{grid-template-columns:1fr}.date-notice-actions button{min-height:44px}}
