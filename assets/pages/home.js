@@ -1,4 +1,5 @@
-    fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok||!d.clientId||!d.nonce){var e=new Error(d.error||"לא התקבלו הגדרות התחברות מ-Google");if(d.code)e.message+=" | קוד אבחון: "+d.code;e.authConfigStatus=r.status;throw e}return d})})var EMB=window.HERSHKOP_EMBEDDED_DATA;
+    fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok||!d.clientId||!d.nonce){var e=new Error(d.error||"לא התקבלו הגדרות התחברות מ-Google");if(d.code)e.message+=" | קוד אבחון: "+d.code;e.authConfigStatus=r.status;throw e}return d})}),
+    var EMB=window.HERSHKOP_EMBEDDED_DATA;
 function A(i){i=String(i);return i.charAt(0)==="/"||/^https?:\/\//i.test(i)?i:"img/"+i+".jpg"}
 
 var HOME_PARASHA="";var HOME_TILE_IMAGES={"#shop-all":"/img/hersh-shop-wide.png","#fathers":"/img/avot-uvanim-wide.png","#bulletin":"/img/weekly_bulletin_banner_v7.png","#links":"/img/hersh-kishurim-wide.png"};
