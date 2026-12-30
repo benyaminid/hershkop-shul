@@ -76,7 +76,8 @@ function showIncompleteDateNotice(){
  el.querySelector(".date-notice-review").onclick=closeIncompleteNotice;
  el.querySelector(".date-notice-save").onclick=async()=>{const btn=el.querySelector(".date-notice-save");btn.disabled=true;btn.textContent="שומר...";if(item.kind==="person")await savePerson({preventDefault(){},currentTarget:form});else await saveDeceased({preventDefault(){},currentTarget:form});const status=form.querySelector(".status");if(status?.textContent==="נשמר בהצלחה"){if($("incomplete-date-notice"))el.remove();showIncompleteDateNotice()}else{btn.disabled=false;btn.textContent="שמירת הנתונים"}};
 }
-\nfunction render(){
+
+function render(){
  $("family-name-top").textContent="משפחת "+data.family.name;
  $("people").innerHTML=data.people.map(personHtml).join("");
  $("deceased").innerHTML=data.deceasedParents.map(deceasedHtml).join("")||'<p class="muted">לא הוזנו עדיין פרטי אזכרות.</p>';renderAccess();
