@@ -545,8 +545,15 @@ export async function sendAliyahConfirmation(env, { week, personId, parsha, reas
   if (!person) throw new Error("PersonNotFound");
 
   const data = await loadSubs(env);
-  const matches = Object.entries(data.subs || {}).filter(([, sub]) => sub.identity?.personId === personId);
-  const devices = matches.map(([id]) => id);
+  // Send a copy to the community admin and the gabbai as observers.
+  // Only the person being invited receives response buttons and may answer.
+  const observersResult = await env.FAMILY_DB.prepare(
+    "SELECT DISTINCT u.person_id AS id FROM admin_users a JOIN user_permissions u ON lower(u.google_account_email)=lower(a.google_account_email) AND u.approval_status='APPROVED' AND u.is_active=1 AND u.person_id IS NOT NULL JOIN persons p ON p.person_id=u.person_id AND p.is_active=1 JOIN families f ON f.family_id=p.family_id AND f.is_active=1 AND f.match_status='CONFIRMED' WHERE a.is_active=1 AND lower(a.google_account_email) IN ('benyaminid@gmail.com','kapush99@gmail.com')"
+  ).all();
+  const observerIds = new Set((observersResult.results || []).map(row => row.id).filter(id => id && id !== personId));
+  const candidateDevices = Object.entries(data.subs || {}).filter(([, sub]) => sub.identity?.personId === personId).map(([id]) => id);
+  const observerDevices = Object.entries(data.subs || {}).filter(([, sub]) => observerIds.has(sub.identity?.personId)).map(([id]) => id);
+  const devices = [...new Set([...candidateDevices, ...observerDevices])];
   if (!devices.length) {
     await writeJson(env, aliyahConfirmationKey(week, personId), {
       week, personId, parsha, reason, status: "FAILED",
@@ -566,16 +573,19 @@ export async function sendAliyahConfirmation(env, { week, personId, parsha, reas
   const hold = quietEndIfActive(now);
   for (const id of devices) {
     const sub = data.subs[id];
+    const isCandidate = sub.identity?.personId === personId;
     const message = {
       cat: "aliyah",
       title: "אימות עליה לתורה",
       body,
       url: "/aliyot.html",
-      actions: [
-        { action: "aliyah-yes", title: "מעוניין בעלייה" },
-        { action: "aliyah-no", title: "לא מעוניין בעלייה" }
-      ],
-      data: { kind: "aliyah-confirmation", week, personId, token, url: "/aliyot.html" },
+      ...(isCandidate ? {
+        actions: [
+          { action: "aliyah-yes", title: "מעוניין בעלייה" },
+          { action: "aliyah-no", title: "לא מעוניין בעלייה" }
+        ],
+        data: { kind: "aliyah-confirmation", week, personId, token, url: "/aliyot.html" }
+      } : {}),
       at: now
     };
     if (hold) sub.pending = (sub.pending || []).concat({ ...message, dueAt: hold }).slice(-20);
@@ -593,12 +603,13 @@ export async function sendAliyahConfirmation(env, { week, personId, parsha, reas
     }
     await saveSubs(env, fresh);
   }
-  if (!delivery.accepted.length) {
+  const candidateAccepted = delivery.accepted.filter(id => candidateDevices.includes(id));
+  if (!candidateAccepted.length) {
     record.status = "FAILED";
     await writeJson(env, aliyahConfirmationKey(week, personId), record);
-    return { devices: 0, queued: false, sent: false };
+    return { devices: delivery.accepted.length, queued: false, sent: false, observersNotified: delivery.accepted.length > 0 };
   }
-  return { devices: delivery.accepted.length, queued: false, sent: true };
+  return { devices: delivery.accepted.length, queued: false, sent: true, observersNotified: delivery.accepted.some(id => observerDevices.includes(id)) };
 }
 
 export async function recordAliyahResponse(env, { endpoint, week, personId, token, response }) {
