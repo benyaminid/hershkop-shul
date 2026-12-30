@@ -1,8 +1,8 @@
 import { quietEndIfActive } from "../functions/_lib/push.js";
 const SUBS_KEY = "push-subscribers.json";
 const VAPID_KEY = "push-vapid.json";
-const GABBAI_PHONE_SUFFIX = "586796770";
-const GABBAI_WHATSAPP = "972586796770";
+const GABBAI_PHONE_SUFFIXES = ["586796770", "525914335"];
+const GABBAI_WHATSAPP_BY_SUFFIX = { "586796770": "972586796770", "525914335": "972525914335" };
 const enc = new TextEncoder();
 const TRIBAL_ORDER = Object.freeze({ COHEN: 0, LEVI: 1, ISRAEL: 2, UNKNOWN: 3 });
 
@@ -226,12 +226,14 @@ async function runReminder(env, dateKey, options = {}) {
   if (await env.PRODUCT_IMAGES.get("weekly-gabbai-reminder-sent/" + dedupeKey + ".json")) return { skipped: "already-sent" };
   const [personResult, object] = await Promise.all([
     env.FAMILY_DB.prepare(
-      "SELECT person_id AS id FROM persons WHERE is_active=1 AND replace(replace(replace(replace(replace(phone_number,' ',''),'-',''),'(',''),')',''),'+','') LIKE ?"
-    ).bind("%" + GABBAI_PHONE_SUFFIX).all(),
+      "SELECT person_id AS id, replace(replace(replace(replace(replace(phone_number,' ',''),'-',''),'(',''),')',''),'+','') AS normalizedPhone FROM persons WHERE is_active=1 AND (" +
+      GABBAI_PHONE_SUFFIXES.map(() => "replace(replace(replace(replace(replace(phone_number,' ',''),'-',''),'(',''),')',''),'+','') LIKE ?").join(" OR ") + ")"
+    ).bind(...GABBAI_PHONE_SUFFIXES.map(suffix => "%" + suffix)).all(),
     env.PRODUCT_IMAGES.get(SUBS_KEY)
   ]);
-  const personIds = new Set((personResult.results || []).map(row => row.id).filter(Boolean));
-  if (!personIds.size) throw new Error("Gabbai phone number was not found in active community records");
+  const gabbaimByPersonId = new Map((personResult.results || []).filter(row => row.id).map(row => [row.id, GABBAI_WHATSAPP_BY_SUFFIX[GABBAI_PHONE_SUFFIXES.find(suffix => row.normalizedPhone.endsWith(suffix))] || GABBAI_WHATSAPP]));
+  const personIds = new Set(gabbaimByPersonId.keys());
+  if (!personIds.size) throw new Error("Gabbai phone numbers were not found in active community records");
   if (!object) throw new Error("Push subscribers file is missing from R2");
   const subscribers = JSON.parse(await object.text());
   if (!subscribers?.subs || typeof subscribers.subs !== "object") throw new Error("Push subscribers file has an invalid format");
@@ -244,17 +246,20 @@ async function runReminder(env, dateKey, options = {}) {
   ]);
   const messageText = makeWhatsAppText(roster, parsha, shabbatDate);
   const encodedWhatsAppText = encodeURIComponent(messageText);
-  const whatsappUrl = "https://wa.me/" + GABBAI_WHATSAPP + "?text=" + encodedWhatsAppText;
-  const whatsappAppUrl = "whatsapp://send?phone=" + GABBAI_WHATSAPP + "&text=" + encodedWhatsAppText;
-  const message = {
-    cat: "aliyah", title: "תזכורת לגבאי",
-    body: "בוקר טוב, רשימת העולים לתורה לשבת הקרובה מוכנה לצפייה ולשליחה ב-WhatsApp.",
-    url: "/aliyot.html",
-    actions: [{ action: "weekly-gabbai-whatsapp", title: "פתיחת WhatsApp" }],
-    data: { kind: "weekly-gabbai-reminder", url: "/aliyot.html", whatsappUrl, whatsappAppUrl },
-    at: Date.now()
-  };
-  for (const [, sub] of targets) sub.outbox = (sub.outbox || []).concat(message).slice(-5);
+  for (const [, sub] of targets) {
+    const phone = gabbaimByPersonId.get(sub?.identity?.personId);
+    const whatsappUrl = "https://wa.me/" + phone + "?text=" + encodedWhatsAppText;
+    const whatsappAppUrl = "whatsapp://send?phone=" + phone + "&text=" + encodedWhatsAppText;
+    const message = {
+      cat: "aliyah", title: "תזכורת לגבאי",
+      body: "בוקר טוב, רשימת העולים לתורה לשבת הקרובה מוכנה לצפייה ולשליחה ב-WhatsApp.",
+      url: "/aliyot.html",
+      actions: [{ action: "weekly-gabbai-whatsapp", title: "פתיחת WhatsApp" }],
+      data: { kind: "weekly-gabbai-reminder", url: "/aliyot.html", whatsappUrl, whatsappAppUrl },
+      at: Date.now()
+    };
+    sub.outbox = (sub.outbox || []).concat(message).slice(-5);
+  }
   await env.PRODUCT_IMAGES.put(SUBS_KEY, JSON.stringify(subscribers), {
     httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" }
   });
