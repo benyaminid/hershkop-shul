@@ -355,7 +355,7 @@ function setupLinksGoogle(){
       }
       google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,auto_select:true,callback:function(x){
         fetch("/api/family/auth/google",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:x.credential,nonce:c.nonce})})
-          .then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"ההתחברות נכשלה");return d})})
+          .then(function(r){return r.json().then(function(d){if(!r.ok){var message=d.error||"ההתחברות נכשלה";if(d.code)message+=" | קוד אבחון: "+d.code;throw Error(message)}return d})})
           .then(function(d){document.documentElement.classList.add("app-loading");var authPanel=document.getElementById("hs-google-official-fallback");if(authPanel)authPanel.remove();return relinkPushAfterGoogleLogin().then(function(){return d})})
           .then(function(d){if(d.role!=="ADMIN")return;return fetch("/api/family/admin/normalize-imported",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw Error("ההתחברות הצליחה, אך סנכרון אנשי הקשר דורש בדיקת מנהל")})})
           .then(function(){return new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(resolve,700)})})})}).then(function(){location.reload()}).catch(function(err){document.documentElement.classList.remove("app-loading");console.error("Google sign-in failed:",err);var msg=String(err&&err.message||"");if(/חבר.?קהילה|לא אושר|אינו מאושר|not.?community|not.?approved/i.test(msg)){showCommunityApprovalModal()}else{showGoogleAuthError(msg||"ההתחברות נכשלה")}});
