@@ -62,8 +62,8 @@ export async function login(request,env){
   stage="NONCE_VALIDATE";
   if(typeof body.nonce!=="string"||body.nonce.length<32||c.nonce!==body.nonce)throw Error("BAD_NONCE");
   stage="NONCE_CONSUME";
-  const nonceHash=await hash(body.nonce),consumed=await env.FAMILY_DB.prepare("DELETE FROM google_auth_nonces WHERE nonce_hash=? AND expires_at>? RETURNING nonce_hash").bind(nonceHash,new Date().toISOString()).first();
-  if(!consumed)throw Error("BAD_NONCE");
+  const nonceHash=await hash(body.nonce),consumed=await env.FAMILY_DB.prepare("DELETE FROM google_auth_nonces WHERE nonce_hash=? AND expires_at>?").bind(nonceHash,new Date().toISOString()).run();
+  if(!consumed.meta||consumed.meta.changes!==1)throw Error("BAD_NONCE");
   stage="ACCOUNT_LOOKUP";
   const email=String(c.email).trim().toLowerCase();
   const a=await env.FAMILY_DB.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=lower(?) AND is_active=1").bind(email).first();
