@@ -5,5 +5,5 @@ export async function onRequest({request,env}){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  if(!env.FAMILY_DB||!env.GOOGLE_CLIENT_ID)return json({clientId:null,nonce:null});
  try{const raw=crypto.getRandomValues(new Uint8Array(32)),nonce=b64(raw),nonceHash=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(nonce))),now=new Date().toISOString(),expires=new Date(Date.now()+300000).toISOString();await env.FAMILY_DB.prepare("DELETE FROM google_auth_nonces WHERE expires_at<=?").bind(now).run();await env.FAMILY_DB.prepare("INSERT INTO google_auth_nonces(nonce_hash,created_at,expires_at) VALUES(?,?,?)").bind(nonceHash,now,expires).run();return json({clientId:env.GOOGLE_CLIENT_ID,nonce})}
- catch(e){return json({clientId:null,nonce:null,error:"לא ניתן להתחיל התחברות"},503)}
+ catch(e){console.error("[google-auth-diagnostic]",JSON.stringify({event:"google_nonce_creation_failed",code:"NONCE_STORAGE_ERROR"}));return json({clientId:null,nonce:null,error:"לא ניתן להתחיל התחברות"},503)}
 }
