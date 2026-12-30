@@ -1,4 +1,4 @@
-var EMB=window.HERSHKOP_EMBEDDED_DATA;
+    fetch("/api/family/auth/config",{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok||!d.clientId||!d.nonce){var e=new Error(d.error||"לא התקבלו הגדרות התחברות מ-Google");if(d.code)e.message+=" | קוד אבחון: "+d.code;e.authConfigStatus=r.status;throw e}return d})})var EMB=window.HERSHKOP_EMBEDDED_DATA;
 function A(i){i=String(i);return i.charAt(0)==="/"||/^https?:\/\//i.test(i)?i:"img/"+i+".jpg"}
 
 var HOME_PARASHA="";var HOME_TILE_IMAGES={"#shop-all":"/img/hersh-shop-wide.png","#fathers":"/img/avot-uvanim-wide.png","#bulletin":"/img/weekly_bulletin_banner_v7.png","#links":"/img/hersh-kishurim-wide.png"};
@@ -342,7 +342,7 @@ function setupLinksGoogle(){
     if(adminTools)adminTools.hidden=!isAdmin;
     if(adminNav)adminNav.hidden=!isAdmin;
     if(authenticated)return;
-    if(!c.clientId||!c.nonce)throw new Error("לא התקבלו הגדרות התחברות מ-Google");
+    if(!c.clientId||!c.nonce){var configError=new Error("לא התקבלו הגדרות התחברות מ-Google");throw configError;}
     function initialize(){
       if(googleSetupReady)return;
       if(!window.google||!google.accounts||!google.accounts.id){
@@ -374,7 +374,7 @@ function setupLinksGoogle(){
     if(adminTools)adminTools.hidden=true;
     if(adminNav)adminNav.hidden=true;
     console.error("Google session/config initialization failed:",err);
-    if(googleLoginRequested)showBirthdayToast("לא ניתן להכין את ההזדהות של Google כרגע. אפשר ללחוץ שוב כדי לנסות מחדש.");
+    if(googleLoginRequested)showBirthdayToast(err&&err.message?err.message:"לא ניתן להכין את ההזדהות של Google כרגע. אפשר ללחוץ שוב כדי לנסות מחדש.");
   });
 }
 setupLinksGoogle();
