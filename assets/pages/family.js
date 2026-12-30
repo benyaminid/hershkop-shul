@@ -51,7 +51,32 @@ function renderAccess(){
  }).join("");
  addSpouse.hidden=data.people.some(p=>p.role==="SPOUSE");
 }
-function render(){
+
+let incompleteDateQueue=[];
+function dateCompleteness(x){const greg=!!x.gregorianDate,heb=!!(x.hebrewDay&&x.hebrewMonth&&x.hebrewYear);return greg===heb?null:(greg?"gregorian":"hebrew")}
+function monthLabel(v){return months.find(x=>x[0]===v)?.[1]||v||""}
+function displayGregorian(v){if(!v)return "לא נשמר";const [y,m,d]=v.split("-");return d+"/"+m+"/"+y}
+function displayHebrew(day,month,year){if(!day||!month||!year)return "לא נשמר";const n=parseHebrewNumeral(day),yr=parseHebrewNumeral(year);return (n?markHebrew(n):day)+" "+monthLabel(month)+" "+(yr?hebrewYear(yr>=5000?yr:5000+yr):year)}
+function incompleteItems(){
+ const items=[];
+ for(const p of data.people||[]){const source=dateCompleteness(p);if(source)items.push({kind:"person",id:p.id,prefix:"birth",source,title:(p.firstName+" "+p.lastName).trim()||"בן/בת משפחה",label:"יום הולדת"});}
+ for(const d of data.deceasedParents||[]){const source=dateCompleteness(d);if(source)items.push({kind:"deceased",id:d.id,prefix:"death",source,title:d.fullName||"הורה שנפטר/ה",label:"תאריך פטירה / אזכרה"});}
+ return items;
+}
+function closeIncompleteNotice(){const el=$("incomplete-date-notice");if(el)el.remove();incompleteDateQueue.shift();showIncompleteDateNotice()}
+function showIncompleteDateNotice(){
+ if($("incomplete-date-notice"))return;
+ const item=incompleteDateQueue[0];if(!item)return;
+ const form=document.querySelector((item.kind==="person"?"#people ":"#deceased ")+'form[data-id="'+CSS.escape(item.id)+'"]');if(!form)return;
+ const g=form.elements[item.prefix+"Gregorian"].value,h=displayHebrew(form.elements[item.prefix+"Day"].value,form.elements[item.prefix+"Month"].value,form.elements[item.prefix+"Year"].value);
+ const saved=item.source==="gregorian"?"תאריך לועזי: "+displayGregorian(g):"תאריך עברי: "+h;
+ const derived=item.source==="gregorian"?"תאריך עברי שחושב: "+h:"תאריך לועזי שחושב: "+displayGregorian(g);
+ const el=document.createElement("div");el.id="incomplete-date-notice";el.className="date-notice-backdrop";el.innerHTML='<section class="date-notice" role="dialog" aria-modal="true" aria-labelledby="incomplete-date-title"><div class="date-notice-mark">!</div><h2 id="incomplete-date-title">נמצאה רשומת תאריך חלקית</h2><p>ברשומת '+esc(item.label)+' של <strong>'+esc(item.title)+'</strong> שמור רק אחד מהתאריכים. התאריך השני הושלם אוטומטית לצורך הצגה, אך עדיין לא נשמר במאגר.</p><div class="date-notice-details"><div><span>הנתון השמור</span><strong>'+esc(saved)+'</strong></div><div><span>הנתון שהושלם אוטומטית</span><strong>'+esc(derived)+'</strong></div></div><p class="date-notice-note">אם הנתונים נכונים, אפשר לשמור את שני התאריכים. אם נדרשת בדיקה, אפשר לסגור את ההודעה ולהשאיר את הרשומה כפי שהיא.</p><div class="date-notice-actions"><button type="button" class="date-notice-save">שמירת הנתונים</button><button type="button" class="date-notice-review">בחינה נוספת</button></div></section>';
+ document.body.appendChild(el);
+ el.querySelector(".date-notice-review").onclick=closeIncompleteNotice;
+ el.querySelector(".date-notice-save").onclick=async()=>{const btn=el.querySelector(".date-notice-save");btn.disabled=true;btn.textContent="שומר...";if(item.kind==="person")await savePerson({preventDefault(){},currentTarget:form});else await saveDeceased({preventDefault(){},currentTarget:form});if($("incomplete-date-notice"))el.remove();};
+}
+\nfunction render(){
  $("family-name-top").textContent="משפחת "+data.family.name;
  $("people").innerHTML=data.people.map(personHtml).join("");
  $("deceased").innerHTML=data.deceasedParents.map(deceasedHtml).join("")||'<p class="muted">לא הוזנו עדיין פרטי אזכרות.</p>';renderAccess();
