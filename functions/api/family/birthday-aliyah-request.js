@@ -45,7 +45,7 @@ export async function onRequest({ request, env }) {
     if (!personIds.length) return json({ error: "לא נמצאו פרטי יום הולדת לבקשה" }, 400);
 
     await ensureFreshEvents(env.FAMILY_DB);
-    const week = currentWeek();
+    const week = upcomingShabbatWindow();
     const birthdays = await env.FAMILY_DB.prepare(
       "SELECT DISTINCT e.subject_person_id AS id,e.subject_name AS name FROM event_occurrences e JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id WHERE e.family_id=? AND e.event_type='BIRTHDAY' AND e.calculation_status='READY' AND e.subject_person_id IN (" + personIds.map(() => "?").join(",") + ") AND e.event_date>=? AND e.event_date<=? AND p.is_active=1"
     ).bind(user.familyId, ...personIds, week.start, week.end).all();
