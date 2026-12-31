@@ -14,7 +14,7 @@ export async function onRequest({request,env}) {
       const config=configObject?JSON.parse(await configObject.text()):null;
       const heartbeat=heartbeatObject?JSON.parse(await heartbeatObject.text()):null;
       const lastError=errorObject?JSON.parse(await errorObject.text()):null;
-      return json({configured:!!config,key:config?.key||null,enabled:config?.enabled===true,media:config?.media||null,lastSeen:Number(heartbeat?.lastSeen)||null,lastError:lastError?.error||null,errorReceivedAt:Number(lastError?.receivedAt)||null});
+      return json({configured:!!config,key:config?.key||null,enabled:config?.enabled===true,media:config?.media||null,defaultMedia:config?.defaultMedia||null,lastSeen:Number(heartbeat?.lastSeen)||null,lastError:lastError?.error||null,errorReceivedAt:Number(lastError?.receivedAt)||null});
     } catch { return json({error:"לא ניתן לקרוא את הגדרות המסך"},502); }
   }
   if(request.method!=="PUT") return json({error:"Method not allowed"},405);
