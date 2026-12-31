@@ -3,14 +3,21 @@
 function create({$,api,message}){
  const root=$("screenManagerMsg");
  let state=null;
- function displayUrl(){return state?.key?location.origin+"/screen.html#key="+encodeURIComponent(state.key):""}
  function render(){
-  const url=displayUrl();
-  $("screenDisplayLink").textContent=url||"קישור התצוגה עדיין לא נוצר";
   $("screenEnabled").checked=state?.enabled===true;
   const seen=Number(state?.lastSeen)||0,age=seen?Date.now()-seen:Infinity;
   $("screenConnection").textContent=age<150000?"מחובר עכשיו":seen?"לא התקבל דיווח מאז "+new Date(seen).toLocaleString("he-IL"):"טרם התקבל דיווח מהמחשב";
   $("screenConnection").className="notice"+(age<150000?"":" error");
+ }
+ function renderMedia(){
+  for(const slot of ["media","defaultMedia"]){
+   const box=$(slot==="media"?"screenMediaCurrent":"screenDefaultCurrent");
+   const button=$(slot==="media"?"screenMediaDelete":"screenDefaultDelete");
+   const media=state?.[slot];
+   if(!media){box.textContent=slot==="media"?"לא הועלה קובץ. המסך יציג את מודעת האתר או את תמונת ברירת המחדל.":"לא הוגדרה תמונת ברירת מחדל.";button.hidden=true;continue}
+   box.textContent=(slot==="media"?"קובץ שיוצג במקום המודעות: ":"תמונת ברירת מחדל: ")+(media.name||"תמונה");
+   button.hidden=false;
+  }
  }
  async function load(){
   message(root,"טוען הגדרות מסך שבת...");
@@ -25,40 +32,37 @@ function create({$,api,message}){
   catch(e){if(showMessage)message(root,"שמירת הגדרות המסך נכשלה: "+e.message,true);throw e}
  }
  $("screenEnabled").addEventListener("change",async e=>{if(!state)return;state.enabled=e.target.checked;try{await save()}catch{e.target.checked=!state.enabled;state.enabled=!state.enabled}});
- $("screenCopyLink").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(displayUrl());message(root,"קישור המסך הועתק.")}catch{message(root,"לא ניתן להעתיק אוטומטית. סמן והעתק את הקישור שמוצג.")}});
- $("screenRefresh").addEventListener("click",load);
- async function renderMedia(){
-  const box=$("screenMediaCurrent"),button=$("screenMediaDelete");
-  const media=state?.media;
-  if(!media){box.textContent="לא הועלה קובץ עצמאי. המסך יציג את מודעת התמונה האחרונה.";button.hidden=true;return}
-  box.textContent="קובץ נוכחי: "+(media.name||"קובץ עצמאי")+" ("+(media.type==="application/pdf"?"PDF":"תמונה")+")";
-  button.hidden=false;
- }
- $("screenMediaFile").addEventListener("change",async()=>{
-  const file=$("screenMediaFile").files?.[0];if(!file)return;
+ async function upload(slot,fileInputId){
+  const file=$(fileInputId).files?.[0];if(!file)return;
   const isPdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name);
+  const isDefault=slot==="default";
   const allowedImage=["image/jpeg","image/png","image/webp","image/gif"].includes(file.type);
-  if(!isPdf&&!allowedImage){message(root,"אפשר להעלות תמונה מסוג JPG, PNG, WEBP או GIF, או קובץ PDF.",true);$("screenMediaFile").value="";return}
-  if(file.size<=0||file.size>(isPdf?20:10)*1024*1024){message(root,isPdf?"גודל קובץ PDF חייב להיות עד 20MB.":"גודל התמונה חייב להיות עד 10MB.",true);$("screenMediaFile").value="";return}
+  if(isDefault&&(!allowedImage||isPdf)){message(root,"תמונת ברירת מחדל חייבת להיות JPG, PNG, WEBP או GIF.",true);$(fileInputId).value="";return}
+  if(!isDefault&&!isPdf&&!allowedImage){message(root,"אפשר להעלות תמונה מסוג JPG, PNG, WEBP או GIF, או קובץ PDF.",true);$(fileInputId).value="";return}
+  if(file.size<=0||file.size>(isPdf?20:10)*1024*1024){message(root,isPdf?"גודל קובץ PDF חייב להיות עד 20MB.":"גודל התמונה חייב להיות עד 10MB.",true);$(fileInputId).value="";return}
   const form=new FormData();form.append("file",file);
-  const button=$("screenMediaFile");button.disabled=true;message(root,"מעלה את הקובץ...");
+  const input=$(fileInputId);input.disabled=true;message(root,"מעלה "+(isDefault?"תמונת ברירת מחדל":"קובץ להצגה")+"...");
   try{
-   const response=await fetch("/api/admin/screen-media",{method:"POST",credentials:"same-origin",body:form});
+   const response=await fetch("/api/admin/screen-media"+(isDefault?"?slot=default":""),{method:"POST",credentials:"same-origin",body:form});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||"העלאת הקובץ נכשלה");
-   state.media=data.media;renderMedia();message(root,"הקובץ הועלה ונשמר. המסך יציג אותו במקום מודעות האתר.");
+   state[isDefault?"defaultMedia":"media"]=data.media;renderMedia();message(root,isDefault?"תמונת ברירת המחדל נשמרה. היא תוצג כשאין מודעות פעילות.":"הקובץ הועלה ונשמר. המסך יציג אותו במקום מודעות האתר.");
   }catch(e){message(root,"העלאת הקובץ נכשלה: "+e.message,true)}
-  finally{button.disabled=false;$("screenMediaFile").value=""}
- });
- $("screenMediaDelete").addEventListener("click",async()=>{
-  if(!state?.media||!confirm("להסיר את הקובץ העצמאי? המסך יחזור להציג את מודעת התמונה האחרונה."))return;
-  const button=$("screenMediaDelete");button.disabled=true;message(root,"מסיר את הקובץ...");
-  try{const response=await fetch("/api/admin/screen-media",{method:"DELETE",credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"הסרת הקובץ נכשלה");state.media=null;renderMedia();message(root,"הקובץ הוסר. המסך יחזור להציג מודעות.");}
-  catch(e){message(root,"הסרת הקובץ נכשלה: "+e.message,true)}
+  finally{input.disabled=false;input.value=""}
+ }
+ $("screenMediaFile").addEventListener("change",()=>upload("media","screenMediaFile"));
+ $("screenDefaultFile").addEventListener("change",()=>upload("default","screenDefaultFile"));
+ async function remove(slot){
+  const isDefault=slot==="default",field=isDefault?"defaultMedia":"media",button=$(isDefault?"screenDefaultDelete":"screenMediaDelete");
+  if(!state?.[field]||!confirm(isDefault?"להסיר את תמונת ברירת המחדל?":"להסיר את הקובץ העצמאי?"))return;
+  button.disabled=true;message(root,"מסיר...");
+  try{const response=await fetch("/api/admin/screen-media"+(isDefault?"?slot=default":""),{method:"DELETE",credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"ההסרה נכשלה");state[field]=null;renderMedia();message(root,isDefault?"תמונת ברירת המחדל הוסרה.":"הקובץ הוסר. המסך יחזור להציג מודעות.");}
+  catch(e){message(root,"ההסרה נכשלה: "+e.message,true)}
   finally{button.disabled=false}
- });
+ }
+ $("screenMediaDelete").addEventListener("click",()=>remove("media"));
+ $("screenDefaultDelete").addEventListener("click",()=>remove("default"));
  return {load};
-
 }
 window.HershkopAdminScreen={create};
 })();
