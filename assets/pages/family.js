@@ -43,12 +43,14 @@ function renderAccess(){
  const addSpouse=$("add-spouse"),saveAccess=$("save-family-access"),intro=$("family-access-intro");
  if(!accessData.canManage){
   document.querySelectorAll(".access-slot").forEach(x=>x.innerHTML="");
+  document.querySelectorAll(".delete-person").forEach(x=>x.hidden=true);
   if(saveAccess)saveAccess.hidden=true;
   if(addSpouse)addSpouse.hidden=true;
   if(intro)intro.hidden=true;
   return;
  }
  if(saveAccess)saveAccess.hidden=false;
+ document.querySelectorAll(".delete-person").forEach(x=>x.hidden=false);
  if(intro)intro.hidden=false;
  const byId=new Map((accessData.members||[]).map(x=>[x.personId,x]));
  data.people.forEach(p=>{
