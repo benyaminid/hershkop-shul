@@ -661,8 +661,8 @@ export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId
   if (hasBirthday && record.eventNames.BIRTHDAY.length) parts.push((record.eventNames.BIRTHDAY.length > 1 ? "ימי ההולדת של " : "יום ההולדת של ") + joinNames(record.eventNames.BIRTHDAY));
   if (hasYahrzeit && record.eventNames.YAHRZEIT.length) parts.push((record.eventNames.YAHRZEIT.length > 1 ? "האזכרות של " : "האזכרה של ") + joinNames(record.eventNames.YAHRZEIT));
   const totalEvents = record.eventNames.BIRTHDAY.length + record.eventNames.YAHRZEIT.length;
-  const verb = totalEvents > 1 ? "שחלו" : hasYahrzeit ? "שחלה" : "שחל";
-  const body = "עקב " + parts.join(" ו") + ", " + verb + " בטווח של שבת הקרובה. לתשומת לבכם, אין בשליחת בקשה זו התחייבות לקבלת עלייה לתורה, יש לעקוב אחר ההתראות לקבלת אימות סופי מהגבאי.";
+  const verb = totalEvents > 1 ? "שיחולו" : hasYahrzeit ? "שתחול" : "שיחול";
+  const body = "עקב " + parts.join(" ו") + ", " + verb + " בטווח הימים בין שבת זו ויום שישי הבא. לתשומת לבכם, אין בשליחת בקשה זו התחייבות לקבלת עלייה לתורה. יש לעקוב אחר ההתראות לקבלת בקשת אימות מהגבאי.";
   const now = Date.now();
   const hold = quietEndIfActive(now);
   for (const id of devices) {
