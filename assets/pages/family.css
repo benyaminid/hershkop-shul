@@ -25,3 +25,6 @@ main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.3
 .date-notice-save{background:linear-gradient(135deg,#e7c66d,#b78b34);border-color:#f4d98e;color:#172033}
 .date-notice-review{background:#1a2b45;border-color:#536d91;color:#e6edfa}
 @media(max-width:420px){.date-notice{padding:21px 15px 16px}.date-notice-actions{grid-template-columns:1fr}.date-notice-actions button{min-height:44px}}
+
+/* Inline family access settings */
+.person .access-slot:empty{display:none}.person .access-slot{margin:13px 0 15px;padding:10px 11px;border:1px solid #405a80;border-radius:12px;background:linear-gradient(120deg,#101c30,#172943)}.person .access-row{border:0;padding:0;grid-template-columns:minmax(0,1.2fr) minmax(150px,.8fr)}.person .access-row .access-toggle{min-height:42px}.person .access-row label{min-width:0}.person .access-row input[type=email]{margin-top:4px}@media(max-width:420px){.person .access-row{grid-template-columns:1fr;gap:7px}.person .access-row .access-toggle{justify-content:flex-start}}
