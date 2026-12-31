@@ -71,7 +71,7 @@ function renderRemovedFamilyMembers(people){
 async function removeRemovedFamilyMember(button){
  const card=button.closest("[data-id]"),id=card.dataset.id,familyId=card.dataset.familyId,version=Number(card.dataset.version);
  const name=card.querySelector("strong")?.textContent||"איש הקשר";
- if(!window.confirm("למחוק לצמיתות את "+name+"?\\nהרשומה, תאריכי הלידה, הקשרים, ההרשאות, נתוני האירועים ופרטי הביקורת האישיים יימחקו מהמאגר. הפעולה בלתי הפיכה. השורה המקורית בגיליון Google וגיבויים חיצוניים אינם נמחקים בפעולה זו."))return;
+ if(!window.confirm("למחוק לצמיתות את "+name+"?\nהרשומה, תאריכי הלידה, הקשרים, ההרשאות, נתוני האירועים ופרטי הביקורת האישיים יימחקו מהמאגר. הפעולה בלתי הפיכה. השורה המקורית בגיליון Google וגיבויים חיצוניים אינם נמחקים בפעולה זו."))return;
  if(window.prompt("לאישור המחיקה הקלד בדיוק: מחיקה מוחלטת")!=="מחיקה מוחלטת")return;
  const status=card.querySelector(".status");
  button.disabled=true;status.textContent="מוחק את הרשומה לצמיתות...";
