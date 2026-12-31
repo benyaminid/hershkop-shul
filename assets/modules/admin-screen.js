@@ -33,7 +33,7 @@ function create({$,api,message}){
   setPreview("screenCurrentPreview",chosen,"אין כרגע תמונה שמוגדרת להצגה במסך.");
  }
  async function load(){
-  message(root,"טוען הגדרות מסך שבת...");
+  root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
    if(!state.key){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);state.key=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");state.enabled=false;await save(false)}
