@@ -43,9 +43,9 @@ function create({$,api,message}){
    const next=(data.items||[]).filter(item=>item.category==="havdalah"&&item.date&&new Date(item.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
    if(!next)throw new Error("next event unavailable");
    const when=new Date(next.date);
-   target.textContent="ההסרה האוטומטית הבאה: "+when.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})+" בשעה "+when.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})+" (קרית מלאכי).";
+   target.textContent="התמונה תוסר אוטומטית ביום "+when.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})+" בשעה "+when.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})+" (צאת השבת/החג בקרית מלאכי).";
   }catch{
-   target.textContent="התמונה תוסר אוטומטית במוצאי שבת או חג, בזמן צאת השבת/החג לפי קרית מלאכי.";
+   target.textContent="לא ניתן לטעון כרגע את מועד צאת השבת/החג הבא. המועד מחושב אוטומטית לפי קרית מלאכי.";
   }
  }
  async function load(){
