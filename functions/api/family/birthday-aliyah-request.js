@@ -41,7 +41,7 @@ export async function onRequest({ request, env }) {
     ).bind(user.familyId, week.start, week.end).all();
     const eventNames = {};
     for (const row of events.results || []) {
-      const name = String(row.name || "").trim().split(/\\s+/)[0];
+      const name = String(row.name || "").trim().split(/\s+/)[0];
       if (!name) continue;
       if (!eventNames[row.type]) eventNames[row.type] = [];
       if (!eventNames[row.type].includes(name)) eventNames[row.type].push(name);
