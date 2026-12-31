@@ -658,9 +658,10 @@ export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId
   const hasYahrzeit = record.eventTypes.includes("YAHRZEIT");
   const joinNames = names => names.length < 2 ? (names[0] || "") : names.slice(0,-1).join(", ") + " ו" + names[names.length-1];
   const parts = [];
-  if (hasBirthday && record.eventNames.BIRTHDAY.length) parts.push("יום ההולדת של " + joinNames(record.eventNames.BIRTHDAY));
-  if (hasYahrzeit && record.eventNames.YAHRZEIT.length) parts.push("האזכרה של " + joinNames(record.eventNames.YAHRZEIT));
-  const verb = hasBirthday && hasYahrzeit ? "שחלו" : hasYahrzeit ? "שחלה" : "שחל";
+  if (hasBirthday && record.eventNames.BIRTHDAY.length) parts.push((record.eventNames.BIRTHDAY.length > 1 ? "ימי ההולדת של " : "יום ההולדת של ") + joinNames(record.eventNames.BIRTHDAY));
+  if (hasYahrzeit && record.eventNames.YAHRZEIT.length) parts.push((record.eventNames.YAHRZEIT.length > 1 ? "האזכרות של " : "האזכרה של ") + joinNames(record.eventNames.YAHRZEIT));
+  const totalEvents = record.eventNames.BIRTHDAY.length + record.eventNames.YAHRZEIT.length;
+  const verb = totalEvents > 1 ? "שחלו" : hasYahrzeit ? "שחלה" : "שחל";
   const body = "עקב " + parts.join(" ו") + ", " + verb + " בטווח של שבת הקרובה. לתשומת לבכם, אין בשליחת בקשה זו התחייבות לקבלת עלייה לתורה, יש לעקוב אחר ההתראות לקבלת אימות סופי מהגבאי.";
   const now = Date.now();
   const hold = quietEndIfActive(now);
