@@ -32,3 +32,7 @@ main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.3
 .person .delete-person{background:linear-gradient(135deg,#632d38,#421d2a);border:1px solid #a64e5d;color:#ffe5e8;margin-top:8px}
 .person .delete-person:hover{background:linear-gradient(135deg,#7b3543,#542330)}
 .person .delete-person:disabled{opacity:.55;cursor:wait}
+
+.person .delete-person-permanent{background:linear-gradient(135deg,#7b2020,#4b1118);border:1px solid #d45a5a;color:#fff0f0;margin-top:8px}
+.person .delete-person-permanent:hover{background:linear-gradient(135deg,#982727,#641720)}
+.person .delete-person-permanent:disabled{opacity:.55;cursor:wait}
