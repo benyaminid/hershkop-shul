@@ -5,6 +5,10 @@ function create({$,api,message}){
  let state=null;
  function render(){
   $("screenEnabled").checked=state?.enabled===true;
+  if(state?.key){
+   const screenUrl=window.location.origin+"/screen.html#key="+state.key;
+   $("screenSetupCommand").value='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\Downloads\\screen-setup.ps1" -ScreenUrl "'+screenUrl+'"';
+  }
   const seen=Number(state?.lastSeen)||0,age=seen?Date.now()-seen:Infinity;
   $("screenConnection").textContent=age<150000?"מחובר עכשיו":seen?"לא התקבל דיווח מאז "+new Date(seen).toLocaleString("he-IL"):"טרם התקבל דיווח מהמחשב";
   $("screenConnection").className="notice"+(age<150000?"":" error");
@@ -33,7 +37,7 @@ function create({$,api,message}){
   try{
    state=await api("/api/admin/screen-config");
    if(!state.key){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);state.key=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");state.enabled=false;await save(false)}
-   render();renderMedia();message(root,"הגדרות המסך נטענו.");
+   render();renderMedia();
   }catch(e){message(root,"טעינת הגדרות המסך נכשלה: "+e.message,true)}
  }
  async function save(showMessage=true){
