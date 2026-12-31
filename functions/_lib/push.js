@@ -647,7 +647,10 @@ export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId
   const record = {
     requestId, token, targetPersonIds: [...targets], familyId, week,
     eventTypes: [...new Set((eventTypes || []).filter(x => x === "BIRTHDAY" || x === "YAHRZEIT"))],
-    eventNames: Object.fromEntries(["BIRTHDAY","YAHRZEIT"].map(type => [type,[...new Set((eventNames?.[type] || []).filter(x => typeof x === "string").map(x => x.trim().split(/\\s+/)[0]).filter(Boolean))]]),
+    eventNames: {
+      BIRTHDAY: [...new Set((eventNames?.BIRTHDAY || []).filter(x => typeof x === "string").map(x => x.trim().split(/\s+/)[0]).filter(Boolean))],
+      YAHRZEIT: [...new Set((eventNames?.YAHRZEIT || []).filter(x => typeof x === "string").map(x => x.trim().split(/\s+/)[0]).filter(Boolean))]
+    },
     status: "PENDING", sentAt: new Date().toISOString(), respondedAt: null
   };
   await writeJson(env, birthdayAliyahRequestKey(requestId), record);
