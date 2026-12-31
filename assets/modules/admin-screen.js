@@ -29,7 +29,8 @@ function create({$,api,message}){
  $("screenEnabled").addEventListener("change",async e=>{if(!state)return;state.enabled=e.target.checked;try{await save()}catch{e.target.checked=!state.enabled;state.enabled=!state.enabled}});
  $("screenCopyLink").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(displayUrl());message(root,"קישור המסך הועתק.")}catch{message(root,"לא ניתן להעתיק אוטומטית. סמן והעתק את הקישור שמוצג.")}});
  $("screenCopyCommand").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("screenSetupCommand").value);message(root,"פקודת ההתקנה הועתקה.")}catch{message(root,"לא ניתן להעתיק אוטומטית. סמן והעתק את הפקודה.")}});
- $("screenSendError").addEventListener("click",async()=>{const value=$("screenErrorInput").value.trim();if(!value){message(root,"יש להדביק תחילה את הודעת השגיאה.",true);return}try{await api("/api/admin/screen-config",{method:"POST",body:JSON.stringify({error:value})});$("screenErrorInput").value="";await load();message(root,"השגיאה נשלחה ונשמרה לבדיקה.")}catch(e){message(root,"שליחת השגיאה נכשלה: "+e.message,true)}});\n $("screenRefresh").addEventListener("click",load);
+ $("screenSendError").addEventListener("click",async()=>{const value=$("screenErrorInput").value.trim();if(!value){message(root,"יש להדביק תחילה את הודעת השגיאה.",true);return}try{await api("/api/admin/screen-config",{method:"POST",body:JSON.stringify({error:value})});$("screenErrorInput").value="";await load();message(root,"השגיאה נשלחה ונשמרה לבדיקה.")}catch(e){message(root,"שליחת השגיאה נכשלה: "+e.message,true)}});
+ $("screenRefresh").addEventListener("click",load);
  return {load};
 }
 window.HershkopAdminScreen={create};
