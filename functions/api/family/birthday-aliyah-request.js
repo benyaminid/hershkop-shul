@@ -37,9 +37,16 @@ export async function onRequest({ request, env }) {
     await ensureFreshEvents(env.FAMILY_DB);
     const week = upcomingShabbatWeek();
     const events = await env.FAMILY_DB.prepare(
-      "SELECT DISTINCT event_type AS type FROM event_occurrences WHERE family_id=? AND calculation_status='READY' AND event_date>=? AND event_date<=? AND event_type IN ('BIRTHDAY','YAHRZEIT')"
+      "SELECT DISTINCT e.event_type AS type,CASE WHEN e.event_type='BIRTHDAY' THEN p.first_name ELSE e.subject_name END AS name FROM event_occurrences e LEFT JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id WHERE e.family_id=? AND e.calculation_status='READY' AND e.event_date>=? AND e.event_date<=? AND e.event_type IN ('BIRTHDAY','YAHRZEIT')"
     ).bind(user.familyId, week.start, week.end).all();
-    const eventTypes = (events.results || []).map(x => x.type);
+    const eventNames = {};
+    for (const row of events.results || []) {
+      const name = String(row.name || "").trim().split(/\\s+/)[0];
+      if (!name) continue;
+      if (!eventNames[row.type]) eventNames[row.type] = [];
+      if (!eventNames[row.type].includes(name)) eventNames[row.type].push(name);
+    }
+    const eventTypes = Object.keys(eventNames);
     if (!eventTypes.length) return json({ error: "לא נמצאו אירועים מאומתים במשפחה לקראת השבת הקרובה" }, 404);
 
     // The gabbai phone is stored as a family contact. Match both local 05X and +972 formats.
@@ -50,7 +57,7 @@ export async function onRequest({ request, env }) {
     if (!targetPersonIds.length) return json({ error: "מספר הטלפון של הגבאי לא נמצא בפרטי הקהילה" }, 404);
 
     const result = await sendBirthdayAliyahRequest(env, {
-      targetPersonIds, familyId: user.familyId, week: week.start, eventTypes
+      targetPersonIds, familyId: user.familyId, week: week.start, eventTypes, eventNames
     });
     return json({ success: true, ...result });
   } catch (error) {
