@@ -65,22 +65,7 @@ function renderRemovedFamilyMembers(people){
  count.textContent=" ("+people.length+")";
  if(!people.length){root.innerHTML='<p class="muted">אין כרגע אנשי קשר שהוסרו מהמשפחות.</p>';return}
  const roleLabel=p=>p.role==="HEAD"?"ראש בית אב":p.role==="SPOUSE"?"בן/בת זוג":"ילד/ה"+(p.childIndex?" "+p.childIndex:"");
- root.innerHTML=people.map(p=>'<section class="removed-family-person" data-id="'+esc(p.id)+'" data-family-id="'+esc(p.familyId)+'" data-version="'+Number(p.version)+'"><div class="removed-family-person-heading"><strong>'+esc([p.firstName,p.lastName].filter(Boolean).join(" ")||"איש קשר ללא שם")+'</strong><span>'+esc(p.familyName||"משפחה לא ידועה")+' · '+esc(roleLabel(p))+(Number(p.familyActive)===1?"":" · משפחה לא פעילה")+'</span></div><div class="removed-family-person-details">'+(p.nickname?'<span>כינוי: '+esc(p.nickname)+'</span>':"")+(p.phoneNumber?'<span>טלפון: <bdi>'+esc(p.phoneNumber)+'</bdi></span>':"")+'<span>מזהה: <bdi>'+esc(p.id)+'</bdi></span></div><button type="button" class="permanent-delete-removed">מחיקה מוחלטת מהמאגר</button><div class="status" role="status"></div></section>').join("");
- root.querySelectorAll(".removed-family-person").forEach(card=>{
-  const button=card.querySelector(".permanent-delete-removed"),status=card.querySelector(".status");
-  button.onclick=async()=>{
-   const name=card.querySelector(".removed-family-person-heading strong").textContent;
-   if(!confirm("למחוק לצמיתות את "+name+" ממשפחת "+(people.find(p=>p.id===card.dataset.id)?.familyName||"")+"? כל הנתונים המקושרים והפרטים האישיים ביומן הביקורת יימחקו. הפעולה בלתי הפיכה."))return;
-   if(prompt("לאישור המחיקה הקלד בדיוק: מחיקה מוחלטת")!=="מחיקה מוחלטת")return;
-   button.disabled=true;status.textContent="מוחק לצמיתות...";
-   try{
-    const result=await api("/api/family/my-family/delete-member",{method:"POST",body:JSON.stringify({confirm:"DELETE_PERSON_PERMANENTLY",personId:card.dataset.id,personVersion:Number(card.dataset.version),familyId:card.dataset.familyId})});
-    if(!result.deleted||!result.verified)throw new Error("לא ניתן לאמת את השלמת המחיקה.");
-    await load();
-    $("removed-family-members-count").textContent=" ("+(people.length-1)+")";
-   }catch(e){status.textContent=e.message||"המחיקה נכשלה";button.disabled=false}
-  };
- });
+ root.innerHTML=people.map(p=>'<section class="removed-family-person" data-id="'+esc(p.id)+'" data-family-id="'+esc(p.familyId)+'" data-version="'+Number(p.version)+'"><div class="removed-family-person-heading"><strong>'+esc([p.firstName,p.lastName].filter(Boolean).join(" ")||"איש קשר ללא שם")+'</strong><span>'+esc(p.familyName||"משפחה לא ידועה")+' · '+esc(roleLabel(p))+(Number(p.familyActive)===1?"":" · משפחה לא פעילה")+'</span></div><div class="removed-family-person-details">'+(p.nickname?'<span>כינוי: '+esc(p.nickname)+'</span>':"")+(p.phoneNumber?'<span>טלפון: <bdi>'+esc(p.phoneNumber)+'</bdi></span>':"")+'<span>מזהה: <bdi>'+esc(p.id)+'</bdi></span></div><div class="status" role="status"></div></section>').join("");
 }
 function renderReport(d){
  const t=d.totals||{},fmt=n=>Number(n||0).toLocaleString("he-IL");
