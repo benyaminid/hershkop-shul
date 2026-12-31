@@ -52,3 +52,11 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 /* Keep the Torah aliyah request on one line and make the birthday greeting prominent */
 .greet-subtitle{font-size:clamp(1.85rem,7vw,2.5rem);line-height:1.2;white-space:nowrap;margin:8px 0 18px}
 .greet-actions #greetAliyah{white-space:nowrap;font-size:1rem;padding-inline:8px;letter-spacing:normal}
+
+/* Upcoming Shabbat aliyah request dialog */
+.aliyah-card{border-color:#d8b45a;background:radial-gradient(ellipse at 50% 0%,#263b5c 0%,#17243a 55%,#111b2d 100%)}
+.aliyah-card h2{font-size:clamp(1.45rem,6vw,1.9rem);margin:10px 0 14px}
+.aliyah-card .greet-subtitle{font-size:1rem;white-space:normal;transform:none;color:#f5d98f;margin:0 0 10px}
+.aliyah-card .greet-blessing{font-size:1.05rem;line-height:1.8}
+.aliyah-card .greet-names{font-size:1.45rem}
+.aliyah-card .greet-actions button{white-space:normal;min-height:48px}

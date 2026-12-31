@@ -4,13 +4,11 @@ import { getPushSubscriptionPersonIds } from "../../_lib/push.js";
 import { rebuildEventOccurrences } from "../../_family/event_generation.js";
 import { sendBirthdayAliyahRequest } from "../../_lib/push.js";
 
-function currentWeek() {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(new Date()).map(x => [x.type, x.value]));
+function upcomingShabbatWeek() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map(x => [x.type, x.value]));
   const today = new Date(parts.year + "-" + parts.month + "-" + parts.day + "T00:00:00Z");
   const start = new Date(today);
-  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+  start.setUTCDate(start.getUTCDate() + ((6 - start.getUTCDay() + 7) % 7));
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 6);
   return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
@@ -45,12 +43,12 @@ export async function onRequest({ request, env }) {
     if (!personIds.length) return json({ error: "לא נמצאו פרטי יום הולדת לבקשה" }, 400);
 
     await ensureFreshEvents(env.FAMILY_DB);
-    const week = currentWeek();
+    const week = upcomingShabbatWeek();
     const birthdays = await env.FAMILY_DB.prepare(
       "SELECT DISTINCT e.subject_person_id AS id,e.subject_name AS name FROM event_occurrences e JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id WHERE e.family_id=? AND e.event_type='BIRTHDAY' AND e.calculation_status='READY' AND e.subject_person_id IN (" + personIds.map(() => "?").join(",") + ") AND e.event_date>=? AND e.event_date<=? AND p.is_active=1"
     ).bind(user.familyId, ...personIds, week.start, week.end).all();
     const rows = birthdays.results || [];
-    if (!rows.length) return json({ error: "לא נמצאו ימי הולדת מאומתים במשפחה לשבוע הנוכחי" }, 404);
+    if (!rows.length) return json({ error: "לא נמצאו ימי הולדת מאומתים במשפחה לקראת השבת הקרובה" }, 404);
 
     const family = await env.FAMILY_DB.prepare("SELECT family_name AS name FROM families WHERE family_id=? AND is_active=1 AND match_status='CONFIRMED'").bind(user.familyId).first();
     if (!family) return json({ error: "פרטי המשפחה אינם זמינים" }, 404);
