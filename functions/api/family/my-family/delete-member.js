@@ -11,15 +11,9 @@ export async function onRequest({request,env}){
  const db=env.FAMILY_DB;
  if(!db)return json({error:"מאגר המשפחות אינו זמין"},503);
 
- if(actor.type!=="ADMIN"){
-  const email=lowerEmail(await emailFor(request,env));
-  const manager=email?await db.prepare("SELECT permission_id FROM user_permissions WHERE family_id=? AND lower(google_account_email)=? AND approval_status='APPROVED' AND is_active=1 AND can_manage_family=1 LIMIT 1").bind(familyId,email).first():null;
-  if(!manager)return json({error:"נדרשת הרשאת מנהל משפחה"},403);
- }
-
  let body;try{body=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  if(body?.confirm!=="DELETE_PERSON_PERMANENTLY"||typeof body.personId!=="string"||!Number.isInteger(body.personVersion))return json({error:"אישור המחיקה או פרטי הרשומה חסרים"},400);
- const familyId=actor.type==="ADMIN"?String(body.familyId||"").trim():familyId;
+ const familyId=actor.type==="ADMIN"?String(body.familyId||"").trim():actor.familyId;
  if(!familyId)return json({error:"מזהה המשפחה חסר"},400);
  if(actor.type!=="ADMIN"){
   const email=lowerEmail(await emailFor(request,env));
