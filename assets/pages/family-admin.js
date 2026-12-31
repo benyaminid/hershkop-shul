@@ -59,6 +59,29 @@ function renderDuplicateContacts(families){
  root.innerHTML=groups.length?groups.map(g=>'<section class="duplicate-group"><h4>'+esc(g.type.label)+': <bdi>'+esc(g.value)+'</bdi></h4>'+g.matches.map(m=>'<div class="duplicate-match"><b>'+esc(m.family.name||"משפחה ללא שם")+'</b><div>'+m.people.map(p=>esc(personName(p))).join(", ")+'</div></div>').join("")+'</section>').join(""):'<p class="muted">לא נמצאו נתונים כפולים בין משפחות שונות.</p>';
  $("duplicate-count").textContent=" ("+groups.length+")";
 }
+function renderRemovedFamilyMembers(people){
+ const root=$("removed-family-members"),count=$("removed-family-members-count");
+ if(!root||!count)return;
+ count.textContent=" ("+people.length+")";
+ if(!people.length){root.innerHTML='<p class="muted">אין כרגע אנשי קשר שהוסרו מהמשפחות.</p>';return}
+ const roleLabel=p=>p.role==="HEAD"?"ראש בית אב":p.role==="SPOUSE"?"בן/בת זוג":"ילד/ה"+(p.childIndex?" "+p.childIndex:"");
+ root.innerHTML=people.map(p=>'<section class="removed-family-person" data-id="'+esc(p.id)+'" data-family-id="'+esc(p.familyId)+'" data-version="'+Number(p.version)+'"><div class="removed-family-person-heading"><strong>'+esc([p.firstName,p.lastName].filter(Boolean).join(" ")||"איש קשר ללא שם")+'</strong><span>'+esc(p.familyName||"משפחה לא ידועה")+' · '+esc(roleLabel(p))+(Number(p.familyActive)===1?"":" · משפחה לא פעילה")+'</span></div><div class="removed-family-person-details">'+(p.nickname?'<span>כינוי: '+esc(p.nickname)+'</span>':"")+(p.phoneNumber?'<span>טלפון: <bdi>'+esc(p.phoneNumber)+'</bdi></span>':"")+'<span>מזהה: <bdi>'+esc(p.id)+'</bdi></span></div><button type="button" class="permanent-delete-removed">מחיקה מוחלטת מהמאגר</button><div class="status" role="status"></div></section>').join("");
+ root.querySelectorAll(".removed-family-person").forEach(card=>{
+  const button=card.querySelector(".permanent-delete-removed"),status=card.querySelector(".status");
+  button.onclick=async()=>{
+   const name=card.querySelector(".removed-family-person-heading strong").textContent;
+   if(!confirm("למחוק לצמיתות את "+name+" ממשפחת "+(people.find(p=>p.id===card.dataset.id)?.familyName||"")+"? כל הנתונים המקושרים והפרטים האישיים ביומן הביקורת יימחקו. הפעולה בלתי הפיכה."))return;
+   if(prompt("לאישור המחיקה הקלד בדיוק: מחיקה מוחלטת")!=="מחיקה מוחלטת")return;
+   button.disabled=true;status.textContent="מוחק לצמיתות...";
+   try{
+    const result=await api("/api/family/my-family/delete-member",{method:"POST",body:JSON.stringify({confirm:"DELETE_PERSON_PERMANENTLY",personId:card.dataset.id,personVersion:Number(card.dataset.version),familyId:card.dataset.familyId})});
+    if(!result.deleted||!result.verified)throw new Error("לא ניתן לאמת את השלמת המחיקה.");
+    await load();
+    $("removed-family-members-count").textContent=" ("+(people.length-1)+")";
+   }catch(e){status.textContent=e.message||"המחיקה נכשלה";button.disabled=false}
+  };
+ });
+}
 function renderReport(d){
  const t=d.totals||{},fmt=n=>Number(n||0).toLocaleString("he-IL");
  const roleNames={HEAD:"ראשי בתי אב",SPOUSE:"בני ובנות זוג",CHILD:"ילדים"};
@@ -91,9 +114,10 @@ function filterFamilies(){
 }
 $("family-search").addEventListener("input",filterFamilies);
 async function load(){
- const d=await api("/api/family/admin/roster");
+ const [d,removed]=await Promise.all([api("/api/family/admin/roster"),api("/api/family/admin/removed-members")]);
  $("families").innerHTML=d.families.length?d.families.map(familyCard).join(""):'<p class="muted">עדיין לא יובאו משפחות.</p>';
  renderDuplicateContacts(d.families||[]);
+ renderRemovedFamilyMembers(removed.people||[]);
  filterFamilies();
  $("families").querySelectorAll(".family").forEach(card=>{
   card.querySelector(".delete-family").onclick=async()=>{const familyName=card.querySelector("summary span").textContent;if(!confirm("למחוק את המשפחה "+familyName+" מרשימת המשפחות הפעילות? כל הרשאות ההתחברות יבוטלו, והמשפחה לא תופיע עוד במערכת. יומן השינויים יישמר."))return;const del=card.querySelector(".delete-family"),status=card.querySelector(".status");del.disabled=true;status.textContent="מוחק את המשפחה...";try{await api("/api/family/admin/delete",{method:"POST",body:JSON.stringify({familyId:card.dataset.id})});await load();$("status").textContent="המשפחה נמחקה מרשימת המשפחות הפעילות. נתוני הביקורת נשמרו."}catch(e){status.textContent="מחיקת המשפחה נכשלה: "+e.message;del.disabled=false}};
