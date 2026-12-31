@@ -25,7 +25,7 @@ export async function onRequest({request,env}) {
     const existing=await env.PRODUCT_IMAGES.get(CONFIG_KEY);
     const previous=existing?JSON.parse(await existing.text()):null;
     if(previous?.key&&previous.key!==body.key) return json({error:"מפתח המסך השתנה. טען מחדש את העמוד ונסה שוב."},409);
-    await env.PRODUCT_IMAGES.put(CONFIG_KEY,JSON.stringify({key:body.key,enabled:body.enabled,media:previous?.media||null,updatedAt:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+    await env.PRODUCT_IMAGES.put(CONFIG_KEY,JSON.stringify({key:body.key,enabled:body.enabled,media:previous?.media||null,defaultMedia:previous?.defaultMedia||null,updatedAt:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
     return json({success:true,enabled:body.enabled});
   } catch { return json({error:"לא ניתן לשמור את הגדרות המסך"},502); }
 }
