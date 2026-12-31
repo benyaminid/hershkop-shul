@@ -14,6 +14,23 @@ export async function onRequest({request,env,waitUntil}){
   if(!authorized)return json({error:"Unauthorized"},401);
  if(!env.PRODUCT_IMAGES)return json({error:"אחסון האתר אינו זמין"},503);
  const url=new URL(request.url),kind=url.searchParams.get("kind"),filename=String(request.headers.get("X-File-Name")||"upload").replace(/[\r\n"]/g,"").slice(0,180),contentType=(request.headers.get("Content-Type")||"").split(";")[0].toLowerCase(),declared=Number(request.headers.get("Content-Length")||"0");
+ if(kind==="screen"){
+  const ext=IMAGE_TYPES.get(contentType);if(!ext)return json({error:"יש לשלוח תמונת JPG, PNG, WEBP או GIF"},415);
+  if(declared>10*1024*1024)return json({error:"התמונה גדולה מדי"},413);
+  const bytes=await request.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>10*1024*1024)return json({error:"גודל התמונה אינו תקין"},413);
+  const configObject=await env.PRODUCT_IMAGES.get("shabbat-screen-config.json");
+  if(!configObject)return json({error:"מסך שבת עדיין לא הוגדר בממשק הניהול"},409);
+  let config;try{config=JSON.parse(await configObject.text())}catch{return json({error:"הגדרות מסך שבת אינן תקינות"},502)}
+  if(typeof config.key!=="string"||config.key.length<32)return json({error:"מסך שבת עדיין לא הוגדר בממשק הניהול"},409);
+  const key=crypto.randomUUID()+"."+ext,src="/api/images/"+key;
+  await env.PRODUCT_IMAGES.put(key,bytes,{httpMetadata:{contentType,cacheControl:"public, max-age=31536000, immutable"}});
+  const previous=config.media;
+  config.media={url:src,type:contentType,name:filename||"זמני שבת"};
+  config.updatedAt=Date.now();
+  await env.PRODUCT_IMAGES.put("shabbat-screen-config.json",JSON.stringify(config),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+  if(previous?.url){const oldKey=previous.url.split("/").pop();if(/^[a-f0-9-]{36}\.(jpg|png|webp|gif|pdf)$/.test(oldKey))await env.PRODUCT_IMAGES.delete(oldKey)}
+  return json({success:true,kind:"screen",url:src,bytes:bytes.byteLength,enabled:config.enabled===true});
+ }
  if(kind==="image"){
   const ext=IMAGE_TYPES.get(contentType);if(!ext)return json({error:"סוג התמונה אינו נתמך"},415);if(declared>MAX_IMAGE)return json({error:"התמונה גדולה מדי"},413);
   const bytes=await request.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>MAX_IMAGE)return json({error:"גודל התמונה אינו תקין"},413);
