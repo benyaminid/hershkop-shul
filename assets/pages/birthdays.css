@@ -60,3 +60,7 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .aliyah-card .greet-blessing{font-size:1.05rem;line-height:1.8}
 .aliyah-card .greet-names{font-size:1.45rem}
 .aliyah-card .greet-actions button{white-space:normal;min-height:48px}
+
+
+/* Smaller, separate disclaimer in the Torah aliyah request dialog */
+.aliyah-card .aliyah-disclaimer{font-size:.78rem;line-height:1.55;color:#aebbd0;margin:10px auto 0;max-width:390px}
