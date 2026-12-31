@@ -34,24 +34,13 @@ export async function onRequest({ request, env }) {
     if (!member?.personId || !subscribedPeople.has(member.personId)) {
       return json({ code: "PUSH_SUBSCRIPTION_REQUIRED", error: "כדי לשלוח בקשה לגבאי, חובה להפעיל התראות ולהירשם למנוי Push במכשיר הזה." }, 409);
     }
-    const raw = await request.text();
-    if (raw.length > 4000) return json({ error: "הבקשה גדולה מדי" }, 413);
-    const input = JSON.parse(raw);
-    const personIds = Array.isArray(input.personIds)
-      ? [...new Set(input.personIds.filter(x => typeof x === "string" && x.length <= 128))].slice(0, 10)
-      : [];
-    if (!personIds.length) return json({ error: "לא נמצאו פרטי יום הולדת לבקשה" }, 400);
-
-    await ensureFreshEvents(env.FAMILY_DB);
+undefined    await ensureFreshEvents(env.FAMILY_DB);
     const week = upcomingShabbatWeek();
-    const birthdays = await env.FAMILY_DB.prepare(
-      "SELECT DISTINCT e.subject_person_id AS id,e.subject_name AS name FROM event_occurrences e JOIN persons p ON p.person_id=e.subject_person_id AND p.family_id=e.family_id WHERE e.family_id=? AND e.event_type='BIRTHDAY' AND e.calculation_status='READY' AND e.subject_person_id IN (" + personIds.map(() => "?").join(",") + ") AND e.event_date>=? AND e.event_date<=? AND p.is_active=1"
-    ).bind(user.familyId, ...personIds, week.start, week.end).all();
-    const rows = birthdays.results || [];
-    if (!rows.length) return json({ error: "לא נמצאו ימי הולדת מאומתים במשפחה לקראת השבת הקרובה" }, 404);
-
-    const family = await env.FAMILY_DB.prepare("SELECT family_name AS name FROM families WHERE family_id=? AND is_active=1 AND match_status='CONFIRMED'").bind(user.familyId).first();
-    if (!family) return json({ error: "פרטי המשפחה אינם זמינים" }, 404);
+    const events = await env.FAMILY_DB.prepare(
+      "SELECT DISTINCT event_type AS type FROM event_occurrences WHERE family_id=? AND calculation_status='READY' AND event_date>=? AND event_date<=? AND event_type IN ('BIRTHDAY','YAHRZEIT')"
+    ).bind(user.familyId, week.start, week.end).all();
+    const eventTypes = (events.results || []).map(x => x.type);
+    if (!eventTypes.length) return json({ error: "לא נמצאו אירועים מאומתים במשפחה לקראת השבת הקרובה" }, 404);
 
     // The gabbai phone is stored as a family contact. Match both local 05X and +972 formats.
     const target = await env.FAMILY_DB.prepare(
@@ -61,8 +50,7 @@ export async function onRequest({ request, env }) {
     if (!targetPersonIds.length) return json({ error: "מספר הטלפון של הגבאי לא נמצא בפרטי הקהילה" }, 404);
 
     const result = await sendBirthdayAliyahRequest(env, {
-      targetPersonIds, familyId: user.familyId, week: week.start,
-      familyName: family.name, birthdayNames: rows.map(x => x.name).filter(Boolean)
+      targetPersonIds, familyId: user.familyId, week: week.start, eventTypes
     });
     return json({ success: true, ...result });
   } catch (error) {
