@@ -14,13 +14,14 @@ function setAdminTab(tab){
  $("rulesTab").hidden=tab!=="rules";
  $("managersTab").hidden=tab!=="managers";
  $("giftHistoryTab").hidden=tab!=="giftHistory";
+ $("removedMembersTab").hidden=tab!=="removedMembers";
 
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
  $("saveAll").hidden=tab!=="products"||!(pending.size||pendingNew.length);
  $("saveAllBottom").hidden=tab!=="products"||!(pending.size||pendingNew.length);
 }
-document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="banners")pushStats.load();if(tab==="bulletin")bulletinLottery.loadBulletin();if(tab==="lottery")bulletinLottery.loadLottery();if(tab==="rules")rulesManager.loadRules();if(tab==="managers")orderManager.loadManagers();if(tab==="giftHistory")loadGiftHistory()}));
+document.querySelectorAll("[data-admin-tab]").forEach(b=>b.addEventListener("click",()=>{const tab=b.dataset.adminTab;setAdminTab(tab);if(tab==="banners")pushStats.load();if(tab==="bulletin")bulletinLottery.loadBulletin();if(tab==="lottery")bulletinLottery.loadLottery();if(tab==="rules")rulesManager.loadRules();if(tab==="managers")orderManager.loadManagers();if(tab==="giftHistory")loadGiftHistory();if(tab==="removedMembers")removedMembersManager.load()}));
 function splitRuleSections(site){
  const news=site&&site.pages&&site.pages.news||{},parts=String(news.b||"").split(/\n\s*\n/).filter(Boolean);
  const read=(part)=>{const lines=String(part||"").split("\n"),heading=(lines.shift()||"").trim().replace(/^\*|\*$/g,"").replace(/:$/,"").trim();return{heading,body:lines.join("\n").trim()}};
@@ -34,6 +35,7 @@ const bulletinLottery=window.HershkopAdminBulletinLottery.create({$,api,message,
 const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
 const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 const pushStats=window.HershkopAdminPushStats.create({$,api,message});
+const removedMembersManager=window.HershkopAdminRemovedMembers.create({$,api,escapeHtml});
 async function loadGiftHistory(){
  const root=$("giftHistoryContent");root.innerHTML="";
  try{
