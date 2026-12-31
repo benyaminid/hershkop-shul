@@ -66,8 +66,10 @@ export async function onRequest({request,env}){
   if(exclusiveEmails.length){
    statements.push(db.prepare("UPDATE batches SET actor_email=NULL,actor_user_id=CASE WHEN actor_user_id IN ("+(userIds.length?userPlaceholders:"'__none__'")+") THEN '[REDACTED]' ELSE actor_user_id END WHERE lower(actor_email) IN ("+emailPlaceholders+") OR actor_user_id IN ("+(userIds.length?userPlaceholders:"'__none__'")+")").bind(...exclusiveEmails,...userIds,...(userIds.length?userIds:[])));
    statements.push(db.prepare("DELETE FROM community_auth_sessions WHERE lower(google_account_email) IN ("+emailPlaceholders+")").bind(...exclusiveEmails));
-   statements.push(db.prepare("DELETE FROM passkey_credentials WHERE lower(user_email) IN ("+emailPlaceholders+")").bind(...exclusiveEmails));
-   statements.push(db.prepare("DELETE FROM webauthn_challenges WHERE lower(user_email) IN ("+emailPlaceholders+")").bind(...exclusiveEmails));
+   const optionalTables=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('passkey_credentials','webauthn_challenges')").all();
+   const available=new Set((optionalTables.results||[]).map(x=>x.name));
+   if(available.has("passkey_credentials"))statements.push(db.prepare("DELETE FROM passkey_credentials WHERE lower(user_email) IN ("+emailPlaceholders+")").bind(...exclusiveEmails));
+   if(available.has("webauthn_challenges"))statements.push(db.prepare("DELETE FROM webauthn_challenges WHERE lower(user_email) IN ("+emailPlaceholders+")").bind(...exclusiveEmails));
   }
   if(emails.length){
    const placeholders=emails.map(()=>"?").join(",");
