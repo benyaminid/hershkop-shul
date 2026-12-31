@@ -14,7 +14,7 @@ export async function onRequest({request,env}) {
       const config=configObject?JSON.parse(await configObject.text()):null;
       const heartbeat=heartbeatObject?JSON.parse(await heartbeatObject.text()):null;
       const lastError=errorObject?JSON.parse(await errorObject.text()):null;
-      return json({configured:!!config,key:config?.key||null,enabled:config?.enabled===true,lastSeen:Number(heartbeat?.lastSeen)||null,lastError:lastError?.error||null,errorReceivedAt:Number(lastError?.receivedAt)||null});
+      return json({configured:!!config,key:config?.key||null,enabled:config?.enabled===true,media:config?.media||null,lastSeen:Number(heartbeat?.lastSeen)||null,lastError:lastError?.error||null,errorReceivedAt:Number(lastError?.receivedAt)||null});
     } catch { return json({error:"לא ניתן לקרוא את הגדרות המסך"},502); }
   }
   if(request.method!=="PUT") return json({error:"Method not allowed"},405);
@@ -25,7 +25,7 @@ export async function onRequest({request,env}) {
     const existing=await env.PRODUCT_IMAGES.get(CONFIG_KEY);
     const previous=existing?JSON.parse(await existing.text()):null;
     if(previous?.key&&previous.key!==body.key) return json({error:"מפתח המסך השתנה. טען מחדש את העמוד ונסה שוב."},409);
-    await env.PRODUCT_IMAGES.put(CONFIG_KEY,JSON.stringify({key:body.key,enabled:body.enabled,updatedAt:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+    await env.PRODUCT_IMAGES.put(CONFIG_KEY,JSON.stringify({key:body.key,enabled:body.enabled,media:previous?.media||null,updatedAt:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
     return json({success:true,enabled:body.enabled});
   } catch { return json({error:"לא ניתן לשמור את הגדרות המסך"},502); }
 }
