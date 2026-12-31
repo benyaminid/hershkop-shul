@@ -39,7 +39,7 @@ function create({$,api,message}){
    const localDate=(date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
    const startDate=localDate(now);
    const endDate=localDate(new Date(now.getTime()+100*86400000));
-   const params=new URLSearchParams({v:"1",cfg:"json",maj:"on",min:"off",mod:"off",nx:"off",c:"on",M:"on",i:"on",geonameid:"293835",start:startDate,end:endDate,lg:"he"});
+   const params=new URLSearchParams({v:"1",cfg:"json",maj:"on",min:"off",mod:"off",nx:"off",c:"on",M:"on",s:"on",i:"on",geonameid:"293835",start:startDate,end:endDate,lg:"he"});
    const response=await fetch("https://www.hebcal.com/hebcal?"+params.toString());
    if(!response.ok)throw new Error("Hebcal HTTP "+response.status);
    const data=await response.json();
