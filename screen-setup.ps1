@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory=$true)]
-  [ValidatePattern('^https://[^\s]+/screen\.html\?key=[A-Za-z0-9_-]{32,128}$')]
+  [ValidatePattern('^https://[^\s]+/screen\.html#key=[A-Za-z0-9_-]{32,128}$')]
   [string]$ScreenUrl
 )
 $ErrorActionPreference = "Stop"
