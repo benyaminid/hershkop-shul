@@ -95,7 +95,7 @@ function renderRemovedMembers(){
  const members=data.removedMembers||[];
  if(!accessData.canManage||!members.length){section.hidden=true;list.innerHTML="";return}
  section.hidden=false;
- list.innerHTML=members.map(p=>'<div class="removed-member" data-id="'+esc(p.id)+'" data-pv="'+Number(p.version)+'"><div class="removed-member-name"><strong>'+esc(p.firstName+" "+p.lastName)+'</strong><span>'+(p.role==="SPOUSE"?"בן/בת זוג":"ילד/ה")+'</span></div><button type="button" class="delete-person-permanent">מחיקה מוחלטת מהמאגר</button><div class="status" role="status"></div></div>').join("");
+ list.innerHTML=members.map(p=>'<div class="removed-member" data-id="'+esc(p.id)+'" data-pv="'+Number(p.version)+'"><div class="removed-member-name"><strong>'+esc(p.firstName+" "+p.lastName)+'</strong><span>'+(p.role==="SPOUSE"?"בן/בת זוג":"ילד/ה")+'</span></div>'+(p.role==="CHILD"?'<button type="button" class="delete-person-permanent">מחיקה מוחלטת מהמאגר</button>':"")+'<div class="status" role="status"></div></div>').join("");
  list.querySelectorAll(".removed-member .delete-person-permanent").forEach(button=>button.onclick=()=>removePersonPermanently(button.closest(".removed-member"),button));
 }
 function render(){
