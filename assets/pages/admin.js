@@ -14,7 +14,6 @@ function setAdminTab(tab){
  $("rulesTab").hidden=tab!=="rules";
  $("managersTab").hidden=tab!=="managers";
  $("giftHistoryTab").hidden=tab!=="giftHistory";
- $("removedMembersTab").hidden=tab!=="removedMembers";
 
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.classList.toggle("active",b.dataset.adminTab===tab));
  $("add").hidden=tab!=="products";
@@ -35,7 +34,6 @@ const bulletinLottery=window.HershkopAdminBulletinLottery.create({$,api,message,
 const rulesManager=window.HershkopAdminRules.create({$,api,message,splitRuleSections});
 const announcementManager=window.HershkopAdminAnnouncements.create({$,api,message,escapeHtml});
 const pushStats=window.HershkopAdminPushStats.create({$,api,message});
-const removedMembersManager=window.HershkopAdminRemovedMembers.create({$,api,escapeHtml});
 async function loadGiftHistory(){
  const root=$("giftHistoryContent");root.innerHTML="";
  try{

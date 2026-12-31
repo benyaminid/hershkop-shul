@@ -48,3 +48,5 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .removed-family-person-heading{display:flex;flex-direction:column;gap:3px}.removed-family-person-heading strong{color:var(--ink)}.removed-family-person-heading span,.removed-family-person-details{color:var(--muted);font-size:.88rem}
 .removed-family-person-details{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px;overflow-wrap:anywhere}
 .permanent-delete-removed{background:#713b42;border-color:#a65b63;color:#fff0f0}.permanent-delete-removed:disabled{opacity:.55;cursor:wait}
+
+.removed-family-person-actions{display:flex;justify-content:flex-start;margin-top:8px}.delete-removed-person{background:#713b42;border-color:#a65b63}
