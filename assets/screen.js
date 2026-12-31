@@ -1,12 +1,12 @@
 (function(){
 "use strict";
-const image=document.getElementById("poster"),message=document.getElementById("message"),status=document.getElementById("status");
+const image=document.getElementById("poster"),documentFrame=document.getElementById("document"),message=document.getElementById("message"),status=document.getElementById("status");
 const report=document.getElementById("report"),errorText=document.getElementById("errorText"),reportStatus=document.getElementById("reportStatus");
 const key=new URLSearchParams(location.hash.slice(1)).get("key")||"";
 document.getElementById("exitScreen").addEventListener("click",()=>{if(confirm("לצאת מתצוגת מסך שבת ולחזור לשולחן העבודה?")){location.href="hershkop-exit://close"}});
 let lastSource="";
-function say(text){message.textContent=text;message.style.display="block";image.style.display="none";report.style.display=key?"block":"none"}
-function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}image.style.display="block";message.style.display="none";report.style.display="none"}
+function say(text){message.textContent=text;message.style.display="block";image.style.display="none";documentFrame.style.display="none";report.style.display=key?"block":"none"}
+function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}documentFrame.style.display="none";image.style.display="block";message.style.display="none";report.style.display="none"}\nfunction showPdf(src){image.style.display="none";documentFrame.src=src;documentFrame.style.display="block";message.style.display="none";report.style.display="none";lastSource=src}
 async function refresh(){
  if(!key){say("קישור המסך חסר. יש להעתיק את הקישור מממשק ניהול מסך שבת.");return}
  try{
