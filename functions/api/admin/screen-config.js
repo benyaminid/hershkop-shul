@@ -1,0 +1,26 @@
+import { json, sameOrigin, isAdmin } from "../../_lib/admin-auth.js";
+const CONFIG_KEY = "shabbat-screen-config.json";
+const HEARTBEAT_KEY = "shabbat-screen-heartbeat.json";
+export async function onRequest({request,env}) {
+  if(!(await isAdmin(request,env))) return json({error:"נדרשת התחברות"},401);
+  if(!env.PRODUCT_IMAGES) return json({error:"אחסון התמונות עדיין לא חובר"},503);
+  if(request.method==="GET") {
+    try {
+      const [configObject,heartbeatObject]=await Promise.all([env.PRODUCT_IMAGES.get(CONFIG_KEY),env.PRODUCT_IMAGES.get(HEARTBEAT_KEY)]);
+      const config=configObject?JSON.parse(await configObject.text()):null;
+      const heartbeat=heartbeatObject?JSON.parse(await heartbeatObject.text()):null;
+      return json({configured:!!config,key:config?.key||null,enabled:config?.enabled===true,lastSeen:Number(heartbeat?.lastSeen)||null});
+    } catch { return json({error:"לא ניתן לקרוא את הגדרות המסך"},502); }
+  }
+  if(request.method!=="PUT") return json({error:"Method not allowed"},405);
+  if(!sameOrigin(request)) return json({error:"Request rejected"},403);
+  try {
+    const body=await request.json();
+    if(typeof body?.enabled!=="boolean"||typeof body?.key!=="string"||body.key.length<32||body.key.length>128) return json({error:"הגדרות המסך אינן תקינות"},400);
+    const existing=await env.PRODUCT_IMAGES.get(CONFIG_KEY);
+    const previous=existing?JSON.parse(await existing.text()):null;
+    if(previous?.key&&previous.key!==body.key) return json({error:"מפתח המסך השתנה. טען מחדש את העמוד ונסה שוב."},409);
+    await env.PRODUCT_IMAGES.put(CONFIG_KEY,JSON.stringify({key:body.key,enabled:body.enabled,updatedAt:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+    return json({success:true,enabled:body.enabled});
+  } catch { return json({error:"לא ניתן לשמור את הגדרות המסך"},502); }
+}
