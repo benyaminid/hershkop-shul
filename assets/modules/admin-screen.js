@@ -2,7 +2,7 @@
 "use strict";
 function create({$,api,message}){
  const root=$("screenManagerMsg");
- let state=null,currentDisplay=null;
+ let state=null;
  function render(){
   $("screenEnabled").checked=state?.enabled===true;
   const seen=Number(state?.lastSeen)||0,age=seen?Date.now()-seen:Infinity;
@@ -23,25 +23,17 @@ function create({$,api,message}){
   $("screenDefaultCurrent").textContent=fallback?"תמונת ברירת מחדל: "+(fallback.name||"תמונה"):"לא הוגדרה תמונת ברירת מחדל.";
   $("screenDefaultDelete").hidden=!fallback;
   setPreview("screenDefaultPreview",fallback,"תמונת ברירת המחדל תופיע כאן לאחר העלאה.");
-  const chosen=fixed||currentDisplay?.media||fallback;
-  const caption=fixed?"הקובץ העצמאי מוגדר להצגה":currentDisplay?.media?"המודעה האחרונה שמוגדרת להצגה":fallback?"אין מודעה פעילה. תוצג תמונת ברירת המחדל.":"לא הוגדר תוכן להצגה.";
+  const chosen=fixed||fallback;
+  const caption=fixed?"הקובץ העצמאי מוגדר להצגה":fallback?"תמונת ברירת המחדל מוגדרת להצגה":"לא הוגדר תוכן להצגה.";
   $("screenCurrentCaption").textContent=caption;
   setPreview("screenCurrentPreview",chosen,"אין כרגע תמונה שמוגדרת להצגה במסך.");
- }
- async function loadCurrentDisplay(){
-  try{
-   const data=await api("/api/banners");
-   const banners=(Array.isArray(data.banners)?data.banners:[]).filter(b=>b&&b.type==="image"&&typeof b.src==="string");
-   banners.sort((a,b)=>(Number(b.publishedAt)||0)-(Number(a.publishedAt)||0)||String(b.date||"").localeCompare(String(a.date||"")));
-   currentDisplay=banners[0]?{media:{url:banners[0].src,type:"image",name:banners[0].alt||banners[0].date||"מודעה אחרונה"}}:null;
-  }catch{currentDisplay=null}
  }
  async function load(){
   message(root,"טוען הגדרות מסך שבת...");
   try{
    state=await api("/api/admin/screen-config");
    if(!state.key){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);state.key=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");state.enabled=false;await save(false)}
-   render();await loadCurrentDisplay();renderMedia();message(root,"הגדרות המסך נטענו.");
+   render();renderMedia();message(root,"הגדרות המסך נטענו.");
   }catch(e){message(root,"טעינת הגדרות המסך נכשלה: "+e.message,true)}
  }
  async function save(showMessage=true){
@@ -63,7 +55,7 @@ function create({$,api,message}){
    const response=await fetch("/api/admin/screen-media"+(isDefault?"?slot=default":""),{method:"POST",credentials:"same-origin",body:form});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||"העלאת הקובץ נכשלה");
-   state[isDefault?"defaultMedia":"media"]=data.media;await loadCurrentDisplay();renderMedia();message(root,isDefault?"תמונת ברירת המחדל נשמרה. היא תוצג כשאין מודעות פעילות.":"הקובץ הועלה ונשמר. המסך יציג אותו במקום מודעות האתר.");
+   state[isDefault?"defaultMedia":"media"]=data.media;renderMedia();message(root,isDefault?"תמונת ברירת המחדל נשמרה.":"הקובץ הועלה ונשמר.");
   }catch(e){message(root,"העלאת הקובץ נכשלה: "+e.message,true)}
   finally{input.disabled=false;input.value=""}
  }
@@ -73,7 +65,7 @@ function create({$,api,message}){
   const isDefault=slot==="default",field=isDefault?"defaultMedia":"media",button=$(isDefault?"screenDefaultDelete":"screenMediaDelete");
   if(!state?.[field]||!confirm(isDefault?"להסיר את תמונת ברירת המחדל?":"להסיר את הקובץ העצמאי?"))return;
   button.disabled=true;message(root,"מסיר...");
-  try{const response=await fetch("/api/admin/screen-media"+(isDefault?"?slot=default":""),{method:"DELETE",credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"ההסרה נכשלה");state[field]=null;await loadCurrentDisplay();renderMedia();message(root,isDefault?"תמונת ברירת המחדל הוסרה.":"הקובץ הוסר. המסך יחזור להציג מודעות.");}
+  try{const response=await fetch("/api/admin/screen-media"+(isDefault?"?slot=default":""),{method:"DELETE",credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"ההסרה נכשלה");state[field]=null;renderMedia();message(root,isDefault?"תמונת ברירת המחדל הוסרה.":"הקובץ העצמאי הוסר.");}
   catch(e){message(root,"ההסרה נכשלה: "+e.message,true)}
   finally{button.disabled=false}
  }
