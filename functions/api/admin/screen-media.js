@@ -21,7 +21,7 @@ export async function onRequest({request,env}){
    if(file.size<=0||file.size>MAX_IMAGE)return json({error:"תמונה מוגבלת ל-10MB"},413);
    const key=crypto.randomUUID()+"."+ext;
    await env.PRODUCT_IMAGES.put(key,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"}});
-   const media={url:"/api/images/"+key,type:file.type,name:String(file.name||"").slice(0,180)};
+   const media={url:"/api/images/"+key,type:file.type,name:String(file.name||"").slice(0,180),uploadedAt:Date.now()};
    const previous=config[slot];
    if(previous?.url){const oldKey=previous.url.split("/").pop();if(/^[a-f0-9-]{36}\.(jpg|png|webp|gif|pdf)$/.test(oldKey))await env.PRODUCT_IMAGES.delete(oldKey)}
    config[slot]=media;config.updatedAt=Date.now();
