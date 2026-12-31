@@ -7,9 +7,10 @@ function parseParshiot(payload,start,end){
  const seen=new Map();
  for(const item of payload.items||[]){
   if(!item.date||item.date<start||item.date>end)continue;
-  const isParsha=item.category==="parashat"||/^פרשת\\s/.test(item.title||"")||/^Parashat\\s/.test(item.title||"");
+  const isParsha=item.category==="parashat"||String(item.title||"").startsWith("פרשת ")||String(item.title||"").startsWith("Parashat ");
   if(!isParsha||new Date(item.date+"T00:00:00Z").getUTCDay()!==6)continue;
-  const label=String(item.hebrew||item.title||"").replace(/^(פרשת|Parashat)\\s*/,"").replace(/[\\u0591-\\u05C7]/g,"").trim();
+  const rawLabel=String(item.hebrew||item.title||"").replace(/[\u0591-\u05C7]/g,"").trim();
+  const label=rawLabel.replace(/^(?:פרשת|Parashat)\s*/,"").trim();
   if(label&&!seen.has(label))seen.set(label,{date:item.date,label});
  }
  return [...seen.values()].sort((a,b)=>a.date.localeCompare(b.date));
