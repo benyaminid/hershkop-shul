@@ -15,6 +15,16 @@ $chromeCandidates = @(
 $chrome = $chromeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $chrome) { throw "Google Chrome was not found. Install Chrome and run this script again." }
 
+# Enable Windows taskbar auto-hide for the current Windows account.
+$advancedKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3"
+if (Test-Path $advancedKey) {
+  $settings = (Get-ItemProperty -Path $advancedKey -Name Settings -ErrorAction Stop).Settings
+  if ($settings.Length -gt 8) {
+    $settings[8] = 3
+    Set-ItemProperty -Path $advancedKey -Name Settings -Value $settings
+  }
+}
+
 $startup = [Environment]::GetFolderPath("Startup")
 $shortcutPath = Join-Path $startup "Hershkop Shabbat Screen.lnk"
 $shell = New-Object -ComObject WScript.Shell
@@ -45,6 +55,13 @@ $shortcut.Save()
 
 powercfg /change standby-timeout-ac 0 | Out-Null
 powercfg /change monitor-timeout-ac 0 | Out-Null
+
+# Apply the taskbar setting immediately.
+Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 2
+Start-Process explorer.exe
+
 Write-Host "Automatic startup configured successfully." -ForegroundColor Green
+Write-Host "Windows taskbar auto-hide is enabled for this account."
 Write-Host "Chrome will open in kiosk mode when the Windows account starts."
 Write-Host "Restart the computer to test the configuration."
