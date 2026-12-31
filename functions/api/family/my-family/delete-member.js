@@ -48,6 +48,8 @@ export async function onRequest({request,env}){
   const userPlaceholders=userIds.map(()=>"?").join(",");
   const now=new Date().toISOString(),deletionId=crypto.randomUUID();
   const statements=[
+   db.prepare("INSERT INTO batches(batch_id,idempotency_key,request_hash,source_sheet,change_source,actor_type,actor_user_id,actor_email,status,has_changes,created_at_utc,completed_at_utc) VALUES(?,?,?,?,?,'SYSTEM','SYSTEM_PERMANENT_DELETION',NULL,'COMMITTED',1,?,?)").bind(deletionId,"PERSON_DELETE:"+deletionId,deletionId,"FAMILY_MEMBER_PERMANENT_DELETION","PERSONAL_AREA",now,now),
+   db.prepare("INSERT INTO audit_log(audit_id,batch_id,operation_type,actor_type,actor_user_id,actor_email,change_source,table_name,record_id,family_id,person_id,deceased_parent_id,field_name,old_value,new_value,changed_at_utc) VALUES(?,?,'UPDATE','SYSTEM','SYSTEM_PERMANENT_DELETION',NULL,'PERSONAL_AREA','persons',?,?,NULL,NULL,'permanent_delete',NULL,NULL,?)").bind(crypto.randomUUID(),deletionId,deletionId,actor.familyId,now),
    db.prepare("INSERT INTO person_deletion_tombstones(person_id,family_id,deletion_id,created_at) VALUES(?,?,?,?)").bind(body.personId,actor.familyId,deletionId,now),
    db.prepare("DELETE FROM person_birth_dates WHERE person_id=? AND family_id=?").bind(body.personId,actor.familyId),
    db.prepare("DELETE FROM parent_child_links WHERE person_id=? AND family_id=?").bind(body.personId,actor.familyId),
