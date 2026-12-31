@@ -5,7 +5,10 @@ const ERROR_KEY = "shabbat-screen-error.json";
 export async function onRequest({request,env}) {
   if(!(await isAdmin(request,env))) return json({error:"נדרשת התחברות"},401);
   if(!env.PRODUCT_IMAGES) return json({error:"אחסון התמונות עדיין לא חובר"},503);
-  if(request.method==="POST") {\n    try { const body=await request.json(); const error=typeof body?.error==="string"?body.error.trim().slice(0,3000):""; if(!error) return json({error:"יש להזין הודעת שגיאה"},400); await env.PRODUCT_IMAGES.put(ERROR_KEY,JSON.stringify({error,receivedAt:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}}); return json({success:true}); } catch { return json({error:"לא ניתן לשמור את הודעת השגיאה"},502); }\n  }\n  if(request.method==="GET") {
+  if(request.method==="POST") {
+    try { const body=await request.json(); const error=typeof body?.error==="string"?body.error.trim().slice(0,3000):""; if(!error) return json({error:"יש להזין הודעת שגיאה"},400); await env.PRODUCT_IMAGES.put(ERROR_KEY,JSON.stringify({error,receivedAt:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}}); return json({success:true}); } catch { return json({error:"לא ניתן לשמור את הודעת השגיאה"},502); }
+  }
+  if(request.method==="GET") {
     try {
       const [configObject,heartbeatObject,errorObject]=await Promise.all([env.PRODUCT_IMAGES.get(CONFIG_KEY),env.PRODUCT_IMAGES.get(HEARTBEAT_KEY),env.PRODUCT_IMAGES.get(ERROR_KEY)]);
       const config=configObject?JSON.parse(await configObject.text()):null;
