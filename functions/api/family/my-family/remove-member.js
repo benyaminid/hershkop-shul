@@ -21,7 +21,7 @@ export async function onRequest({request,env,waitUntil}){
   if(Number(person.version)!==body.personVersion)return json({error:"פרטי איש הקשר השתנו. רענן את העמוד ונסה שוב."},409);
 
   const permissions=await env.FAMILY_DB.prepare("SELECT permission_id,version FROM user_permissions WHERE family_id=? AND person_id=? AND (is_active=1 OR approval_status<>'REVOKED' OR google_account_email IS NOT NULL OR contact_email IS NOT NULL)").bind(actor.familyId,body.personId).all();
-  const operations=[{table:"persons",action:"UPDATE",payload:{person_id:body.personId,family_id:actor.familyId,expected_version:body.personVersion,is_active:0,publish_birthday:0,first_name:"איש קשר",last_name:"הוסר",nickname:null,phone_number:null}}];
+  const operations=[{table:"persons",action:"UPDATE",payload:{person_id:body.personId,family_id:actor.familyId,expected_version:body.personVersion,is_active:0,publish_birthday:0,nickname:null,phone_number:null}}];
   const result=await writeFamilyBatch({db:env.FAMILY_DB,sessionId:await sessionIdFor(request),input:{batch_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID(),source_sheet:"FAMILY_MEMBER_REMOVAL",change_source:"PERSONAL_AREA",operations}});
 
   const statements=[];
