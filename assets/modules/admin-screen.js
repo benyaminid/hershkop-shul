@@ -21,7 +21,10 @@ function create({$,api,message}){
  }
  function renderMedia(){
   const fixed=state?.media;
-  $("screenMediaCurrent").textContent=fixed?"קובץ שיוצג במקום המודעות: "+(fixed.name||"קובץ"):"לא הועלה קובץ עצמאי.";
+  $("screenMediaCurrent").style.whiteSpace="pre-line";
+   const uploadedAt=Number(fixed?.uploadedAt);
+   const uploadedText=uploadedAt?new Date(uploadedAt).toLocaleString("he-IL"):"לא ידוע";
+   $("screenMediaCurrent").textContent=fixed?"שם התמונה: "+(fixed.name||"קובץ")+"\nתאריך העלאה: "+uploadedText:"לא הועלה קובץ עצמאי.";
   $("screenMediaDelete").hidden=!fixed;
   const fallback=state?.defaultMedia;
   $("screenDefaultCurrent").textContent=fallback?"תמונת ברירת מחדל: "+(fallback.name||"תמונה"):"לא הוגדרה תמונת ברירת מחדל.";
