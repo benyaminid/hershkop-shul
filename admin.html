@@ -176,6 +176,7 @@
    <input id="screenMediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf" hidden>
    <p class="muted screen-hint">תמונה עד 10MB, PDF עד 20MB.</p>
    <div id="screenMediaCurrent" class="screen-file-status">לא הועלה קובץ.</div>
+   <div class="screen-preview-block"><strong>מה יוצג במסך כעת</strong><p id="screenCurrentCaption" class="muted">טוען תמונה...</p><div id="screenCurrentPreview" class="screen-image-preview"><div class="screen-preview-empty">טוען תצוגה מקדימה...</div></div></div>
    <button type="button" class="danger screen-remove" id="screenMediaDelete" hidden>הסרת הקובץ העצמאי</button>
   </div>
   <div class="screen-setting-card">
@@ -184,6 +185,7 @@
    <input id="screenDefaultFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
    <p class="muted screen-hint">JPG, PNG, WEBP או GIF, עד 10MB.</p>
    <div id="screenDefaultCurrent" class="screen-file-status">לא הוגדרה תמונת ברירת מחדל.</div>
+   <div class="screen-preview-block"><strong>תצוגת תמונת ברירת המחדל</strong><div id="screenDefaultPreview" class="screen-image-preview"><div class="screen-preview-empty">טוען תצוגה מקדימה...</div></div></div>
    <button type="button" class="danger screen-remove" id="screenDefaultDelete" hidden>הסרת תמונת ברירת המחדל</button>
   </div>
   <div id="screenManagerMsg" class="notice" hidden></div>
@@ -229,7 +231,7 @@
 <script src="./assets/modules/admin-orders.js?v=1"></script>
 <script src="./assets/modules/admin-discount.js?v=1"></script>
 <script src="./assets/modules/admin-auth.js?v=2"></script>
-<script src="./assets/modules/admin-screen.js?v=5"></script>
+<script src="./assets/modules/admin-screen.js?v=6"></script>
 
 <script src="./assets/pages/admin.js?v=5"></script>
 </body>
