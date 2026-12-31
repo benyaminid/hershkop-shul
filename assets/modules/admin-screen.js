@@ -11,7 +11,7 @@ function create({$,api,message}){
   const seen=Number(state?.lastSeen)||0,age=seen?Date.now()-seen:Infinity;
   $("screenConnection").textContent=age<150000?"מחובר עכשיו":seen?"לא התקבל דיווח מאז "+new Date(seen).toLocaleString("he-IL"):"טרם התקבל דיווח מהמחשב";
   $("screenConnection").className="notice"+(age<150000?"":" error");
-  $("screenSetupCommand").value='powershell -ExecutionPolicy Bypass -File "$HOME\\Downloads\\screen-setup.ps1" -ScreenUrl "'+url+'"';
+  const errorBox=$("screenReportedError");if(state?.lastError){errorBox.hidden=false;errorBox.textContent="שגיאה אחרונה שנשלחה מהמסך ("+(state.errorReceivedAt?new Date(state.errorReceivedAt).toLocaleString("he-IL"):"ללא מועד")+"): "+state.lastError}else{errorBox.hidden=true;errorBox.textContent=""}\n  $("screenSetupCommand").value='powershell -ExecutionPolicy Bypass -File "$HOME\\Downloads\\screen-setup.ps1" -ScreenUrl "'+url+'"';
  }
  async function load(){
   message(root,"טוען הגדרות מסך שבת...");
