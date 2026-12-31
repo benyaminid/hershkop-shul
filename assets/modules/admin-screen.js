@@ -43,10 +43,18 @@ function create({$,api,message}){
    const response=await fetch("https://www.hebcal.com/hebcal?"+params.toString());
    if(!response.ok)throw new Error("Hebcal HTTP "+response.status);
    const data=await response.json();
-   const next=(data.items||[]).filter(item=>item.category==="havdalah"&&item.date&&new Date(item.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
+   const items=data.items||[];
+   const next=items.filter(item=>item.category==="havdalah"&&item.date&&new Date(item.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
    if(!next)throw new Error("No upcoming havdalah event in calendar range");
-   const when=new Date(next.date);
-   target.textContent="התמונה תוסר אוטומטית ביום "+when.toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem",weekday:"long",day:"numeric",month:"long"})+" בשעה "+when.toLocaleTimeString("he-IL",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit"})+" (צאת השבת/החג בקרית מלאכי).";
+   const havdalah=new Date(next.date);
+   const when=new Date(havdalah.getTime()+15*60*1000);
+   const dateKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(havdalah);
+   const holiday=items.find(item=>item.category==="holiday"&&item.date&&new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(item.date))===dateKey&&!/ראש חודש|rosh chodesh/i.test((item.hebrew||"")+" "+(item.title||"")));
+   const parsha=items.filter(item=>item.category==="parashat"&&item.date&&new Date(item.date)<=havdalah).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+   const occasion=holiday?(holiday.hebrew||holiday.title||"החג"):"שבת"+(parsha?" פרשת "+String(parsha.hebrew||parsha.title||"").replace(/^פרשת\\s*/,"").replace(/^Parashat\\s*/i,""):"");
+   const hebrewDate=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{timeZone:"Asia/Jerusalem",day:"numeric",month:"long"}).format(when);
+   const weekday=when.toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem",weekday:"long"});
+   target.textContent="התמונה תוסר אוטומטית ביום "+weekday+" "+hebrewDate+" בשעה "+when.toLocaleTimeString("he-IL",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit"})+" (רבע שעה לאחר צאת "+occasion+" בקרית מלאכי).";
   }catch(error){
    console.error("Failed to load automatic screen image removal time:",error);
    target.textContent="לא ניתן לטעון את מועד ההסרה האוטומטית. נסה לרענן את הדף.";
