@@ -33,7 +33,7 @@ export async function onRequest({request,env}){
   const exclusiveEmails=[],exclusiveUserIds=[];
   for(const email of emails){
    const [otherPermission,admin,allowlisted]=await Promise.all([
-    db.prepare("SELECT permission_id FROM user_permissions WHERE lower(google_account_email)=? AND is_active=1 AND approval_status='APPROVED' AND NOT(family_id=? AND person_id=?) LIMIT 1").bind(email,actor.familyId,body.personId).first(),
+    db.prepare("SELECT permission_id FROM user_permissions WHERE (lower(google_account_email)=? OR lower(contact_email)=?) AND is_active=1 AND approval_status='APPROVED' AND NOT(family_id=? AND person_id=?) LIMIT 1").bind(email,email,actor.familyId,body.personId).first(),
     db.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=? AND is_active=1 LIMIT 1").bind(email).first(),
     db.prepare("SELECT email FROM community_login_allowlist WHERE lower(email)=? AND is_active=1 LIMIT 1").bind(email).first()
    ]);
@@ -58,10 +58,9 @@ export async function onRequest({request,env}){
    db.prepare("DELETE FROM event_calculation_reviews_stage WHERE event_key=?").bind("BIRTHDAY:"+body.personId),
    db.prepare("DELETE FROM user_permissions WHERE family_id=? AND person_id=?").bind(actor.familyId,body.personId)
   ];
-  const whereParts=["person_id=?","record_id=?"],whereArgs=[body.personId,body.personId];
   let emailSql="",userSql="";
-  if(exclusiveEmails.length){emailSql=" OR lower(actor_email) IN ("+emailPlaceholders+")";whereArgs.push(...exclusiveEmails)}
-  if(userIds.length){userSql=" OR actor_user_id IN ("+userPlaceholders+")";whereArgs.push(...userIds)}
+  if(exclusiveEmails.length)emailSql=" OR lower(actor_email) IN ("+emailPlaceholders+")";
+  if(userIds.length)userSql=" OR actor_user_id IN ("+userPlaceholders+")";
   statements.push(db.prepare("UPDATE audit_log SET person_id=CASE WHEN person_id=? THEN NULL ELSE person_id END,record_id=CASE WHEN person_id=? OR record_id=? THEN '[REDACTED]' ELSE record_id END,field_name=CASE WHEN person_id=? OR record_id=? THEN '[REDACTED]' ELSE field_name END,old_value=CASE WHEN person_id=? OR record_id=? THEN NULL ELSE old_value END,new_value=CASE WHEN person_id=? OR record_id=? THEN NULL ELSE new_value END,actor_email=CASE WHEN lower(actor_email) IN ("+(exclusiveEmails.length?emailPlaceholders:"'__none__'")+") THEN NULL ELSE actor_email END,actor_user_id=CASE WHEN actor_user_id IN ("+(userIds.length?userPlaceholders:"'__none__'")+") THEN '[REDACTED]' ELSE actor_user_id END WHERE person_id=? OR record_id=?"+emailSql+userSql).bind(body.personId,body.personId,body.personId,body.personId,body.personId,body.personId,body.personId,body.personId,body.personId,...exclusiveEmails,...userIds,body.personId,body.personId,...(exclusiveEmails.length?exclusiveEmails:[]),...(userIds.length?userIds:[])));
   if(exclusiveEmails.length){
    statements.push(db.prepare("UPDATE batches SET actor_email=NULL,actor_user_id=CASE WHEN actor_user_id IN ("+(userIds.length?userPlaceholders:"'__none__'")+") THEN '[REDACTED]' ELSE actor_user_id END WHERE lower(actor_email) IN ("+emailPlaceholders+") OR actor_user_id IN ("+(userIds.length?userPlaceholders:"'__none__'")+")").bind(...exclusiveEmails,...userIds,...(userIds.length?userIds:[])));
