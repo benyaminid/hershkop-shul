@@ -1,0 +1,25 @@
+(function(){
+"use strict";
+const image=document.getElementById("poster"),message=document.getElementById("message"),status=document.getElementById("status");
+const key=new URLSearchParams(location.search).get("key")||"";
+let lastSource="";
+function say(text){message.textContent=text;message.style.display="block";image.style.display="none"}
+function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}image.style.display="block";message.style.display="none"}
+async function refresh(){
+ if(!key){say("קישור המסך חסר. יש להעתיק את הקישור מממשק ניהול מסך שבת.");return}
+ try{
+  const [configResponse,bannerResponse]=await Promise.all([fetch("/api/screen-config?key="+encodeURIComponent(key),{cache:"no-store"}),fetch("/api/banners",{cache:"no-store"})]);
+  if(!configResponse.ok)throw new Error("לא ניתן לאמת את המסך");
+  const config=await configResponse.json();
+  if(config.enabled!==true){say("תצוגת מסך שבת מושבתת בממשק הניהול.");status.textContent="מחובר";return}
+  if(!bannerResponse.ok)throw new Error("לא ניתן לטעון את המודעות");
+  const data=await bannerResponse.json();
+  const banners=(Array.isArray(data.banners)?data.banners:[]).filter(b=>b&&b.type==="image"&&typeof b.src==="string");
+  banners.sort((a,b)=>(Number(b.publishedAt)||0)-(Number(a.publishedAt)||0)||String(b.date||"").localeCompare(String(a.date||"")));
+  if(banners[0])show(banners[0].src);else say("עדיין לא הועלתה מודעת זמנים להצגה.");
+  status.textContent="עודכן";
+ }catch(error){status.textContent="ממתין לחיבור";if(!lastSource)say("אין כרגע חיבור לאתר. המסך ינסה להתחבר מחדש.")}
+}
+async function heartbeat(){if(!key)return;try{const response=await fetch("/api/screen-heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key}),cache:"no-store"});if(response.ok)status.textContent="מחובר"}catch{}}
+refresh();heartbeat();setInterval(refresh,30000);setInterval(heartbeat,60000);window.addEventListener("online",refresh);
+})();
