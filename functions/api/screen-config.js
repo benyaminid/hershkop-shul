@@ -11,6 +11,6 @@ export async function onRequest({request,env}) {
     if(!object) return json({error:"המסך עדיין לא הוגדר"},404);
     const config=JSON.parse(await object.text());
     if(typeof config.key!=="string"||config.key!==key) return json({error:"קישור המסך אינו תקף"},401);
-    return json({enabled:config.enabled===true});
+    return json({enabled:config.enabled===true,media:config.media||null});
   } catch { return json({error:"לא ניתן לקרוא את הגדרות המסך"},502); }
 }
