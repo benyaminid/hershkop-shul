@@ -32,7 +32,7 @@ export async function onRequest({ request, env }) {
     const member = email ? await env.FAMILY_DB.prepare("SELECT person_id AS personId FROM user_permissions WHERE lower(google_account_email)=lower(?) AND family_id=? AND approval_status='APPROVED' AND is_active=1 AND person_id IS NOT NULL LIMIT 1").bind(email, user.familyId).first() : null;
     const subscribedPeople = await getPushSubscriptionPersonIds(env);
     if (!member?.personId || !subscribedPeople.has(member.personId)) {
-      return json({ code: "PUSH_SUBSCRIPTION_REQUIRED", error: "כדי לשלוח בקשה לגבאי, חובה להפעיל התראות ולהירשם למנוי Push במכשיר הזה." }, 409);
+      return json({ code: "PUSH_SUBSCRIPTION_REQUIRED", error: "כדי לשלוח בקשת עלייה לתורה, יש להפעיל קבלת התראות ולהירשם להתראות במכשיר הזה." }, 409);
     }
     await ensureFreshEvents(env.FAMILY_DB);
     const week = upcomingShabbatWeek();
