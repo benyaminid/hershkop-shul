@@ -13,8 +13,14 @@ export async function onRequest({request,env}){
 
  let body;try{body=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  if(body?.confirm!=="DELETE_PERSON_PERMANENTLY"||typeof body.personId!=="string"||!Number.isInteger(body.personVersion))return json({error:"אישור המחיקה או פרטי הרשומה חסרים"},400);
- const familyId=actor.type==="ADMIN"?String(body.familyId||"").trim():actor.familyId;
- if(!familyId)return json({error:"מזהה המשפחה חסר"},400);
+ let familyId=actor.type==="ADMIN"?String(body.familyId||"").trim():actor.familyId;
+ // Admin requests may come from an older cached page that omits familyId.
+ // Resolve it from the target person, then retain the existing person/family ownership check below.
+ if(actor.type==="ADMIN"&&!familyId){
+  const target=await db.prepare("SELECT family_id FROM persons WHERE person_id=?").bind(body.personId).first();
+  familyId=String(target?.family_id||"").trim();
+ }
+ if(!familyId)return json({error:"לא ניתן לזהות את המשפחה של איש הקשר"},400);
  if(actor.type!=="ADMIN"){
   const email=lowerEmail(await emailFor(request,env));
   const manager=email?await db.prepare("SELECT permission_id FROM user_permissions WHERE family_id=? AND lower(google_account_email)=? AND approval_status='APPROVED' AND is_active=1 AND can_manage_family=1 LIMIT 1").bind(familyId,email).first():null;
