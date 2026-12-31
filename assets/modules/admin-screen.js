@@ -3,7 +3,7 @@
 function create({$,api,message}){
  const root=$("screenManagerMsg");
  let state=null;
- function displayUrl(){return state?.key?location.origin+"/screen.html?key="+encodeURIComponent(state.key):""}
+ function displayUrl(){return state?.key?location.origin+"/screen.html#key="+encodeURIComponent(state.key):""}
  function render(){
   const url=displayUrl();
   $("screenDisplayLink").textContent=url||"קישור התצוגה עדיין לא נוצר";
