@@ -16,12 +16,7 @@ async function refresh(){
   const config=await configResponse.json();
   if(config.enabled!==true){say("תצוגת מסך שבת מושבתת בממשק הניהול.");status.textContent="מחובר";return}
   if(config.media&&typeof config.media.url==="string"){if(config.media.type==="application/pdf")showPdf(config.media.url);else show(config.media.url);status.textContent="עודכן";return}
-  const bannerResponse=await fetch("/api/banners",{cache:"no-store"});
-  if(!bannerResponse.ok)throw new Error("לא ניתן לטעון את המודעות");
-  const data=await bannerResponse.json();
-  const banners=(Array.isArray(data.banners)?data.banners:[]).filter(b=>b&&b.type==="image"&&typeof b.src==="string");
-  banners.sort((a,b)=>(Number(b.publishedAt)||0)-(Number(a.publishedAt)||0)||String(b.date||"").localeCompare(String(a.date||"")));
-  if(banners[0])show(banners[0].src);else if(config.defaultMedia?.url)show(config.defaultMedia.url);else say("עדיין לא הועלתה מודעה ולא הוגדרה תמונת ברירת מחדל.");
+  if(config.defaultMedia?.url)show(config.defaultMedia.url);else say("לא הועלה קובץ להצגה ולא הוגדרה תמונת ברירת מחדל.");
   status.textContent="עודכן";
  }catch(error){status.textContent="ממתין לחיבור";if(!lastSource)say("אין כרגע חיבור לאתר. המסך ינסה להתחבר מחדש.")}
 }
