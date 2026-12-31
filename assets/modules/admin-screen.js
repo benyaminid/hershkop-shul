@@ -28,16 +28,32 @@ function create({$,api,message}){
   $("screenDefaultDelete").hidden=!fallback;
   setPreview("screenDefaultPreview",fallback,"תמונת ברירת המחדל תופיע כאן לאחר העלאה.");
   const chosen=fixed||fallback;
-  const caption=fixed?"הקובץ העצמאי מוגדר להצגה":fallback?"תמונת ברירת המחדל מוגדרת להצגה":"לא הוגדר תוכן להצגה.";
+  const caption=fixed?"התמונה העצמאית מוגדרת להצגה":fallback?"תמונת ברירת המחדל מוגדרת להצגה":"לא הוגדר תוכן להצגה.";
   $("screenCurrentCaption").textContent=caption;
   setPreview("screenCurrentPreview",chosen,"אין כרגע תמונה שמוגדרת להצגה במסך.");
+ }
+ async function loadNextAutoRemoval(){
+  const target=$("screenAutoRemovalTime");
+  try{
+   const now=new Date(),year=now.getFullYear(),month=now.getMonth()+1;
+   const url="https://www.hebcal.com/shabbat?cfg=json&geonameid=293835&M=on&gy="+year+"&gm="+month;
+   const response=await fetch(url);
+   if(!response.ok)throw new Error("calendar unavailable");
+   const data=await response.json();
+   const next=(data.items||[]).filter(item=>item.category==="havdalah"&&item.date&&new Date(item.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
+   if(!next)throw new Error("next event unavailable");
+   const when=new Date(next.date);
+   target.textContent="ההסרה האוטומטית הבאה: "+when.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})+" בשעה "+when.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})+" (קרית מלאכי).";
+  }catch{
+   target.textContent="התמונה תוסר אוטומטית במוצאי שבת או חג, בזמן צאת השבת/החג לפי קרית מלאכי.";
+  }
  }
  async function load(){
   root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
    if(!state.key){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);state.key=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");state.enabled=false;await save(false)}
-   render();renderMedia();
+   render();renderMedia();loadNextAutoRemoval();
   }catch(e){message(root,"טעינת הגדרות המסך נכשלה: "+e.message,true)}
  }
  async function save(showMessage=true){
