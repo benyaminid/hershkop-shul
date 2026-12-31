@@ -34,7 +34,7 @@ export async function onRequest({ request, env }) {
     if (!member?.personId || !subscribedPeople.has(member.personId)) {
       return json({ code: "PUSH_SUBSCRIPTION_REQUIRED", error: "כדי לשלוח בקשה לגבאי, חובה להפעיל התראות ולהירשם למנוי Push במכשיר הזה." }, 409);
     }
-undefined    await ensureFreshEvents(env.FAMILY_DB);
+    await ensureFreshEvents(env.FAMILY_DB);
     const week = upcomingShabbatWeek();
     const events = await env.FAMILY_DB.prepare(
       "SELECT DISTINCT event_type AS type FROM event_occurrences WHERE family_id=? AND calculation_status='READY' AND event_date>=? AND event_date<=? AND event_type IN ('BIRTHDAY','YAHRZEIT')"
