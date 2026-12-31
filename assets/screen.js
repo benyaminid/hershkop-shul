@@ -1,14 +1,14 @@
 (function(){
 "use strict";
 const image=document.getElementById("poster"),message=document.getElementById("message"),status=document.getElementById("status");
-const key=new URLSearchParams(location.search).get("key")||"";
+const key=new URLSearchParams(location.hash.slice(1)).get("key")||"";
 let lastSource="";
 function say(text){message.textContent=text;message.style.display="block";image.style.display="none"}
 function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}image.style.display="block";message.style.display="none"}
 async function refresh(){
  if(!key){say("קישור המסך חסר. יש להעתיק את הקישור מממשק ניהול מסך שבת.");return}
  try{
-  const [configResponse,bannerResponse]=await Promise.all([fetch("/api/screen-config?key="+encodeURIComponent(key),{cache:"no-store"}),fetch("/api/banners",{cache:"no-store"})]);
+  const [configResponse,bannerResponse]=await Promise.all([fetch("/api/screen-config",{headers:{"X-Screen-Key":key},cache:"no-store"}),fetch("/api/banners",{cache:"no-store"})]);
   if(!configResponse.ok)throw new Error("לא ניתן לאמת את המסך");
   const config=await configResponse.json();
   if(config.enabled!==true){say("תצוגת מסך שבת מושבתת בממשק הניהול.");status.textContent="מחובר";return}
@@ -20,6 +20,6 @@ async function refresh(){
   status.textContent="עודכן";
  }catch(error){status.textContent="ממתין לחיבור";if(!lastSource)say("אין כרגע חיבור לאתר. המסך ינסה להתחבר מחדש.")}
 }
-async function heartbeat(){if(!key)return;try{const response=await fetch("/api/screen-heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key}),cache:"no-store"});if(response.ok)status.textContent="מחובר"}catch{}}
+async function heartbeat(){if(!key)return;try{const response=await fetch("/api/screen-heartbeat",{method:"POST",headers:{"X-Screen-Key":key},cache:"no-store"});if(response.ok)status.textContent="מחובר"}catch{}}
 refresh();heartbeat();setInterval(refresh,30000);setInterval(heartbeat,60000);window.addEventListener("online",refresh);
 })();
