@@ -25,7 +25,7 @@ export async function onRequest({request,env,waitUntil}){
   const key=crypto.randomUUID()+"."+ext,src="/api/images/"+key;
   await env.PRODUCT_IMAGES.put(key,bytes,{httpMetadata:{contentType,cacheControl:"public, max-age=31536000, immutable"}});
   const previous=config.media;
-  config.media={url:src,type:contentType,name:filename||"זמני שבת"};
+  config.media={url:src,type:contentType,name:filename||"זמני שבת",uploadedAt:Date.now()};
   config.updatedAt=Date.now();
   await env.PRODUCT_IMAGES.put("shabbat-screen-config.json",JSON.stringify(config),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
   if(previous?.url){const oldKey=previous.url.split("/").pop();if(/^[a-f0-9-]{36}\.(jpg|png|webp|gif|pdf)$/.test(oldKey))await env.PRODUCT_IMAGES.delete(oldKey)}
