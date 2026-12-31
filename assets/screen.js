@@ -11,11 +11,12 @@ function showPdf(src){image.style.display="none";if(src!==lastSource)documentFra
 async function refresh(){
  if(!key){say("קישור המסך חסר. יש להעתיק את הקישור מממשק ניהול מסך שבת.");return}
  try{
-  const [configResponse,bannerResponse]=await Promise.all([fetch("/api/screen-config",{headers:{"X-Screen-Key":key},cache:"no-store"}),fetch("/api/banners",{cache:"no-store"})]);
+  const configResponse=await fetch("/api/screen-config",{headers:{"X-Screen-Key":key},cache:"no-store"});
   if(!configResponse.ok)throw new Error("לא ניתן לאמת את המסך");
   const config=await configResponse.json();
   if(config.enabled!==true){say("תצוגת מסך שבת מושבתת בממשק הניהול.");status.textContent="מחובר";return}
   if(config.media&&typeof config.media.url==="string"){if(config.media.type==="application/pdf")showPdf(config.media.url);else show(config.media.url);status.textContent="עודכן";return}
+  const bannerResponse=await fetch("/api/banners",{cache:"no-store"});
   if(!bannerResponse.ok)throw new Error("לא ניתן לטעון את המודעות");
   const data=await bannerResponse.json();
   const banners=(Array.isArray(data.banners)?data.banners:[]).filter(b=>b&&b.type==="image"&&typeof b.src==="string");
