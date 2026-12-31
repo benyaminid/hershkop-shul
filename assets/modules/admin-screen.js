@@ -80,7 +80,7 @@ function create({$,api,message}){
   try{
    state=await api("/api/admin/screen-config");
    if(!state.key){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);state.key=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");state.enabled=false;await save(false)}
-   render();renderMedia();loadNextAutoRemoval();
+   render();renderMedia();loadNextAutoRemoval();agentRefresh();
   }catch(e){message(root,"טעינת הגדרות המסך נכשלה: "+e.message,true)}
  }
  async function save(showMessage=true){
