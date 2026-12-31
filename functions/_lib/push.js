@@ -633,7 +633,7 @@ export async function recordAliyahResponse(env, { endpoint, week, personId, toke
 function birthdayAliyahRequestKey(requestId) {
   return "birthday-aliyah-requests/" + requestId + ".json";
 }
-export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId, week, eventTypes }) {
+export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId, week, eventTypes, eventNames }) {
   if (!env.PRODUCT_IMAGES || !env.FAMILY_DB) throw new Error("PushStorageUnavailable");
   const targets = new Set(targetPersonIds || []);
   if (!targets.size) throw new Error("GabbaiNotFound");
@@ -647,14 +647,22 @@ export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId
   const record = {
     requestId, token, targetPersonIds: [...targets], familyId, week,
     eventTypes: [...new Set((eventTypes || []).filter(x => x === "BIRTHDAY" || x === "YAHRZEIT"))],
+    eventNames: {
+      BIRTHDAY: [...new Set((eventNames?.BIRTHDAY || []).filter(x => typeof x === "string").map(x => x.trim().split(/\s+/)[0]).filter(Boolean))],
+      YAHRZEIT: [...new Set((eventNames?.YAHRZEIT || []).filter(x => typeof x === "string").map(x => x.trim().split(/\s+/)[0]).filter(Boolean))]
+    },
     status: "PENDING", sentAt: new Date().toISOString(), respondedAt: null
   };
   await writeJson(env, birthdayAliyahRequestKey(requestId), record);
   const hasBirthday = record.eventTypes.includes("BIRTHDAY");
   const hasYahrzeit = record.eventTypes.includes("YAHRZEIT");
-  const reason = hasBirthday && hasYahrzeit ? "יום הולדת ואזכרה" : hasYahrzeit ? "אזכרה" : "יום הולדת";
-  const verb = hasBirthday && hasYahrzeit ? "החלים" : hasYahrzeit ? "החלה" : "החל";
-  const body = "עקב " + reason + " " + verb + " בטווח של שבת הקרובה, מתבקשת עלייה לתורה.";
+  const joinNames = names => names.length < 2 ? (names[0] || "") : names.slice(0,-1).join(", ") + " ו" + names[names.length-1];
+  const parts = [];
+  if (hasBirthday && record.eventNames.BIRTHDAY.length) parts.push((record.eventNames.BIRTHDAY.length > 1 ? "ימי ההולדת של " : "יום ההולדת של ") + joinNames(record.eventNames.BIRTHDAY));
+  if (hasYahrzeit && record.eventNames.YAHRZEIT.length) parts.push((record.eventNames.YAHRZEIT.length > 1 ? "האזכרות של " : "האזכרה של ") + joinNames(record.eventNames.YAHRZEIT));
+  const totalEvents = record.eventNames.BIRTHDAY.length + record.eventNames.YAHRZEIT.length;
+  const verb = totalEvents > 1 ? "שחלו" : hasYahrzeit ? "שחלה" : "שחל";
+  const body = "עקב " + parts.join(" ו") + ", " + verb + " בטווח של שבת הקרובה. לתשומת לבכם, אין בשליחת בקשה זו התחייבות לקבלת עלייה לתורה, יש לעקוב אחר ההתראות לקבלת אימות סופי מהגבאי.";
   const now = Date.now();
   const hold = quietEndIfActive(now);
   for (const id of devices) {
