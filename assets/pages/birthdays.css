@@ -63,4 +63,4 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 
 
 /* Smaller, separate disclaimer in the Torah aliyah request dialog */
-.aliyah-card .aliyah-disclaimer{font-size:clamp(.76rem,3.1vw,.88rem);line-height:1.35;letter-spacing:0;color:#aebbd0;margin:10px auto 0;max-width:430px}
+.aliyah-card .aliyah-disclaimer{font-size:clamp(.68rem,2.8vw,.78rem);line-height:1.3;letter-spacing:0;color:#aebbd0;margin:10px auto 0;max-width:430px}
