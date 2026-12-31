@@ -35,17 +35,21 @@ function create({$,api,message}){
  async function loadNextAutoRemoval(){
   const target=$("screenAutoRemovalTime");
   try{
-   const now=new Date(),year=now.getFullYear(),month=now.getMonth()+1;
-   const url="https://www.hebcal.com/shabbat?cfg=json&geonameid=293835&M=on&gy="+year+"&gm="+month;
-   const response=await fetch(url);
-   if(!response.ok)throw new Error("calendar unavailable");
+   const now=new Date();
+   const localDate=(date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+   const startDate=localDate(now);
+   const endDate=localDate(new Date(now.getTime()+100*86400000));
+   const params=new URLSearchParams({v:"1",cfg:"json",maj:"on",min:"off",mod:"off",nx:"off",c:"on",M:"on",i:"on",geonameid:"293835",start:startDate,end:endDate,lg:"he"});
+   const response=await fetch("https://www.hebcal.com/hebcal?"+params.toString());
+   if(!response.ok)throw new Error("Hebcal HTTP "+response.status);
    const data=await response.json();
    const next=(data.items||[]).filter(item=>item.category==="havdalah"&&item.date&&new Date(item.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
-   if(!next)throw new Error("next event unavailable");
+   if(!next)throw new Error("No upcoming havdalah event in calendar range");
    const when=new Date(next.date);
-   target.textContent="התמונה תוסר אוטומטית ביום "+when.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"})+" בשעה "+when.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})+" (צאת השבת/החג בקרית מלאכי).";
-  }catch{
-   target.textContent="לא ניתן לטעון כרגע את מועד צאת השבת/החג הבא. המועד מחושב אוטומטית לפי קרית מלאכי.";
+   target.textContent="התמונה תוסר אוטומטית ביום "+when.toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem",weekday:"long",day:"numeric",month:"long"})+" בשעה "+when.toLocaleTimeString("he-IL",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit"})+" (צאת השבת/החג בקרית מלאכי).";
+  }catch(error){
+   console.error("Failed to load automatic screen image removal time:",error);
+   target.textContent="לא ניתן לטעון את מועד ההסרה האוטומטית. נסה לרענן את הדף.";
   }
  }
  async function load(){
