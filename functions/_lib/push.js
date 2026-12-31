@@ -633,7 +633,7 @@ export async function recordAliyahResponse(env, { endpoint, week, personId, toke
 function birthdayAliyahRequestKey(requestId) {
   return "birthday-aliyah-requests/" + requestId + ".json";
 }
-export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId, week, familyName, birthdayNames }) {
+export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId, week, eventTypes }) {
   if (!env.PRODUCT_IMAGES || !env.FAMILY_DB) throw new Error("PushStorageUnavailable");
   const targets = new Set(targetPersonIds || []);
   if (!targets.size) throw new Error("GabbaiNotFound");
@@ -646,21 +646,21 @@ export async function sendBirthdayAliyahRequest(env, { targetPersonIds, familyId
   const token = b64url(crypto.getRandomValues(new Uint8Array(24)));
   const record = {
     requestId, token, targetPersonIds: [...targets], familyId, week,
-    familyName: String(familyName || "").slice(0, 120),
-    birthdayNames: (birthdayNames || []).slice(0, 10),
+    eventTypes: [...new Set((eventTypes || []).filter(x => x === "BIRTHDAY" || x === "YAHRZEIT"))],
     status: "PENDING", sentAt: new Date().toISOString(), respondedAt: null
   };
   await writeJson(env, birthdayAliyahRequestKey(requestId), record);
-  const multipleBirthdays = record.birthdayNames.length > 1;
-  const body = multipleBirthdays
-    ? "משפחת " + record.familyName + " מבקשת לתאם עליות לתורה בשבת הקרובה לכבוד ימי ההולדת של " + record.birthdayNames.join(" ו") + "."
-    : "משפחת " + record.familyName + " מבקשת לתאם עלייה לתורה בשבת הקרובה לכבוד יום ההולדת של " + (record.birthdayNames[0] || "בן המשפחה") + ".";
+  const hasBirthday = record.eventTypes.includes("BIRTHDAY");
+  const hasYahrzeit = record.eventTypes.includes("YAHRZEIT");
+  const reason = hasBirthday && hasYahrzeit ? "יום הולדת ואזכרה" : hasYahrzeit ? "אזכרה" : "יום הולדת";
+  const verb = hasBirthday && hasYahrzeit ? "החלים" : hasYahrzeit ? "החלה" : "החל";
+  const body = "עקב " + reason + " " + verb + " בטווח של שבת הקרובה, מתבקשת עלייה לתורה.";
   const now = Date.now();
   const hold = quietEndIfActive(now);
   for (const id of devices) {
     const sub = data.subs[id];
     const message = {
-      cat: "aliyah", title: multipleBirthdays ? "בקשת עליות לתורה לשבת" : "בקשת עלייה לתורה לשבת", body,
+      cat: "aliyah", title: "בקשת עלייה לתורה לשבת", body,
       url: "/aliyot.html",
       actions: [
         { action: "birthday-aliyah-ignore", title: "התעלם" },
