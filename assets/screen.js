@@ -6,7 +6,8 @@ const key=new URLSearchParams(location.hash.slice(1)).get("key")||"";
 document.getElementById("exitScreen").addEventListener("click",()=>{if(confirm("לצאת מתצוגת מסך שבת ולחזור לשולחן העבודה?")){location.href="hershkop-exit://close"}});
 let lastSource="";
 function say(text){message.textContent=text;message.style.display="block";image.style.display="none";documentFrame.style.display="none";report.style.display=key?"block":"none"}
-function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}documentFrame.style.display="none";image.style.display="block";message.style.display="none";report.style.display="none"}\nfunction showPdf(src){image.style.display="none";documentFrame.src=src;documentFrame.style.display="block";message.style.display="none";report.style.display="none";lastSource=src}
+function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}documentFrame.style.display="none";image.style.display="block";message.style.display="none";report.style.display="none"}
+function showPdf(src){image.style.display="none";if(src!==lastSource)documentFrame.src=src;documentFrame.style.display="block";message.style.display="none";report.style.display="none";lastSource=src}
 async function refresh(){
  if(!key){say("קישור המסך חסר. יש להעתיק את הקישור מממשק ניהול מסך שבת.");return}
  try{
@@ -14,6 +15,7 @@ async function refresh(){
   if(!configResponse.ok)throw new Error("לא ניתן לאמת את המסך");
   const config=await configResponse.json();
   if(config.enabled!==true){say("תצוגת מסך שבת מושבתת בממשק הניהול.");status.textContent="מחובר";return}
+  if(config.media&&typeof config.media.url==="string"){if(config.media.type==="application/pdf")showPdf(config.media.url);else show(config.media.url);status.textContent="עודכן";return}
   if(!bannerResponse.ok)throw new Error("לא ניתן לטעון את המודעות");
   const data=await bannerResponse.json();
   const banners=(Array.isArray(data.banners)?data.banners:[]).filter(b=>b&&b.type==="image"&&typeof b.src==="string");
