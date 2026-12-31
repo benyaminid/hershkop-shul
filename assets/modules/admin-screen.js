@@ -52,8 +52,20 @@ function create({$,api,message}){
    const holiday=items.find(item=>item.category==="holiday"&&item.date&&new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(item.date))===dateKey&&!/ראש חודש|rosh chodesh/i.test((item.hebrew||"")+" "+(item.title||"")));
    const parsha=items.filter(item=>item.category==="parashat"&&item.date&&new Date(item.date)<=havdalah).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
    const occasion=holiday?(holiday.hebrew||holiday.title||"החג"):"שבת"+(parsha?" פרשת "+String(parsha.hebrew||parsha.title||"").replace(/^פרשת\\s*/,"").replace(/^Parashat\\s*/i,""):"");
-   const hebrewDate=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{timeZone:"Asia/Jerusalem",day:"numeric",month:"long"}).format(when);
-   const weekday=when.toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem",weekday:"long"});
+   const hebrewParts=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{timeZone:"Asia/Jerusalem",day:"numeric",month:"long"}).formatToParts(when);
+   const dayNumber=Number(hebrewParts.find(part=>part.type==="day")?.value);
+   const monthName=(hebrewParts.find(part=>part.type==="month")?.value||"").replace(/^ב/,"");
+   const hebrewLetters=(n)=>{
+    if(n===15)return "טו";
+    if(n===16)return "טז";
+    const units=["","א","ב","ג","ד","ה","ו","ז","ח","ט"];
+    const tens=["","","כ","ל"];
+    return (tens[Math.floor(n/10)]||"")+units[n%10];
+   };
+   const letters=hebrewLetters(dayNumber);
+   const hebrewDay=letters.length===1?letters+"׳":letters.slice(0,-1)+"״"+letters.slice(-1);
+   const hebrewDate=hebrewDay+" "+monthName;
+   const weekday=when.toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem",weekday:"long"}).replace(/^יום\\s+/,"");
    target.textContent="התמונה תוסר אוטומטית ביום "+weekday+" "+hebrewDate+" בשעה "+when.toLocaleTimeString("he-IL",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit"})+" (רבע שעה לאחר צאת "+occasion+" בקרית מלאכי).";
   }catch(error){
    console.error("Failed to load automatic screen image removal time:",error);
