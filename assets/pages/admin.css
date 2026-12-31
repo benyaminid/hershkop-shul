@@ -33,3 +33,14 @@ button{font-family:inherit}
 /* Screen image previews */
 .screen-preview-block{margin-top:14px;padding:12px;border:1px solid #344765;border-radius:13px;background:#0c1628}.screen-preview-block>strong{display:block;margin-bottom:5px;color:#e7eefc}.screen-preview-block .muted{font-size:.86rem;margin:0 0 9px}.screen-image-preview{width:100%;min-height:130px;max-height:390px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;background:#080f1d;border:1px solid #2d405e}.screen-image-preview img{display:block;width:100%;height:auto;max-height:390px;object-fit:contain}.screen-preview-empty{min-height:130px;width:100%;display:grid;place-items:center;padding:18px;text-align:center;color:#9ba9c3}
 @media(max-width:560px){.screen-image-preview{min-height:110px}.screen-image-preview img{max-height:300px}}
+
+/* Compact collapsible screen settings */
+.screen-setting-card{padding:0;overflow:hidden}
+.screen-setting-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;cursor:pointer;color:#f2c75c;font-weight:800}
+.screen-setting-summary::-webkit-details-marker{display:none}
+.screen-setting-summary h3{margin:0;font-size:1.02rem}
+.screen-summary-chevron{font-size:1.25rem;transition:transform .18s ease}
+.screen-setting-card[open] .screen-summary-chevron{transform:rotate(180deg)}
+.screen-setting-content{padding:0 17px 17px;border-top:1px solid #344765}
+.screen-setting-content>.screen-upload-label{margin-top:13px}
+@media(max-width:560px){.screen-setting-summary{padding:13px 14px}.screen-setting-content{padding:0 14px 14px}}
