@@ -165,16 +165,16 @@
   <div class="screen-heading">
    <div><h2>ניהול מסך שבת</h2><p class="muted">הגדרות התצוגה והקבצים שיופיעו במסך המחובר.</p></div>
   </div>
-  <details class="screen-setting-card" open>
-   <summary class="screen-setting-summary"><h3>מצב התצוגה</h3><span class="screen-summary-chevron">⌄</span></summary>
-   <div class="screen-setting-content">
+  <details class="panel" style="margin:10px 0;padding:12px">
+   <summary style="cursor:pointer;font-weight:800;color:#f2c75c">מצב התצוגה</summary>
+   <div style="padding-top:12px">
    <label class="screen-toggle"><input id="screenEnabled" type="checkbox"><span>הפעלת תצוגת מסך שבת</span></label>
    <div id="screenConnection" class="notice">טרם התקבל דיווח מהמחשב</div>
    </div>
   </details>
-  <details class="screen-setting-card">
-   <summary class="screen-setting-summary"><h3>תוכן להצגה במסך</h3><span class="screen-summary-chevron">⌄</span></summary>
-   <div class="screen-setting-content">
+  <details class="panel" style="margin:10px 0;padding:12px">
+   <summary style="cursor:pointer;font-weight:800;color:#f2c75c">תוכן להצגה במסך</summary>
+   <div style="padding-top:12px">
    <label class="screen-upload-label" for="screenMediaFile">＋ העלאת תמונה או PDF להצגה קבועה</label>
    <input id="screenMediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf" hidden>
    <p class="muted screen-hint">תמונה עד 10MB, PDF עד 20MB.</p>
@@ -183,9 +183,9 @@
    <button type="button" class="danger screen-remove" id="screenMediaDelete" hidden>הסרת הקובץ העצמאי</button>
    </div>
   </details>
-  <details class="screen-setting-card">
-   <summary class="screen-setting-summary"><h3>תמונת ברירת המחדל</h3><span class="screen-summary-chevron">⌄</span></summary>
-   <div class="screen-setting-content">
+  <details class="panel" style="margin:10px 0;padding:12px">
+   <summary style="cursor:pointer;font-weight:800;color:#f2c75c">תמונת ברירת המחדל</summary>
+   <div style="padding-top:12px">
    <label class="screen-upload-label" for="screenDefaultFile">＋ בחירת תמונת ברירת מחדל</label>
    <input id="screenDefaultFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
    <p class="muted screen-hint">JPG, PNG, WEBP או GIF, עד 10MB.</p>
@@ -194,9 +194,9 @@
    <button type="button" class="danger screen-remove" id="screenDefaultDelete" hidden>הסרת תמונת ברירת המחדל</button>
    </div>
   </details>
-  <details class="screen-setting-card">
-   <summary class="screen-setting-summary"><h3>קובץ להורדה להתקנה במסך</h3><span class="screen-summary-chevron">⌄</span></summary>
-   <div class="screen-setting-content">
+  <details class="panel" style="margin:10px 0;padding:12px">
+   <summary style="cursor:pointer;font-weight:800;color:#f2c75c">קובץ להורדה להתקנה במסך</summary>
+   <div style="padding-top:12px">
     <p class="muted">הורדת קובץ ההתקנה למחשב Windows שמחובר למסך.</p>
     <a class="btn screen-upload-label" href="./screen-setup.ps1" download="screen-setup.ps1">⬇ הורדת קובץ ההתקנה</a>
    </div>
