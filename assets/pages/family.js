@@ -90,20 +90,28 @@ function showIncompleteDateNotice(){
  el.querySelector(".date-notice-save").onclick=async()=>{const btn=el.querySelector(".date-notice-save");btn.disabled=true;btn.textContent="שומר...";if(item.kind==="person")await savePerson({preventDefault(){},currentTarget:form});else await saveDeceased({preventDefault(){},currentTarget:form});const status=form.querySelector(".status");if(status?.textContent==="נשמר בהצלחה"){if($("incomplete-date-notice"))el.remove();showIncompleteDateNotice()}else{btn.disabled=false;btn.textContent="שמירת הנתונים"}};
 }
 
+function renderRemovedMembers(){
+ const section=$("removed-members-section"),list=$("removed-members");if(!section||!list)return;
+ const members=data.removedMembers||[];
+ if(!accessData.canManage||!members.length){section.hidden=true;list.innerHTML="";return}
+ section.hidden=false;
+ list.innerHTML=members.map(p=>'<div class="removed-member" data-id="'+esc(p.id)+'" data-pv="'+Number(p.version)+'"><div class="removed-member-name"><strong>'+esc(p.firstName+" "+p.lastName)+'</strong><span>'+(p.role==="SPOUSE"?"בן/בת זוג":"ילד/ה")+'</span></div><button type="button" class="delete-person-permanent">מחיקה מוחלטת מהמאגר</button><div class="status" role="status"></div></div>').join("");
+ list.querySelectorAll(".removed-member .delete-person-permanent").forEach(button=>button.onclick=()=>removePersonPermanently(button.closest(".removed-member"),button));
+}
 function render(){
  $("family-name-top").textContent="משפחת "+data.family.name;
  $("people").innerHTML=data.people.map(personHtml).join("");
- $("deceased").innerHTML=data.deceasedParents.map(deceasedHtml).join("")||'<p class="muted">לא הוזנו עדיין פרטי אזכרות.</p>';renderAccess();
+ $("deceased").innerHTML=data.deceasedParents.map(deceasedHtml).join("")||'<p class="muted">לא הוזנו עדיין פרטי אזכרות.</p>';renderAccess();renderRemovedMembers();
  $("people").querySelectorAll("[data-date]").forEach(wireDate);$("deceased").querySelectorAll("[data-date]").forEach(wireDate);$("people").querySelectorAll("form").forEach(f=>{f.onsubmit=savePerson;const deleteButton=f.querySelector(".delete-person");if(deleteButton)deleteButton.onclick=()=>removePerson(f,deleteButton);const permanentButton=f.querySelector(".delete-person-permanent");if(permanentButton)permanentButton.onclick=()=>removePersonPermanently(f,permanentButton);const hasG=!!f.elements.birthGregorian.value,hasH=!!(f.elements.birthDay.value&&f.elements.birthMonth.value&&f.elements.birthYear.value);syncFromCalendar(f,"birth",hasG?"g":hasH?"h":"g");f.elements.birthAfterSunset.onchange=()=>syncFromCalendar(f,"birth","g");f.querySelector('[name="gender"]').onchange=e=>{const tribal=f.querySelector('[name="tribalStatus"]');if(tribal&&tribal.tagName==="SELECT")tribal.disabled=e.target.value==="F"}});
  $("deceased").querySelectorAll("form").forEach(f=>{f.onsubmit=saveDeceased;const hasG=!!f.elements.deathGregorian.value,hasH=!!(f.elements.deathDay.value&&f.elements.deathMonth.value&&f.elements.deathYear.value);syncFromCalendar(f,"death",hasG?"g":hasH?"h":"g");f.elements.deathAfterSunset.onchange=()=>syncFromCalendar(f,"death","g");f.querySelector(".links").addEventListener("click",e=>e.stopPropagation());f.querySelector(".links").addEventListener("change",e=>e.stopPropagation());f.querySelector(".add-link").onclick=e=>{e.preventDefault();e.stopPropagation();if(!data.people.length)return;const row={id:crypto.randomUUID(),personId:data.people[0].id,relationType:"BIOLOGICAL",active:true,isNew:true};const links=f.querySelector(".links");links.insertAdjacentHTML("beforeend",linkHtml(row));wireRemove(links.lastElementChild.querySelector(".remove-link"));};f.querySelectorAll(".remove-link").forEach(wireRemove)});
  incompleteDateQueue=incompleteItems();showIncompleteDateNotice();
 }
 function wireRemove(btn){btn.onclick=e=>{e.preventDefault();e.stopPropagation();const row=btn.closest(".relationship");if(row.dataset.new==="1")row.remove();else{row.dataset.active="0";row.style.opacity=".5"}}}
-async function load(){const r=await Promise.all([api("/api/family/my-family"),api("/api/family/my-family/access")]);data=r[0];accessData=r[1];$("app").hidden=false;render()}
+async function load(){const r=await Promise.all([api("/api/family/my-family"),api("/api/family/my-family/access")]);data=r[0];accessData=r[1];data.removedMembers=[];if(accessData.canManage){try{const removed=await api("/api/family/my-family/removed-members");data.removedMembers=removed.people||[]}catch{data.removedMembers=[]}}$("app").hidden=false;render()}
 function datePayload(f,p){return{gregorianDate:f.get(p+"Gregorian"),hebrewDay:f.get(p+"Day"),hebrewMonth:f.get(p+"Month"),hebrewYear:f.get(p+"Year"),afterSunset:f.get(p+"AfterSunset")==="on"?"YES":"NO"}}
 async function save(payload,status,button){button.disabled=true;try{await api("/api/family/my-family/update",{method:"POST",body:JSON.stringify(payload)});status.textContent="נשמר בהצלחה";await load()}catch(e){status.textContent=e.message}finally{button.disabled=false}}
 async function removePersonPermanently(form,button){
- const person=data.people.find(p=>p.id===form.dataset.id);if(!person||person.role==="HEAD")return;
+ const person=[...(data.people||[]),...(data.removedMembers||[])].find(p=>p.id===form.dataset.id);if(!person||person.role==="HEAD")return;
  const fullName=(person.firstName+" "+person.lastName).trim();
  if(!window.confirm("מחיקה מוחלטת של "+fullName+"?\nהרשומה, תאריכי הלידה, הקשרים, ההרשאות, נתוני האירועים ופרטי הביקורת האישיים יימחקו מהמאגר. הפעולה בלתי הפיכה. השורה המקורית בגיליון Google וגיבויים חיצוניים אינם נמחקים בפעולה זו."))return;
  if(window.prompt("לאישור המחיקה הקלד בדיוק: מחיקה מוחלטת")!=="מחיקה מוחלטת")return;

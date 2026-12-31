@@ -36,3 +36,9 @@ main>h1{font-weight:800;font-size:clamp(1.35rem,6.2vw,1.9rem);letter-spacing:-.3
 .person .delete-person-permanent{background:linear-gradient(135deg,#7b2020,#4b1118);border:1px solid #d45a5a;color:#fff0f0;margin-top:8px}
 .person .delete-person-permanent:hover{background:linear-gradient(135deg,#982727,#641720)}
 .person .delete-person-permanent:disabled{opacity:.55;cursor:wait}
+
+.removed-member{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.8fr);gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.removed-member-name{display:grid;gap:3px}.removed-member-name span{color:var(--muted);font-size:.84rem}
+.removed-member .delete-person-permanent{margin:0;background:linear-gradient(135deg,#7b2020,#4b1118);border:1px solid #d45a5a;color:#fff0f0}
+.removed-member .status{grid-column:1/-1}
+@media(max-width:480px){.removed-member{grid-template-columns:1fr}.removed-member .status{grid-column:auto}}
