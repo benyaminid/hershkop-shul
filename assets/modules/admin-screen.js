@@ -7,7 +7,7 @@ function create({$,api,message}){
   $("screenEnabled").checked=state?.enabled===true;
   if(state?.key){
    const screenUrl=window.location.origin+"/screen.html#key="+state.key;
-   $("screenSetupCommand").value='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\Downloads\screen-setup.ps1" -ScreenUrl "'+screenUrl+'"';
+   $("screenSetupCommand").value='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\Downloads\screen-setup.ps1" -ScreenUrl "'+screenUrl+'" -AgentKey "'+state.agentKey+'"';
   }
   const seen=Number(state?.lastSeen)||0,age=seen?Date.now()-seen:Infinity;
   $("screenConnection").textContent=age<150000?"מחובר עכשיו":seen?"לא התקבל דיווח מאז "+new Date(seen).toLocaleString("he-IL"):"טרם התקבל דיווח מהמחשב";
@@ -116,6 +116,23 @@ function create({$,api,message}){
   catch(e){message(root,"ההסרה נכשלה: "+e.message,true)}
   finally{button.disabled=false}
  }
+
+ async function agentRefresh(){
+  try{
+   const data=await api("/api/admin/screen-agent");
+   const q=data.queue||[],latest=q.slice().reverse().find(x=>x.status==="complete")||q[q.length-1];
+   $("screenAgentStatus").textContent=data.state?.lastSeen?"סוכן מחובר. דיווח אחרון: "+new Date(data.state.lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. הרץ את קובץ ההתקנה המעודכן במחשב.";
+   $("screenAgentOutput").textContent=latest?(latest.status==="complete"?"הפקודה הסתיימה":"סטטוס: "+latest.status)+"\n"+latest.command+"\n\n"+(latest.output||""):"אין עדיין פקודות או תוצאות.";
+  }catch(e){$("screenAgentStatus").textContent="טעינת מצב הסוכן נכשלה: "+e.message}
+ }
+ async function queueAgent(command){
+  try{const data=await api("/api/admin/screen-agent",{method:"POST",body:JSON.stringify({command})});$("screenAgentStatus").textContent="הפקודה נשלחה למחשב. מזהה: "+data.id;setTimeout(agentRefresh,2500);setTimeout(agentRefresh,7000);}
+  catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message}
+ }
+ $("screenPsRun").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(command)queueAgent(command)});
+ $("screenKioskStart").addEventListener("click",()=>queueAgent("__KIOSK_START__"));
+ $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
+ $("screenAgentRefresh").addEventListener("click",agentRefresh);
  $("screenMediaDelete").addEventListener("click",()=>remove("media"));
  $("screenDefaultDelete").addEventListener("click",()=>remove("default"));
  return {load};
