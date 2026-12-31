@@ -9,7 +9,7 @@ function say(text){message.textContent=text;message.style.display="block";image.
 function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}documentFrame.style.display="none";image.style.display="block";message.style.display="none";report.style.display="none"}
 function showPdf(src){image.style.display="none";if(src!==lastSource)documentFrame.src=src;documentFrame.style.display="block";message.style.display="none";report.style.display="none";lastSource=src}
 async function refresh(){
- if(!key){say("קישור המסך חסר. יש להעתיק את הקישור מממשק ניהול מסך שבת.");return}
+ if(!key){say("קישור המסך אינו תקין.");return}
  try{
   const configResponse=await fetch("/api/screen-config",{headers:{"X-Screen-Key":key},cache:"no-store"});
   if(!configResponse.ok)throw new Error("לא ניתן לאמת את המסך");
@@ -21,7 +21,7 @@ async function refresh(){
   const data=await bannerResponse.json();
   const banners=(Array.isArray(data.banners)?data.banners:[]).filter(b=>b&&b.type==="image"&&typeof b.src==="string");
   banners.sort((a,b)=>(Number(b.publishedAt)||0)-(Number(a.publishedAt)||0)||String(b.date||"").localeCompare(String(a.date||"")));
-  if(banners[0])show(banners[0].src);else say("עדיין לא הועלתה מודעת זמנים להצגה.");
+  if(banners[0])show(banners[0].src);else if(config.defaultMedia?.url)show(config.defaultMedia.url);else say("עדיין לא הועלתה מודעה ולא הוגדרה תמונת ברירת מחדל.");
   status.textContent="עודכן";
  }catch(error){status.textContent="ממתין לחיבור";if(!lastSource)say("אין כרגע חיבור לאתר. המסך ינסה להתחבר מחדש.")}
 }
