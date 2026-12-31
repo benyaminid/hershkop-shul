@@ -7,39 +7,47 @@ export async function onRequest({request,env}){
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  if(!sameOrigin(request))return json({error:"בקשה לא מורשית"},403);
  const actor=await principal(request,env);
- if(!actor||!["FAMILY_USER","ADMIN"].includes(actor.type)||!actor.familyId)return json({error:"נדרשת התחברות למשפחה"},401);
+ if(!actor||!["FAMILY_USER","ADMIN"].includes(actor.type))return json({error:"נדרשת התחברות"},401);
  const db=env.FAMILY_DB;
  if(!db)return json({error:"מאגר המשפחות אינו זמין"},503);
 
  if(actor.type!=="ADMIN"){
   const email=lowerEmail(await emailFor(request,env));
-  const manager=email?await db.prepare("SELECT permission_id FROM user_permissions WHERE family_id=? AND lower(google_account_email)=? AND approval_status='APPROVED' AND is_active=1 AND can_manage_family=1 LIMIT 1").bind(actor.familyId,email).first():null;
+  const manager=email?await db.prepare("SELECT permission_id FROM user_permissions WHERE family_id=? AND lower(google_account_email)=? AND approval_status='APPROVED' AND is_active=1 AND can_manage_family=1 LIMIT 1").bind(familyId,email).first():null;
   if(!manager)return json({error:"נדרשת הרשאת מנהל משפחה"},403);
  }
 
  let body;try{body=await request.json()}catch{return json({error:"נתונים לא תקינים"},400)}
  if(body?.confirm!=="DELETE_PERSON_PERMANENTLY"||typeof body.personId!=="string"||!Number.isInteger(body.personVersion))return json({error:"אישור המחיקה או פרטי הרשומה חסרים"},400);
+ const familyId=actor.type==="ADMIN"?String(body.familyId||"").trim():familyId;
+ if(!familyId)return json({error:"מזהה המשפחה חסר"},400);
+ if(actor.type!=="ADMIN"){
+  const email=lowerEmail(await emailFor(request,env));
+  const manager=email?await db.prepare("SELECT permission_id FROM user_permissions WHERE family_id=? AND lower(google_account_email)=? AND approval_status='APPROVED' AND is_active=1 AND can_manage_family=1 LIMIT 1").bind(familyId,email).first():null;
+  if(!manager)return json({error:"נדרשת הרשאת מנהל משפחה"},403);
+ }
 
  try{
-  const person=await db.prepare("SELECT person_id,family_id,role,version,is_active,first_name,last_name FROM persons WHERE person_id=? AND family_id=?").bind(body.personId,actor.familyId).first();
+  const person=await db.prepare("SELECT person_id,family_id,role,version,is_active,first_name,last_name FROM persons WHERE person_id=? AND family_id=?").bind(body.personId,familyId).first();
   if(!person)return json({error:"איש הקשר אינו קיים במשפחה"},404);
-  if(person.role==="HEAD")return json({error:"לא ניתן למחוק את ראש בית האב"},403);
+  if(actor.type!=="ADMIN"&&["HEAD","SPOUSE"].includes(person.role))return json({error:"לא ניתן למחוק לצמיתות ראש בית אב או בן/בת זוג ממסך ניהול המשפחה"},403);
+  if(actor.type==="ADMIN"&&Number(person.is_active)!==0)return json({error:"ממסך זה ניתן למחוק רק אנשי קשר שהוסרו מהמשפחה"},403);
   if(Number(person.version)!==body.personVersion)return json({error:"פרטי איש הקשר השתנו. רענן את העמוד ונסה שוב."},409);
   const existing=await db.prepare("SELECT deletion_id FROM person_deletion_tombstones WHERE person_id=?").bind(body.personId).first();
   if(existing)return json({error:"קיימת כבר רשומת מחיקה קבועה עבור איש הקשר"},409);
 
-  const permissions=await db.prepare("SELECT permission_id,contact_email,google_account_email FROM user_permissions WHERE family_id=? AND person_id=?").bind(actor.familyId,body.personId).all();
+  const permissions=await db.prepare("SELECT permission_id,contact_email,google_account_email FROM user_permissions WHERE family_id=? AND person_id=?").bind(familyId,body.personId).all();
   const emails=[...new Set((permissions.results||[]).flatMap(p=>[lowerEmail(p.contact_email),lowerEmail(p.google_account_email)]).filter(Boolean))];
   const exclusiveEmails=[],exclusiveUserIds=[];
   for(const email of emails){
    const [otherPermission,admin,allowlisted]=await Promise.all([
-    db.prepare("SELECT permission_id FROM user_permissions WHERE (lower(google_account_email)=? OR lower(contact_email)=?) AND is_active=1 AND approval_status='APPROVED' AND NOT(family_id=? AND person_id=?) LIMIT 1").bind(email,email,actor.familyId,body.personId).first(),
+    db.prepare("SELECT permission_id FROM user_permissions WHERE (lower(google_account_email)=? OR lower(contact_email)=?) AND is_active=1 AND approval_status='APPROVED' AND NOT(family_id=? AND person_id=?) LIMIT 1").bind(email,email,familyId,body.personId).first(),
     db.prepare("SELECT admin_id FROM admin_users WHERE lower(google_account_email)=? AND is_active=1 LIMIT 1").bind(email).first(),
     db.prepare("SELECT email FROM community_login_allowlist WHERE lower(email)=? AND is_active=1 LIMIT 1").bind(email).first()
    ]);
    if(!otherPermission&&!admin&&!allowlisted){
     exclusiveEmails.push(email);
-    const sessions=await db.prepare("SELECT DISTINCT user_id FROM auth_sessions WHERE principal_type='FAMILY_USER' AND family_id=? AND lower(google_account_email)=?").bind(actor.familyId,email).all();
+    const sessions=await db.prepare("SELECT DISTINCT user_id FROM auth_sessions WHERE principal_type='FAMILY_USER' AND family_id=? AND lower(google_account_email)=?").bind(familyId,email).all();
     for(const row of sessions.results||[])if(row.user_id)exclusiveUserIds.push(String(row.user_id));
    }
   }
@@ -49,16 +57,16 @@ export async function onRequest({request,env}){
   const now=new Date().toISOString(),deletionId=crypto.randomUUID();
   const statements=[
    db.prepare("INSERT INTO batches(batch_id,idempotency_key,request_hash,source_sheet,change_source,actor_type,actor_user_id,actor_email,status,has_changes,created_at_utc,completed_at_utc) VALUES(?,?,?,?,?,'SYSTEM','SYSTEM_PERMANENT_DELETION',NULL,'COMMITTED',1,?,?)").bind(deletionId,"PERSON_DELETE:"+deletionId,deletionId,"FAMILY_MEMBER_PERMANENT_DELETION","PERSONAL_AREA",now,now),
-   db.prepare("INSERT INTO audit_log(audit_id,batch_id,operation_type,actor_type,actor_user_id,actor_email,change_source,table_name,record_id,family_id,person_id,deceased_parent_id,field_name,old_value,new_value,changed_at_utc) VALUES(?,?,'UPDATE','SYSTEM','SYSTEM_PERMANENT_DELETION',NULL,'PERSONAL_AREA','persons',?,?,NULL,NULL,'permanent_delete',NULL,NULL,?)").bind(crypto.randomUUID(),deletionId,deletionId,actor.familyId,now),
-   db.prepare("INSERT INTO person_deletion_tombstones(person_id,family_id,deletion_id,created_at) VALUES(?,?,?,?)").bind(body.personId,actor.familyId,deletionId,now),
-   db.prepare("DELETE FROM person_birth_dates WHERE person_id=? AND family_id=?").bind(body.personId,actor.familyId),
-   db.prepare("DELETE FROM parent_child_links WHERE person_id=? AND family_id=?").bind(body.personId,actor.familyId),
-   db.prepare("UPDATE source_mappings SET person_id=NULL,mapping_approval_status='REJECTED',match_status='REJECTED',version=version+1,updated_at=? WHERE family_id=? AND person_id=?").bind(now,actor.familyId,body.personId),
+   db.prepare("INSERT INTO audit_log(audit_id,batch_id,operation_type,actor_type,actor_user_id,actor_email,change_source,table_name,record_id,family_id,person_id,deceased_parent_id,field_name,old_value,new_value,changed_at_utc) VALUES(?,?,'UPDATE','SYSTEM','SYSTEM_PERMANENT_DELETION',NULL,'PERSONAL_AREA','persons',?,?,NULL,NULL,'permanent_delete',NULL,NULL,?)").bind(crypto.randomUUID(),deletionId,deletionId,familyId,now),
+   db.prepare("INSERT INTO person_deletion_tombstones(person_id,family_id,deletion_id,created_at) VALUES(?,?,?,?)").bind(body.personId,familyId,deletionId,now),
+   db.prepare("DELETE FROM person_birth_dates WHERE person_id=? AND family_id=?").bind(body.personId,familyId),
+   db.prepare("DELETE FROM parent_child_links WHERE person_id=? AND family_id=?").bind(body.personId,familyId),
+   db.prepare("UPDATE source_mappings SET person_id=NULL,mapping_approval_status='REJECTED',match_status='REJECTED',version=version+1,updated_at=? WHERE family_id=? AND person_id=?").bind(now,familyId,body.personId),
    db.prepare("DELETE FROM event_occurrences WHERE subject_person_id=? OR event_key=?").bind(body.personId,"BIRTHDAY:"+body.personId),
    db.prepare("DELETE FROM event_occurrences_stage WHERE subject_person_id=? OR event_key=?").bind(body.personId,"BIRTHDAY:"+body.personId),
    db.prepare("DELETE FROM event_calculation_reviews WHERE event_key=?").bind("BIRTHDAY:"+body.personId),
    db.prepare("DELETE FROM event_calculation_reviews_stage WHERE event_key=?").bind("BIRTHDAY:"+body.personId),
-   db.prepare("DELETE FROM user_permissions WHERE family_id=? AND person_id=?").bind(actor.familyId,body.personId)
+   db.prepare("DELETE FROM user_permissions WHERE family_id=? AND person_id=?").bind(familyId,body.personId)
   ];
   let emailSql="",userSql="";
   if(exclusiveEmails.length)emailSql=" OR lower(actor_email) IN ("+emailPlaceholders+")";
@@ -74,9 +82,9 @@ export async function onRequest({request,env}){
   }
   if(emails.length){
    const placeholders=emails.map(()=>"?").join(",");
-   statements.push(db.prepare("DELETE FROM auth_sessions WHERE principal_type='FAMILY_USER' AND family_id=? AND lower(google_account_email) IN ("+placeholders+")").bind(actor.familyId,...emails));
+   statements.push(db.prepare("DELETE FROM auth_sessions WHERE principal_type='FAMILY_USER' AND family_id=? AND lower(google_account_email) IN ("+placeholders+")").bind(familyId,...emails));
   }
-  statements.push(db.prepare("DELETE FROM persons WHERE person_id=? AND family_id=? AND version=?").bind(body.personId,actor.familyId,body.personVersion));
+  statements.push(db.prepare("DELETE FROM persons WHERE person_id=? AND family_id=? AND version=?").bind(body.personId,familyId,body.personVersion));
   await db.batch(statements);
 
   const [remainingPerson,remainingBirth,remainingLinks,remainingPermissions,remainingMappings,remainingEvents,remainingAudit]=await Promise.all([
