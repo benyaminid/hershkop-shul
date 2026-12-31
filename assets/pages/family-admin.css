@@ -43,3 +43,8 @@ h1{font-weight:800;letter-spacing:-.2px}h1::after{content:"";display:block;width
 .birthday-values{display:flex;align-items:center;flex-wrap:nowrap;gap:7px;white-space:nowrap;overflow-x:auto;max-width:100%;}
 .birthday-values>span{display:inline;flex:0 0 auto;}
 .birthday-values .birthday-separator{color:var(--gold);font-weight:800;}
+
+.removed-family-person{padding:12px 0;border-bottom:1px solid var(--line)}
+.removed-family-person-heading{display:flex;flex-direction:column;gap:3px}.removed-family-person-heading strong{color:var(--ink)}.removed-family-person-heading span,.removed-family-person-details{color:var(--muted);font-size:.88rem}
+.removed-family-person-details{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px;overflow-wrap:anywhere}
+.permanent-delete-removed{background:#713b42;border-color:#a65b63;color:#fff0f0}.permanent-delete-removed:disabled{opacity:.55;cursor:wait}
