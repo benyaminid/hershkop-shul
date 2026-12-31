@@ -20,7 +20,26 @@ $shortcutPath = Join-Path $startup "Hershkop Shabbat Screen.lnk"
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $chrome
-$shortcut.Arguments = '--kiosk --no-first-run --disable-session-crashed-bubble "' + $ScreenUrl + '"'
+$profile = Join-Path $env:LOCALAPPDATA "HershkopShabbatKiosk"
+New-Item -ItemType Directory -Path $profile -Force | Out-Null
+$helperDir = Join-Path $env:LOCALAPPDATA "HershkopShabbatScreen"
+New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
+$exitScript = Join-Path $helperDir "screen-exit.ps1"
+@'
+$ErrorActionPreference = "SilentlyContinue"
+$profile = Join-Path $env:LOCALAPPDATA "HershkopShabbatKiosk"
+$escaped = [regex]::Escape($profile)
+Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" |
+  Where-Object { $_.CommandLine -match $escaped -and $_.CommandLine -match '--kiosk' } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+'@ | Set-Content -Path $exitScript -Encoding ASCII
+$protocolKey = "HKCU:\Software\Classes\hershkop-exit"
+New-Item -Path "$protocolKey\shell\open\command" -Force | Out-Null
+Set-Item -Path $protocolKey -Value "URL:Shabbat Screen Exit"
+New-ItemProperty -Path $protocolKey -Name "URL Protocol" -Value "" -PropertyType String -Force | Out-Null
+$handler = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$exitScript`""
+Set-Item -Path "$protocolKey\shell\open\command" -Value $handler
+$shortcut.Arguments = '--kiosk --user-data-dir="' + $profile + '" --no-first-run --disable-session-crashed-bubble "' + $ScreenUrl + '"'
 $shortcut.WorkingDirectory = Split-Path $chrome
 $shortcut.Save()
 
