@@ -78,7 +78,7 @@ function create({$,api,message}){
  }
  async function load(){
   const psCommand=$("screenPsCommand");
-  if(psCommand)psCommand.value='$ErrorActionPreference = \"Continue\"\n\"=== מחיקת משימות שבת מתוזמנות ===\"\n$tasks = @(Get-ScheduledTask -TaskName \"Hershkop-Shabbat-*\" -ErrorAction SilentlyContinue)\n\"נמצאו $($tasks.Count) משימות למחיקה.\"\nif ($tasks.Count -eq 0) { \"לא נמצאו משימות שבת למחיקה.\" } else {\n  $removed = 0\n  $failed = 0\n  foreach ($task in $tasks) {\n    try {\n      Unregister-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -Confirm:$false -ErrorAction Stop\n      $removed++\n    } catch {\n      $failed++\n      Write-Output (\"שגיאה במחיקת \" + $task.TaskName + \": \" + $_.Exception.Message)\n    }\n  }\n  \"המחיקה הסתיימה. נמחקו: $removed. נכשלו: $failed.\"\n}\n\"משימת הסוכן Hershkop Shabbat Screen Agent לא נמחקה.\"';
+  if(psCommand)psCommand.value="";
   root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
@@ -144,9 +144,10 @@ function create({$,api,message}){
    activeAgentCommandId=data.id;
    $("screenAgentOutput").textContent="ממתין לביצוע הפקודה החדשה...";
    refreshAgentCommand(data.id);
-  }catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message}
+   return true;
+  }catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message;return false}
  }
- $("screenPsRun").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(command){$("screenAgentOutput").textContent="הפקודה נשלחה. ממתין לתוצאה חדשה...";queueAgent(command)}});
+ $("screenPsRun").addEventListener("click",async()=>{const field=$("screenPsCommand"),command=field.value.trim();if(command){$("screenAgentOutput").textContent="הפקודה נשלחה. ממתין לתוצאה חדשה...";if(await queueAgent(command))field.value="";}});
  $("screenDeleteScheduled").addEventListener("click",()=>{
   const command='$ErrorActionPreference = "Continue"\n"=== מחיקת משימות שבת מתוזמנות ==="\n$tasks = @(Get-ScheduledTask -TaskName "Hershkop-Shabbat-*" -ErrorAction SilentlyContinue)\n"נמצאו $($tasks.Count) משימות למחיקה."\nif ($tasks.Count -eq 0) { "לא נמצאו משימות שבת למחיקה." } else {\n  $removed = 0; $failed = 0\n  foreach ($task in $tasks) { try { Unregister-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -Confirm:$false -ErrorAction Stop; $removed++ } catch { $failed++; Write-Output ("שגיאה במחיקת " + $task.TaskName + ": " + $_.Exception.Message) } }\n  "המחיקה הסתיימה. נמחקו: $removed. נכשלו: $failed."\n}\n"משימת הסוכן Hershkop Shabbat Screen Agent לא נמחקה."';
   if(!confirm("למחוק את כל המשימות ששמן מתחיל ב-Hershkop-Shabbat-? סוכן השליטה מרחוק לא יימחק."))return;
