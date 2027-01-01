@@ -127,12 +127,30 @@ function create({$,api,message}){
    $("screenAgentOutput").textContent=latest?(latest.status==="complete"?"הפקודה הסתיימה":"סטטוס: "+latest.status)+"\n"+latest.command+"\n\n"+(latest.output||""):"אין עדיין פקודות או תוצאות.";
   }catch(e){$("screenAgentStatus").textContent="טעינת מצב הסוכן נכשלה: "+e.message}
  }
+ async function refreshAgentCommand(id,attempt=0){
+  try{
+   const data=await api("/api/admin/screen-agent"),item=(data.queue||[]).find(x=>x.id===id);
+   if(!item){$("screenAgentStatus").textContent="הפקודה נשלחה, אך לא נמצאה בתור.";return}
+   $("screenAgentOutput").textContent=(item.status==="complete"?"הפקודה הסתיימה":"סטטוס: "+item.status)+"\\n"+item.command+"\\n\\n"+(item.output||"");
+   $("screenAgentStatus").textContent=item.status==="complete"?"הפקודה הושלמה במחשב.":"הפקודה ממתינה לביצוע או מתבצעת במחשב.";
+   if(item.status!=="complete"&&attempt<15)setTimeout(()=>refreshAgentCommand(id,attempt+1),2000);
+   else agentRefresh();
+  }catch(e){$("screenAgentStatus").textContent="בדיקת תוצאת הפקודה נכשלה: "+e.message}
+ }
  async function queueAgent(command){
-  try{const data=await api("/api/admin/screen-agent",{method:"POST",body:JSON.stringify({command})});$("screenAgentStatus").textContent="הפקודה נשלחה למחשב. מזהה: "+data.id;setTimeout(agentRefresh,2500);setTimeout(agentRefresh,7000);}
-  catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message}
+  try{
+   const data=await api("/api/admin/screen-agent",{method:"POST",body:JSON.stringify({command})});
+   $("screenAgentStatus").textContent="הפקודה נשלחה למחשב. מזהה: "+data.id;
+   $("screenAgentOutput").textContent="ממתין לביצוע הפקודה החדשה...";
+   refreshAgentCommand(data.id);
+  }catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message}
  }
  $("screenPsRun").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(command){$("screenAgentOutput").textContent="הפקודה נשלחה. ממתין לתוצאה חדשה...";queueAgent(command)}});
- $("screenDeleteScheduled").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(!command||!command.includes("Unregister-ScheduledTask")){message(root,"פקודת המחיקה לא נטענה. רענן את הדף.",true);return}if(!confirm("למחוק את כל המשימות ששמן מתחיל ב-Hershkop-Shabbat-? סוכן השליטה מרחוק לא יימחק."))return;$("screenAgentOutput").textContent="פקודת מחיקת המשימות נשלחה. ממתין לתוצאה חדשה...";queueAgent(command)});
+ $("screenDeleteScheduled").addEventListener("click",()=>{
+  const command='$ErrorActionPreference = "Continue"\n"=== מחיקת משימות שבת מתוזמנות ==="\n$tasks = @(Get-ScheduledTask -TaskName "Hershkop-Shabbat-*" -ErrorAction SilentlyContinue)\n"נמצאו $($tasks.Count) משימות למחיקה."\nif ($tasks.Count -eq 0) { "לא נמצאו משימות שבת למחיקה." } else {\n  $removed = 0; $failed = 0\n  foreach ($task in $tasks) { try { Unregister-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -Confirm:$false -ErrorAction Stop; $removed++ } catch { $failed++; Write-Output ("שגיאה במחיקת " + $task.TaskName + ": " + $_.Exception.Message) } }\n  "המחיקה הסתיימה. נמחקו: $removed. נכשלו: $failed."\n}\n"משימת הסוכן Hershkop Shabbat Screen Agent לא נמחקה."';
+  if(!confirm("למחוק את כל המשימות ששמן מתחיל ב-Hershkop-Shabbat-? סוכן השליטה מרחוק לא יימחק."))return;
+  queueAgent(command);
+ });
  $("screenKioskStart").addEventListener("click",()=>queueAgent("__KIOSK_START__"));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
