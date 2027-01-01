@@ -80,63 +80,24 @@ function create({$,api,message}){
   const psCommand=$("screenPsCommand");
   if(psCommand)psCommand.value=String.raw`$ErrorActionPreference = "Continue"
 $taskName = "Hershkop Shabbat Screen Agent"
-Write-Output "=== AGENT TASK REPAIR ==="
+$desktop = [Environment]::GetFolderPath("Desktop")
+$dir = Join-Path $desktop "HershkopShabbatScreen"
+$script = Join-Path $dir "screen-agent.ps1"
+$log = Join-Path $dir "screen-agent.log"
+"=== AGENT TASK ==="
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-if (-not $task) {
-    Write-Output "ERROR: Agent scheduled task was not found. No changes made."
-    return
-}
-$action = $task.Actions | Select-Object -First 1
-$exe = [string]$action.Execute
-$args = [string]$action.Arguments
-Write-Output ("TASK: " + $task.TaskName)
-Write-Output ("TASK STATE: " + $task.State)
-Write-Output ("EXECUTABLE PATH: " + $exe)
-Write-Output ("RAW ARGUMENTS: " + $args)
-$scriptPath = $null
-if ($args -match '(?i)-File\s+"([^"]+\.ps1)"') { $scriptPath = $Matches[1] }
-elseif ($args -match '(?i)-File\s+([^\s]+\.ps1)') { $scriptPath = $Matches[1].Trim('"') }
-if (-not $scriptPath) {
-    Write-Output "ERROR: Could not extract the PS1 script path from task arguments. No changes made."
-    return
-}
-Write-Output ("SCRIPT FULL PATH: " + $scriptPath)
-$scriptExists = Test-Path -LiteralPath $scriptPath -PathType Leaf
-Write-Output ("SCRIPT FILE EXISTS: " + $scriptExists)
-if (-not $scriptExists) {
-    Write-Output "ERROR: The agent script is missing at the registered path. Task was not restarted and no files or wake tasks were changed."
-    Write-Output "The path above identifies exactly which installation location needs repair."
-    return
-}
-if (-not (Test-Path -LiteralPath $exe)) {
-    $resolvedExe = Join-Path $env:SystemRoot "System32\\WindowsPowerShell\\v1.0\\powershell.exe"
-    if (Test-Path $resolvedExe) {
-        $exe = $resolvedExe
-        Write-Output ("REPAIRED EXECUTABLE PATH: " + $exe)
-    } else {
-        Write-Output "ERROR: PowerShell executable was not found. No changes made."
-        return
-    }
-}
-$expectedArgs = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $scriptPath + '"'
-$correct = ($action.Execute -ieq $exe -and $action.Arguments -eq $expectedArgs)
-if (-not $correct) {
-    $newAction = New-ScheduledTaskAction -Execute $exe -Argument $expectedArgs
-    Set-ScheduledTask -TaskName $taskName -Action $newAction | Out-Null
-    Write-Output "REPAIRED: Scheduled task action now points to the existing agent script."
-} else {
-    Write-Output "TASK ACTION: Already points to the existing agent script."
-}
-Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-Start-ScheduledTask -TaskName $taskName
-Start-Sleep -Seconds 4
-$check = Get-ScheduledTask -TaskName $taskName
-$info = Get-ScheduledTaskInfo -TaskName $taskName
-Write-Output "=== RESULT ==="
-$check | Select-Object TaskName,State | Format-List
-$info | Select-Object LastRunTime,LastTaskResult | Format-List
-Write-Output "Existing Hershkop-Shabbat-* wake schedule was left untouched."
-`;
+if ($task) {
+  $task | Select-Object TaskName,State | Format-List
+  $task.Actions | Select-Object Execute,Arguments | Format-List
+  Get-ScheduledTaskInfo -TaskName $taskName | Select-Object LastRunTime,LastTaskResult | Format-List
+} else { "ERROR: Agent task not found" }
+"=== EXPECTED FILES ==="
+"Agent script exists: " + (Test-Path -LiteralPath $script)
+"Agent log exists: " + (Test-Path -LiteralPath $log)
+if (Test-Path -LiteralPath $script) { Get-Item $script | Select-Object FullName,Length,LastWriteTime | Format-List }
+"=== RECENT LOG ==="
+if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 25 } else { "No log yet" }`;
+
   root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
@@ -181,7 +142,7 @@ Write-Output "Existing Hershkop-Shabbat-* wake schedule was left untouched."
  async function agentRefresh(){
   try{
    const data=await api("/api/admin/screen-agent");
-   const wake=data.state?.wakeStatus;const wakeEl=$("screenWakeStatus");if(wake?.checkedAt){const checked=new Date(wake.checkedAt).toLocaleString("he-IL");const good=Number(wake.wakeToRun)>0&&Number(wake.futureCount)>0;wakeEl.textContent=good?"תזמון התעוררות פעיל: "+wake.wakeToRun+" משימות WakeToRun, "+wake.futureCount+" מועדים עתידיים. בדיקה: "+checked:"תזמון התעוררות לא תקין: נמצאו "+(wake.wakeToRun||0)+" משימות WakeToRun ו-"+(wake.futureCount||0)+" מועדים עתידיים. בדיקה: "+checked;wakeEl.className="notice"+(good?"":" error");}else{wakeEl.textContent="טרם התקבל מהמחשב דיווח על משימות ההתעוררות. יש להתקין את גרסת הסוכן המעודכנת.";wakeEl.className="notice error";}const lastSeen=Number(data.state?.lastSeen)||0;const age=lastSeen?Date.now()-lastSeen:Infinity;const connected=age>=0&&age<150000;$("screenAgentStatus").textContent=connected?"סוכן מחובר עכשיו. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):lastSeen?"הסוכן אינו מחובר כרגע. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. הרץ את קובץ ההתקנה המעודכן במחשב.";
+   const wakeEl=$("screenWakeStatus");if(wakeEl){wakeEl.textContent="משימות התעוררות אינן חלק מהסוכן החדש.";wakeEl.className="notice";}const lastSeen=Number(data.state?.lastSeen)||0;const age=lastSeen?Date.now()-lastSeen:Infinity;const connected=age>=0&&age<150000;$("screenAgentStatus").textContent=connected?"הסוכן החדש מחובר. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):lastSeen?"הסוכן אינו מחובר כרגע. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. יש להתקין את קובץ ההתקנה החדש במחשב.";
    if(!activeAgentCommandId)$("screenAgentOutput").textContent="כאן תופיע תוצאה של פקודה חדשה שתשלח. תוצאות ישנות אינן מוצגות.";
   }catch(e){$("screenAgentStatus").textContent="טעינת מצב הסוכן נכשלה: "+e.message}
  }
@@ -246,7 +207,7 @@ if ($task) {
         Select-Object LastRunTime, LastTaskResult | Format-List
 }
 `));
- $("screenAgentRestart").addEventListener("click",()=>queueAgent('$task = "Hershkop Shabbat Screen Agent"\n$scheduled = Get-ScheduledTask -TaskName $task -ErrorAction Stop\nStop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue\n$oldTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "Hershkop-Shabbat-*" })\n$removed = 0\nforeach ($oldTask in $oldTasks) { Unregister-ScheduledTask -TaskName $oldTask.TaskName -TaskPath $oldTask.TaskPath -Confirm:$false -ErrorAction SilentlyContinue; $removed++ }\nGet-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*screen-agent.ps1*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }\nStart-ScheduledTask -TaskName $task\nStart-Sleep -Seconds 15\n"נמחקו $removed משימות תזמון ישנות מסוג Hershkop-Shabbat-*. משימת הסוכן נשמרה."\nGet-ScheduledTask -TaskName $task | Select-Object TaskName,State | Format-List\nGet-ScheduledTaskInfo -TaskName $task | Select-Object LastRunTime,LastTaskResult | Format-List'));
+ $("screenAgentRestart").addEventListener("click",()=>queueAgent("$taskName = \"Hershkop Shabbat Screen Agent\"\n$task = Get-ScheduledTask -TaskName $taskName -ErrorAction Stop\n$scriptPath = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"HershkopShabbatScreen\\screen-agent.ps1\"\nif (-not (Test-Path -LiteralPath $scriptPath)) { throw \"Agent script missing: $scriptPath\" }\nStop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue\nStart-ScheduledTask -TaskName $taskName\nStart-Sleep -Seconds 5\nGet-ScheduledTask -TaskName $taskName | Select-Object TaskName,State | Format-List\nGet-ScheduledTaskInfo -TaskName $taskName | Select-Object LastRunTime,LastTaskResult | Format-List\n\"Wake tasks were not modified.\""));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
  setInterval(()=>{if(!document.hidden)agentRefresh()},20000);
