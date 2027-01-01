@@ -20,7 +20,8 @@ export async function onRequest({request,env}){
    if(!item)return json({error:"Command not found"},404);
    item.status="complete";item.completedAt=Date.now();item.output=String(body.output||"").slice(0,12000);item.exitCode=Number(body.exitCode)||0;
    await env.PRODUCT_IMAGES.put(QUEUE,JSON.stringify(queue),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
-   await env.PRODUCT_IMAGES.put(STATE,JSON.stringify({lastSeen:Date.now(),lastCommand:item}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+   const previousStateObj=await env.PRODUCT_IMAGES.get(STATE),previousState=previousStateObj?JSON.parse(await previousStateObj.text()):{};
+   await env.PRODUCT_IMAGES.put(STATE,JSON.stringify({...previousState,lastSeen:Date.now(),lastCommand:item}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
    return json({success:true});
   }
   return json({error:"Invalid action"},400);
