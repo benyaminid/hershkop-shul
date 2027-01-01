@@ -209,7 +209,7 @@ if ($task) {
 `));
  $("screenAgentRestart").addEventListener("click",()=>queueAgent("$taskName = \"Hershkop Shabbat Screen Agent\"\n$task = Get-ScheduledTask -TaskName $taskName -ErrorAction Stop\n$scriptPath = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"HershkopShabbatScreen\\screen-agent.ps1\"\nif (-not (Test-Path -LiteralPath $scriptPath)) { throw \"Agent script missing: $scriptPath\" }\nStop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue\nStart-ScheduledTask -TaskName $taskName\nStart-Sleep -Seconds 5\nGet-ScheduledTask -TaskName $taskName | Select-Object TaskName,State | Format-List\nGet-ScheduledTaskInfo -TaskName $taskName | Select-Object LastRunTime,LastTaskResult | Format-List\n\"Wake tasks were not modified.\""));
  $("screenTaskbarFix").addEventListener("click",()=>queueAgent(String.raw`$ErrorActionPreference = "Stop"
-$path = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StuckRects3"
+$path = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3"
 if (-not (Test-Path $path)) { throw "Taskbar settings registry key not found." }
 $settings = (Get-ItemProperty -Path $path -Name Settings -ErrorAction Stop).Settings
 if ($settings.Length -le 8) { throw "Unexpected taskbar settings data." }
