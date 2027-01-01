@@ -13,6 +13,12 @@ function create({$,api,message}){
   const seen=Number(state?.lastSeen)||0,age=seen?Date.now()-seen:Infinity;
   $("screenConnection").textContent=age<150000?"מחובר עכשיו":seen?"לא התקבל דיווח מאז "+new Date(seen).toLocaleString("he-IL"):"טרם התקבל דיווח מהמחשב";
   $("screenConnection").className="notice"+(age<150000?"":" error");
+  const display=state?.screenDisplay,shown=$("screenWhatShowing");
+  if(shown){
+   const displayAge=display?.loadedAt?Date.now()-Number(display.loadedAt):Infinity;
+   shown.textContent=age>=150000?"אין דיווח חי מהמסך.":display?("מוצג כעת: "+(display.name||"ללא שם") +" ("+(display.type||"לא ידוע")+")\nמצב: "+(display.state||"לא ידוע")+(display.detail?"\nפרטים: "+display.detail:"")+"\nדיווח על התצוגה: "+(displayAge<120000?"עדכני":"ישן")+(display.loadedAt?" | "+new Date(display.loadedAt).toLocaleString("he-IL"):"")):"המחשב מחובר, אך עדיין לא התקבל דיווח על התוכן שמוצג.";
+   shown.className="notice"+(age<150000&&display?.state==="שגיאה"?" error":"");
+  }
  }
  function setPreview(id,media,emptyText){
   const box=$(id);box.replaceChildren();
@@ -102,7 +108,7 @@ if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 25 } else
   try{
    state=await api("/api/admin/screen-config");
    if(!state.key){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);state.key=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");state.enabled=false;await save(false)}
-   render();renderMedia();loadNextAutoRemoval();agentRefresh();
+   render();renderMedia();loadNextAutoRemoval();agentRefresh();refreshScreenStatus();setInterval(()=>{if(!document.hidden)refreshScreenStatus()},10000);
   }catch(e){message(root,"טעינת הגדרות המסך נכשלה: "+e.message,true)}
  }
  async function save(showMessage=true){
@@ -139,6 +145,9 @@ if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 25 } else
   finally{button.disabled=false}
  }
 
+ async function refreshScreenStatus(){
+  try{const latest=await api("/api/admin/screen-config");state={...state,...latest};render();}catch(e){const shown=$("screenWhatShowing");if(shown)shown.textContent="לא ניתן לטעון את מצב התצוגה: "+e.message;}
+ }
  async function agentRefresh(){
   try{
    const data=await api("/api/admin/screen-agent");
