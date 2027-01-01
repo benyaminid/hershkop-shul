@@ -78,43 +78,18 @@ function create({$,api,message}){
  }
  async function load(){
   const psCommand=$("screenPsCommand");
-  if(psCommand)psCommand.value=String.raw`$ErrorActionPreference = "Continue"
-$taskName = "Hershkop Shabbat Screen Agent"
-$desktop = [Environment]::GetFolderPath("Desktop")
+  if(psCommand)psCommand.value=String.raw`$desktop = [Environment]::GetFolderPath("Desktop")
 $dir = Join-Path $desktop "HershkopShabbatScreen"
-$log = Join-Path $dir "screen-agent.log"
 
-"\`n=== SCHEDULED TASK ==="
-$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-if ($task) {
-    $task | Select-Object TaskName, State | Format-List
-    Get-ScheduledTaskInfo -TaskName $taskName |
-        Select-Object LastRunTime, LastTaskResult, NextRunTime | Format-List
-    $task.Actions | Format-List *
-} else {
-    "AGENT TASK NOT FOUND"
-}
+"=== AGENT FILES ==="
+"Directory exists: $(Test-Path $dir)"
+"Agent script exists: $(Test-Path (Join-Path $dir 'screen-agent.ps1'))"
+"Agent log exists: $(Test-Path (Join-Path $dir 'screen-agent.log'))"
 
-"\`n=== AGENT FILES ==="
-"Directory: $dir"
-Get-ChildItem $dir -ErrorAction SilentlyContinue |
-    Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
-
-"\`n=== AGENT LOG ==="
-if (Test-Path $log) {
-    Get-Content $log -Tail 30
-} else {
-    "LOG FILE NOT FOUND: $log"
-}
-
-"\`n=== START AGENT TASK ==="
-if ($task) {
-    Start-ScheduledTask -TaskName $taskName
-    Start-Sleep -Seconds 5
-    Get-ScheduledTask -TaskName $taskName | Select-Object TaskName, State | Format-List
-    Get-ScheduledTaskInfo -TaskName $taskName |
-        Select-Object LastRunTime, LastTaskResult | Format-List
-}
+"=== RELATED TASKS ==="
+Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
+    $_.TaskName -like "*Hershkop*"
+} | Select-Object TaskName, State | Format-Table -AutoSize
 `;
   root.hidden=true;
   try{
