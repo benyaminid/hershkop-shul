@@ -77,7 +77,7 @@ function create({$,api,message}){
  }
  async function load(){
   const psCommand=$("screenPsCommand");
-  if(psCommand&&!psCommand.value.trim())psCommand.value="$tasks = Get-ScheduledTask -TaskName \"Hershkop-Shabbat-*\" -ErrorAction SilentlyContinue\n\"מספר משימות: $(@($tasks).Count)\"\n$tasks | Select-Object TaskName, State, @{Name=\"WakeToRun\";Expression={$_.Settings.WakeToRun}} | Format-Table -AutoSize\n\"--- powercfg /a ---\"\npowercfg /a";
+  if(psCommand)psCommand.value='$tasks = @(Get-ScheduledTask -TaskName "Hershkop-Shabbat-*" -ErrorAction SilentlyContinue)\n$wake = @($tasks | Where-Object { $_.Settings.WakeToRun })\n$future = @($wake | ForEach-Object { Get-ScheduledTaskInfo -TaskName $_.TaskName -TaskPath $_.TaskPath -ErrorAction SilentlyContinue } | Where-Object { $_.NextRunTime -gt (Get-Date) } | Sort-Object NextRunTime)\n"משימות שנמצאו: $($tasks.Count)"\n"משימות עם WakeToRun: $($wake.Count)"\n"מועדים עתידיים: $($future.Count)"\n"--- 10 המועדים הקרובים ---"\n$future | Select-Object -First 10 TaskName, NextRunTime | Format-Table -AutoSize\n"--- מצבי שינה נתמכים ---"\npowercfg /a\n"--- טיימרי התעוררות פעילים ---"\npowercfg /waketimers\n"--- התקנים שמורשים להעיר את המחשב ---"\npowercfg /devicequery wake_armed\n"--- סיבת ההתעוררות האחרונה ---"\npowercfg /lastwake';
   root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
