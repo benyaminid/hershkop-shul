@@ -194,11 +194,10 @@
     <div style="padding-top:12px">
      <div class="actions"><button type="button" id="screenKioskStart">הפעלת הקיוסק</button><button type="button" class="secondary" id="screenKioskStop">כיבוי הקיוסק</button></div>
      <div class="actions"><button type="button" class="secondary" id="screenTaskbarFix">תיקון הסתרת שורת המשימות</button></div>
-     <label for="screenPsCommand">פקודת PowerShell</label>
-     <textarea id="screenPsCommand" rows="4" maxlength="8000" dir="ltr" style="width:100%;text-align:left;direction:ltr" placeholder="Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion"></textarea>
+  
      <div class="actions"><button type="button" id="screenAgentCheck">בדיקת תקינות הסוכן</button><button type="button" id="screenAgentRestart">הפעלה מחדש של הסוכן</button></div>
      <p class="muted screen-hint">הפעולה עוצרת את הסוכן הפעיל ומפעילה מחדש את המשימה המתוזמנת, ללא התקנה חוזרת.</p>
-     <div class="actions"><button type="button" id="screenPsRun">הרצת פקודה</button><button type="button" class="secondary" id="screenAgentRefresh">רענון מצב ותוצאות</button></div>
+     <div class="actions"><button type="button" class="secondary" id="screenAgentRefresh">רענון מצב ותוצאות</button></div>
      <div id="screenAgentStatus" class="notice">טוען מצב סוכן...</div>
      <pre id="screenAgentOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;max-height:320px;overflow:auto"></pre>
     </div>
@@ -232,13 +231,16 @@
    </div>
   </details>
   <details class="panel" style="margin:10px 0;padding:12px">
-   <summary style="cursor:pointer;font-weight:800;color:#f2c75c">קובץ להורדה להתקנה במסך</summary>
+   <summary style="cursor:pointer;font-weight:800;color:#f2c75c">התקנת אייג'נט והרצת פקודות PS</summary>
    <div style="padding-top:12px">
     <p class="muted">הורדת קובץ ההתקנה למחשב Windows שמחובר למסך.</p>
     <a class="btn screen-upload-label" href="./screen-setup.ps1" download="screen-setup.ps1">⬇ הורדת קובץ ההתקנה</a>
     <p class="muted screen-hint">לאחר ההורדה, פתח PowerShell במחשב שמחובר למסך והדבק את הפקודה הבאה:</p>
     <textarea id="screenSetupCommand" rows="3" readonly dir="ltr" style="width:100%;text-align:left;direction:ltr;unicode-bidi:plaintext" aria-label="פקודת התקנת מסך שבת"></textarea>
     <p class="muted screen-hint">הפקודה מניחה שהקובץ נשמר בתיקיית Downloads.</p>
+    <label for="screenPsCommand">פקודת PowerShell</label>
+    <textarea id="screenPsCommand" rows="4" maxlength="8000" dir="ltr" style="width:100%;text-align:left;direction:ltr" placeholder="Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion"></textarea>
+    <div class="actions"><button type="button" id="screenPsRun">הרצת פקודה</button></div>
    </div>
   </details>
 
