@@ -174,6 +174,7 @@ if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 25 } else
   }catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message;return false}
  }
  $("screenPsRun").addEventListener("click",async()=>{const field=$("screenPsCommand"),command=field.value.trim();if(command){$("screenAgentOutput").textContent="הפקודה נשלחה. ממתין לתוצאה חדשה...";if(await queueAgent(command))field.value="";}});
+ $("screenPsClear").addEventListener("click",()=>{$("screenPsCommand").value="";$("screenPsCommand").focus();});
  $("screenAgentOutputClear").addEventListener("click",()=>{$("screenAgentOutput").textContent="";});
  $("screenAgentOutputCopy").addEventListener("click",async()=>{const output=$("screenAgentOutput").textContent||"";try{await navigator.clipboard.writeText(output);$("screenAgentStatus").textContent="תוכן חלונית הפלט הועתק."; }catch(e){const field=document.createElement("textarea");field.value=output;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();$("screenAgentStatus").textContent=copied?"תוכן חלונית הפלט הועתק.":"לא ניתן להעתיק את התוכן.";}});
 
