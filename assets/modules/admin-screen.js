@@ -76,6 +76,8 @@ function create({$,api,message}){
   }
  }
  async function load(){
+  const psCommand=$("screenPsCommand");
+  if(psCommand&&!psCommand.value.trim())psCommand.value="$tasks = Get-ScheduledTask -TaskName \"Hershkop-Shabbat-*\" -ErrorAction SilentlyContinue\n\"מספר משימות: $(@($tasks).Count)\"\n$tasks | Select-Object TaskName, State, @{Name=\"WakeToRun\";Expression={$_.Settings.WakeToRun}} | Format-Table -AutoSize\n\"--- powercfg /a ---\"\npowercfg /a";
   root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
