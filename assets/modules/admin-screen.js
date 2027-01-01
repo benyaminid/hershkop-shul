@@ -132,6 +132,7 @@ function create({$,api,message}){
   catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message}
  }
  $("screenPsRun").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(command){$("screenAgentOutput").textContent="הפקודה נשלחה. ממתין לתוצאה חדשה...";queueAgent(command)}});
+ $("screenDeleteScheduled").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(!command||!command.includes("Unregister-ScheduledTask")){message(root,"פקודת המחיקה לא נטענה. רענן את הדף.",true);return}if(!confirm("למחוק את כל המשימות ששמן מתחיל ב-Hershkop-Shabbat-? סוכן השליטה מרחוק לא יימחק."))return;$("screenAgentOutput").textContent="פקודת מחיקת המשימות נשלחה. ממתין לתוצאה חדשה...";queueAgent(command)});
  $("screenKioskStart").addEventListener("click",()=>queueAgent("__KIOSK_START__"));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
