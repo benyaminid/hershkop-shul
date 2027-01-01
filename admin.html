@@ -231,10 +231,13 @@
   <details class="panel" style="margin:10px 0;padding:12px">
    <summary style="cursor:pointer;font-weight:800;color:#f2c75c">שליטה מרחוק במחשב</summary>
    <div style="padding-top:12px">
-    <div class="actions"><button type="button" id="screenKioskStart">הפעלת הקיוסק</button><button type="button" class="secondary" id="screenKioskStop">כיבוי הקיוסק</button></div>\n    <div class="actions"><button type="button" class="secondary" id="screenTaskbarFix">תיקון הסתרת שורת המשימות</button></div>
+    <div class="actions"><button type="button" id="screenKioskStart">הפעלת הקיוסק</button><button type="button" class="secondary" id="screenKioskStop">כיבוי הקיוסק</button></div>
+    <div class="actions"><button type="button" class="secondary" id="screenTaskbarFix">תיקון הסתרת שורת המשימות</button></div>
     <label for="screenPsCommand">פקודת PowerShell</label>
     <textarea id="screenPsCommand" rows="4" maxlength="8000" dir="ltr" style="width:100%;text-align:left;direction:ltr" placeholder="Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion"></textarea>
-    <div class="actions"><button type="button" id="screenAgentCheck">בדיקת תקינות הסוכן</button><button type="button" id="screenAgentRestart">הפעלה מחדש של הסוכן</button></div>\n    <p class="muted screen-hint">הפעולה עוצרת את הסוכן הפעיל ומפעילה מחדש את המשימה המתוזמנת, ללא התקנה חוזרת.</p>\n    <div class="actions"><button type="button" id="screenPsRun">הרצת פקודה</button><button type="button" class="secondary" id="screenAgentRefresh">רענון מצב ותוצאות</button></div>
+    <div class="actions"><button type="button" id="screenAgentCheck">בדיקת תקינות הסוכן</button><button type="button" id="screenAgentRestart">הפעלה מחדש של הסוכן</button></div>
+    <p class="muted screen-hint">הפעולה עוצרת את הסוכן הפעיל ומפעילה מחדש את המשימה המתוזמנת, ללא התקנה חוזרת.</p>
+    <div class="actions"><button type="button" id="screenPsRun">הרצת פקודה</button><button type="button" class="secondary" id="screenAgentRefresh">רענון מצב ותוצאות</button></div>
     <div id="screenAgentStatus" class="notice">טוען מצב סוכן...</div>
     <pre id="screenAgentOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;max-height:320px;overflow:auto"></pre>
    </div>
