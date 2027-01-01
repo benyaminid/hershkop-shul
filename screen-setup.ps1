@@ -73,9 +73,20 @@ $base = "__BASE__"
 $key = "__KEY__"
 $profile = Join-Path $env:LOCALAPPDATA "HershkopShabbatKiosk"
 $headers = @{ "X-Agent-Key"=$key }
+$lastWakeCheck=$null
 while ($true) {
  try {
-  $r=Invoke-RestMethod -Uri ($base+"/api/screen-agent") -Method Post -Headers $headers -ContentType "application/json" -Body '{"action":"poll"}' -TimeoutSec 25
+  $wakeStatus=$null
+  if(-not $lastWakeCheck -or ((Get-Date)-$lastWakeCheck).TotalSeconds -ge 60) {
+   $lastWakeCheck=Get-Date
+   $wakeTasks=@(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {$_.TaskName -like "Hershkop-Shabbat-*"})
+   $wakeCount=@($wakeTasks | Where-Object {$_.Settings.WakeToRun -eq $true}).Count
+   $futureCount=0;$nextRun=$null
+   foreach($task in $wakeTasks){$info=Get-ScheduledTaskInfo -TaskName $task.TaskName -TaskPath $task.TaskPath -ErrorAction SilentlyContinue;if($info.NextRunTime -and $info.NextRunTime -gt (Get-Date)){$futureCount++;if(-not $nextRun -or $info.NextRunTime -lt $nextRun){$nextRun=$info.NextRunTime}}}
+   $wakeStatus=@{checkedAt=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds();taskCount=$wakeTasks.Count;wakeToRun=$wakeCount;futureCount=$futureCount;nextRunTime=if($nextRun){$nextRun.ToString("o")}else{$null}}
+  }
+  $pollBody=ConvertTo-Json -Compress @{action="poll";wakeStatus=$wakeStatus}
+  $r=Invoke-RestMethod -Uri ($base+"/api/screen-agent") -Method Post -Headers $headers -ContentType "application/json" -Body $pollBody -TimeoutSec 25
   if($r.command) {
    $id=$r.command.id; $cmd=[string]$r.command.command; $output=""; $exitCode=0
    try {
