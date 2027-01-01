@@ -94,8 +94,8 @@ Write-Output ("TASK STATE: " + $task.State)
 Write-Output ("EXECUTABLE PATH: " + $exe)
 Write-Output ("RAW ARGUMENTS: " + $args)
 $scriptPath = $null
-if ($args -match '(?i)-File\\s+"([^"]+\\.ps1)"') { $scriptPath = $Matches[1] }
-elseif ($args -match '(?i)-File\\s+([^\\s]+\\.ps1)') { $scriptPath = $Matches[1].Trim('"') }
+if ($args -match '(?i)-File\s+"([^"]+\.ps1)"') { $scriptPath = $Matches[1] }
+elseif ($args -match '(?i)-File\s+([^\s]+\.ps1)') { $scriptPath = $Matches[1].Trim('"') }
 if (-not $scriptPath) {
     Write-Output "ERROR: Could not extract the PS1 script path from task arguments. No changes made."
     return
