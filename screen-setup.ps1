@@ -129,22 +129,7 @@ try {
  $rule=New-Object System.Security.AccessControl.FileSystemAccessRule($identity,"FullControl","ContainerInherit,ObjectInherit","None","Allow")
  $acl.SetAccessRule($rule);Set-Acl -Path $helperDir -AclObject $acl
 } catch {}
-# Remove previous generated wake tasks and the previous agent task before rebuilding.
-$removedWakeTasks = 0
-$oldWakeTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "Hershkop-Shabbat-*" })
-foreach ($oldTask in $oldWakeTasks) {
-  Unregister-ScheduledTask -TaskName $oldTask.TaskName -TaskPath $oldTask.TaskPath -Confirm:$false -ErrorAction SilentlyContinue
-  $removedWakeTasks++
-}
-$taskName="Hershkop Shabbat Screen Agent"
-$oldAgentTask = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-if ($oldAgentTask) { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue }
-$agentAction=New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + [char]34 + $agentPath + [char]34)
-$agentTrigger=New-ScheduledTaskTrigger -AtLogOn -User ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)
-$agentPrincipal=New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
-$agentSettings=New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
-Register-ScheduledTask -TaskName $taskName -Action $agentAction -Trigger $agentTrigger -Principal $agentPrincipal -Settings $agentSettings -Force | Out-Null
-Start-ScheduledTask -TaskName $taskName
+# Task cleanup and registration are performed only after the calendar download succeeds.
 
 
 # Create a rolling three-year wake schedule for Shabbat and Israeli Yom Tov.
@@ -161,6 +146,25 @@ try {
   throw ("Could not download the three-year Jewish calendar. No wake tasks were changed. " + $_.Exception.Message)
 }
 if (-not $calendar.items) { throw "The calendar returned no events. No wake tasks were changed." }
+
+# Remove all prior tasks created by this installer, then recreate the agent task.
+$removedWakeTasks = 0
+$oldWakeTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "Hershkop-Shabbat-*" })
+foreach ($oldTask in $oldWakeTasks) {
+  try {
+    Unregister-ScheduledTask -TaskName $oldTask.TaskName -TaskPath $oldTask.TaskPath -Confirm:$false -ErrorAction Stop
+    $removedWakeTasks++
+  } catch { Write-Warning ("Could not remove old task " + $oldTask.TaskName + ": " + $_.Exception.Message) }
+}
+$taskName="Hershkop Shabbat Screen Agent"
+$oldAgentTask = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+if ($oldAgentTask) { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction Stop }
+$agentAction=New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + [char]34 + $agentPath + [char]34)
+$agentTrigger=New-ScheduledTaskTrigger -AtLogOn -User ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)
+$agentPrincipal=New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+$agentSettings=New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName $taskName -Action $agentAction -Trigger $agentTrigger -Principal $agentPrincipal -Settings $agentSettings -Force | Out-Null
+Start-ScheduledTask -TaskName $taskName
 
 $wakeScript = Join-Path $helperDir "screen-scheduled-start.ps1"
 @'
