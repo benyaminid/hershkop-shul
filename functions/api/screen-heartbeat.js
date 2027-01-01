@@ -11,7 +11,18 @@ export async function onRequest({request,env}) {
     if(!object) return json({error:"המסך עדיין לא הוגדר"},404);
     const config=JSON.parse(await object.text());
     if(config.key!==key) return json({error:"קישור המסך אינו תקף"},401);
-    await env.PRODUCT_IMAGES.put(HEARTBEAT_KEY,JSON.stringify({lastSeen:Date.now()}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+    const body=await request.json().catch(()=>({}));
+    const report={
+      lastSeen:Date.now(),
+      display:body&&typeof body.display==="object"?{
+        name:typeof body.display.name==="string"?body.display.name.slice(0,180):"",
+        type:typeof body.display.type==="string"?body.display.type.slice(0,80):"",
+        state:typeof body.display.state==="string"?body.display.state.slice(0,80):"",
+        detail:typeof body.display.detail==="string"?body.display.detail.slice(0,300):"",
+        loadedAt:Number(body.display.loadedAt)||0
+      }:null
+    };
+    await env.PRODUCT_IMAGES.put(HEARTBEAT_KEY,JSON.stringify(report),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
     return json({success:true});
   } catch { return json({error:"לא ניתן לעדכן את מצב המסך"},502); }
 }
