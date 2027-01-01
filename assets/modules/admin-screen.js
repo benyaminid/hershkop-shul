@@ -121,7 +121,7 @@ function create({$,api,message}){
   try{
    const data=await api("/api/admin/screen-agent");
    const q=data.queue||[],latest=q.slice().reverse().find(x=>x.status==="complete")||q[q.length-1];
-   $("screenAgentStatus").textContent=data.state?.lastSeen?"סוכן מחובר. דיווח אחרון: "+new Date(data.state.lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. הרץ את קובץ ההתקנה המעודכן במחשב.";
+   const wake=data.state?.wakeStatus;const wakeEl=$("screenWakeStatus");if(wake?.checkedAt){const checked=new Date(wake.checkedAt).toLocaleString("he-IL");const good=Number(wake.wakeToRun)>0&&Number(wake.futureCount)>0;wakeEl.textContent=good?"תזמון התעוררות פעיל: "+wake.wakeToRun+" משימות WakeToRun, "+wake.futureCount+" מועדים עתידיים. בדיקה: "+checked:"תזמון התעוררות לא תקין: נמצאו "+(wake.wakeToRun||0)+" משימות WakeToRun ו-"+(wake.futureCount||0)+" מועדים עתידיים. בדיקה: "+checked;wakeEl.className="notice"+(good?"":" error");}else{wakeEl.textContent="טרם התקבל מהמחשב דיווח על משימות ההתעוררות. יש להתקין את גרסת הסוכן המעודכנת.";wakeEl.className="notice error";}$("screenAgentStatus").textContent=data.state?.lastSeen?"סוכן מחובר. דיווח אחרון: "+new Date(data.state.lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. הרץ את קובץ ההתקנה המעודכן במחשב.";
    $("screenAgentOutput").textContent=latest?(latest.status==="complete"?"הפקודה הסתיימה":"סטטוס: "+latest.status)+"\n"+latest.command+"\n\n"+(latest.output||""):"אין עדיין פקודות או תוצאות.";
   }catch(e){$("screenAgentStatus").textContent="טעינת מצב הסוכן נכשלה: "+e.message}
  }
@@ -133,6 +133,7 @@ function create({$,api,message}){
  $("screenKioskStart").addEventListener("click",()=>queueAgent("__KIOSK_START__"));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
+ setInterval(()=>{if(!document.hidden)agentRefresh()},20000);
  $("screenMediaDelete").addEventListener("click",()=>remove("media"));
  $("screenDefaultDelete").addEventListener("click",()=>remove("default"));
  return {load};
