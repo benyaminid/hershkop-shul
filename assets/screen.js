@@ -5,6 +5,7 @@ const report=document.getElementById("report"),errorText=document.getElementById
 const key=new URLSearchParams(location.hash.slice(1)).get("key")||"";
 document.getElementById("exitScreen").addEventListener("click",()=>{if(confirm("לצאת מתצוגת מסך שבת ולחזור לשולחן העבודה?")){location.href="hershkop-exit://close"}});
 let lastSource="";
+let observedRefreshAt=null;
 function say(text){message.textContent=text;message.style.display="block";image.style.display="none";documentFrame.style.display="none";report.style.display=key?"block":"none"}
 function show(src){if(!src)return;if(src!==lastSource){image.src=src;lastSource=src}documentFrame.style.display="none";image.style.display="block";message.style.display="none";report.style.display="none"}
 function showPdf(src){image.style.display="none";if(src!==lastSource)documentFrame.src=src;documentFrame.style.display="block";message.style.display="none";report.style.display="none";lastSource=src}
@@ -14,6 +15,9 @@ async function refresh(){
   const configResponse=await fetch("/api/screen-config",{headers:{"X-Screen-Key":key},cache:"no-store"});
   if(!configResponse.ok)throw new Error("לא ניתן לאמת את המסך");
   const config=await configResponse.json();
+  const refreshAt=Number(config.refreshAt)||0;
+  if(observedRefreshAt===null)observedRefreshAt=refreshAt;
+  else if(refreshAt>observedRefreshAt){location.reload();return;}
   if(config.enabled!==true){say("תצוגת מסך שבת מושבתת בממשק הניהול.");status.textContent="מחובר";return}
   if(config.media&&typeof config.media.url==="string"){if(config.media.type==="application/pdf")showPdf(config.media.url);else show(config.media.url);status.textContent="עודכן";return}
   if(config.defaultMedia?.url)show(config.defaultMedia.url);else say("לא הועלה קובץ להצגה ולא הוגדרה תמונת ברירת מחדל.");
@@ -28,5 +32,5 @@ document.getElementById("sendError").addEventListener("click",async()=>{
  catch(error){reportStatus.textContent=" לא ניתן לשלוח: "+error.message}
  finally{button.disabled=false}
 });
-refresh();heartbeat();setInterval(refresh,30000);setInterval(heartbeat,60000);window.addEventListener("online",refresh);
+refresh();heartbeat();setInterval(refresh,5000);setInterval(heartbeat,60000);window.addEventListener("online",refresh);
 })();
