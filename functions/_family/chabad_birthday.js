@@ -45,7 +45,7 @@ export async function fetchCommunityBirthdayAdarOccurrences(events,{targetYears,
    if(!response.ok){const error=new Error("Hebcal converter failed with HTTP "+response.status);error.status=response.status;throw error}
    const payload=await response.json(),occurrenceDate=validGregorian(payload);
    if(!occurrenceDate)throw new Error("Hebcal converter returned an invalid Gregorian date");
-   output.push({eventId:event.eventId,type:"BIRTHDAY",occurrenceDate,hebrewYear:date.hebrewYear,hebrewMonth:date.hebrewMonth,hebrewDay:date.hebrewDay,hebrewDate:payload.hebrew||null,age:targetYear-event.hebrewYear});
+   output.push({eventId:event.eventId,type:"BIRTHDAY",occurrenceDate,hebrewYear:date.hebrewYear,hebrewMonth:date.hebrewMonth,hebrewDay:date.hebrewDay,hebrewDate:`${date.hebrewDay} ${MONTHS[date.hebrewMonth]} ${date.hebrewYear}`,age:targetYear-event.hebrewYear});
   }
  }
  return output.sort((a,b)=>a.occurrenceDate.localeCompare(b.occurrenceDate)||a.eventId.localeCompare(b.eventId));
