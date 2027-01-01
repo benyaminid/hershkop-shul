@@ -1,7 +1,7 @@
 import{json}from "../../_lib/admin-auth.js";
 import{principal}from "../../_family/google_auth.js";
 import{rebuildEventOccurrences}from "../../_family/event_generation.js";
-const MONTHS=Object.freeze({NISSAN:"Nisan",IYYAR:"Iyyar",SIVAN:"Sivan",TAMUZ:"Tamuz",AV:"Av",ELUL:"Elul",TISHREI:"Tishri",CHESHVAN:"Heshvan",KISLEV:"Kislev",TEVET:"Tevet",SHEVAT:"Shevat",ADAR:"Adar",ADAR_I:"Adar I",ADAR_II:"Adar II"});
+const MONTHS=Object.freeze({NISSAN:"Nisan",IYYAR:"Iyyar",SIVAN:"Sivan",TAMUZ:"Tamuz",AV:"Av",ELUL:"Elul",TISHREI:"Tishrei",CHESHVAN:"Heshvan",KISLEV:"Kislev",TEVET:"Tevet",SHEVAT:"Shvat",ADAR:"Adar",ADAR_I:"Adar1",ADAR_II:"Adar2"});
 function todayIsrael(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day}
 function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||""))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s}
 function weekFromShabbat(shabbat){if(!validDate(shabbat)||new Date(shabbat+"T00:00:00Z").getUTCDay()!==6)return null;const end=new Date(shabbat+"T00:00:00Z"),start=new Date(end);start.setUTCDate(start.getUTCDate()-6);return{weekStart:start.toISOString().slice(0,10),weekEnd:shabbat}}
