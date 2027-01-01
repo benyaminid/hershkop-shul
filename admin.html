@@ -199,7 +199,6 @@
      <p class="muted screen-hint">הפעולה עוצרת את הסוכן הפעיל ומפעילה מחדש את המשימה המתוזמנת, ללא התקנה חוזרת.</p>
      <div class="actions"><button type="button" class="secondary" id="screenAgentRefresh">רענון מצב ותוצאות</button></div>
      <div id="screenAgentStatus" class="notice">טוען מצב סוכן...</div>
-     <pre id="screenAgentOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;max-height:320px;overflow:auto"></pre>
     </div>
    </details>
 
@@ -241,6 +240,8 @@
     <label for="screenPsCommand">פקודת PowerShell</label>
     <textarea id="screenPsCommand" rows="4" maxlength="8000" dir="ltr" style="width:100%;text-align:left;direction:ltr" placeholder="Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion"></textarea>
     <div class="actions"><button type="button" id="screenPsRun">הרצת פקודה</button></div>
+    <div class="actions"><button type="button" class="secondary" id="screenAgentOutputClear">מחיקת תוכן החלונית</button><button type="button" class="secondary" id="screenAgentOutputCopy">העתקת התוכן</button></div>
+    <pre id="screenAgentOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;max-height:320px;overflow:auto;margin-top:8px"></pre>
    </div>
   </details>
 
@@ -288,7 +289,7 @@
 <script src="./assets/modules/admin-orders.js?v=1"></script>
 <script src="./assets/modules/admin-discount.js?v=1"></script>
 <script src="./assets/modules/admin-auth.js?v=5"></script>
-<script src="./assets/modules/admin-screen.js?v=15"></script>
+<script src="./assets/modules/admin-screen.js?v=16"></script>
 
 
 <script src="./assets/pages/admin.js?v=10"></script>
