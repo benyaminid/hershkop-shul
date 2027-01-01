@@ -84,7 +84,7 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $dir = Join-Path $desktop "HershkopShabbatScreen"
 $log = Join-Path $dir "screen-agent.log"
 
-"`n=== SCHEDULED TASK ==="
+"\`n=== SCHEDULED TASK ==="
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 if ($task) {
     $task | Select-Object TaskName, State | Format-List
@@ -95,19 +95,19 @@ if ($task) {
     "AGENT TASK NOT FOUND"
 }
 
-"`n=== AGENT FILES ==="
+"\`n=== AGENT FILES ==="
 "Directory: $dir"
 Get-ChildItem $dir -ErrorAction SilentlyContinue |
     Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
 
-"`n=== AGENT LOG ==="
+"\`n=== AGENT LOG ==="
 if (Test-Path $log) {
     Get-Content $log -Tail 30
 } else {
     "LOG FILE NOT FOUND: $log"
 }
 
-"`n=== START AGENT TASK ==="
+"\`n=== START AGENT TASK ==="
 if ($task) {
     Start-ScheduledTask -TaskName $taskName
     Start-Sleep -Seconds 5
@@ -193,7 +193,7 @@ $desktop = [Environment]::GetFolderPath("Desktop")
 $dir = Join-Path $desktop "HershkopShabbatScreen"
 $log = Join-Path $dir "screen-agent.log"
 
-"`n=== SCHEDULED TASK ==="
+"\`n=== SCHEDULED TASK ==="
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 if ($task) {
     $task | Select-Object TaskName, State | Format-List
@@ -204,19 +204,19 @@ if ($task) {
     "AGENT TASK NOT FOUND"
 }
 
-"`n=== AGENT FILES ==="
+"\`n=== AGENT FILES ==="
 "Directory: $dir"
 Get-ChildItem $dir -ErrorAction SilentlyContinue |
     Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
 
-"`n=== AGENT LOG ==="
+"\`n=== AGENT LOG ==="
 if (Test-Path $log) {
     Get-Content $log -Tail 30
 } else {
     "LOG FILE NOT FOUND: $log"
 }
 
-"`n=== START AGENT TASK ==="
+"\`n=== START AGENT TASK ==="
 if ($task) {
     Start-ScheduledTask -TaskName $taskName
     Start-Sleep -Seconds 5
