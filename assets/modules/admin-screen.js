@@ -226,6 +226,7 @@ Start-Process explorer.exe
 "Taskbar auto-hide setting applied. Chrome kiosk should remain open."`));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
+ $("screenReload").addEventListener("click",async()=>{const button=$("screenReload");button.disabled=true;message(root,"שולח הוראת רענון למסך...");try{const response=await fetch("/api/admin/screen-refresh",{method:"POST",credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"שליחת ההוראה נכשלה");message(root,"הוראת הרענון נשלחה. המסך במחשב אמור להיטען מחדש בתוך כמה שניות.");}catch(e){message(root,"רענון המסך נכשל: "+e.message,true)}finally{button.disabled=false}});
  setInterval(()=>{if(!document.hidden)agentRefresh()},20000);
  $("screenMediaDelete").addEventListener("click",()=>remove("media"));
  $("screenDefaultDelete").addEventListener("click",()=>remove("default"));
