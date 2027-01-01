@@ -10,14 +10,15 @@ const todayIsrael=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"
 const fullName=(a,b)=>[a,b].filter(Boolean).join(" ").trim();
 const isAdarText=s=>/adar|אדר/i.test(String(s||""));
 const hebrewYearFromText=s=>{const m=String(s||"").match(/\b(5\d{3})\b/);return m?Number(m[1]):null};
-async function gregorianBirthdayHebrewDate(event,fetchImpl){
- const params=new URLSearchParams({cfg:"json",date:event.gregorianDate,g2h:"1",strict:"1"});
- if(event.afterSunset==="YES")params.set("gs","on");
- const response=await fetchImpl("https://www.hebcal.com/converter?"+params.toString(),{method:"GET"});
- if(!response.ok)throw new Error("Hebcal birthday date conversion failed with HTTP "+response.status);
- const payload=await response.json(),months={"Adar":"ADAR","Adar I":"ADAR_I","Adar II":"ADAR_II"};
- if(!Number.isInteger(payload?.hy)||!Number.isInteger(payload?.hd)||!months[payload?.hm])throw new Error("Hebcal returned an invalid Adar birthday source date");
- return{hebrewYear:payload.hy,hebrewMonth:months[payload.hm],hebrewDay:payload.hd};
+function gregorianBirthdayHebrewDate(event){
+ const date=new Date(event.gregorianDate+"T12:00:00.000Z");
+ if(!Number.isFinite(date.getTime()))throw new Error("Invalid Gregorian birthday date");
+ if(event.afterSunset==="YES")date.setUTCDate(date.getUTCDate()+1);
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en-u-ca-hebrew",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Jerusalem"}).formatToParts(date).map(x=>[x.type,x.value]));
+ const months={"Adar":"ADAR","Adar I":"ADAR_I","Adar II":"ADAR_II"};
+ const hebrewYear=Number(parts.year),hebrewDay=Number(parts.day),hebrewMonth=months[parts.month];
+ if(!Number.isInteger(hebrewYear)||!Number.isInteger(hebrewDay)||!hebrewMonth)throw new Error("Unable to resolve Hebrew Adar birth date");
+ return{hebrewYear,hebrewMonth,hebrewDay};
 }
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function fetchWithRetry(url,options){
@@ -101,6 +102,9 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
    if(event.dateOrigin==="EXPLICIT_HEBREW"&&event.hebrewMonth==="AMBIGUOUS_ADAR"){addReview(event,"AMBIGUOUS_ADAR",sourceDateLabel(event));continue}
    if(event.dateOrigin==="EXPLICIT_HEBREW"&&ADAR.has(event.hebrewMonth)){adarBirthdays.push(event);continue}
    if(event.dateOrigin==="FROM_GREGORIAN"&&event.afterSunset==="UNKNOWN"){addReview(event,"SUNSET_STATUS_UNKNOWN",sourceDateLabel(event));continue}
+   if(event.dateOrigin==="FROM_GREGORIAN"){
+    try{const birth=gregorianBirthdayHebrewDate(event);if(ADAR.has(birth.hebrewMonth)){event.hebrewYear=birth.hebrewYear;event.hebrewMonth=birth.hebrewMonth;event.hebrewDay=birth.hebrewDay;gregorianAdarBirthdays.push(event);continue}}catch(error){addReview(event,"GREGORIAN_BIRTH_HEBREW_DATE_CONVERSION_FAILED",sourceDateLabel(event));continue}
+   }
    if(!["FROM_GREGORIAN","EXPLICIT_HEBREW"].includes(event.dateOrigin)){addReview(event,"BIRTH_DATE_ORIGIN_UNKNOWN",sourceDateLabel(event));continue}
    standard.push({...event,type:"BIRTHDAY",dateStatus:"COMPLETE"});
   }
@@ -134,7 +138,6 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
     const e=eventMap.get(occ.eventId);if(!e)continue;
     if(occ.occurrenceDate<today)continue;
     futureEventIds.add(e.eventId);
-    if(e.dateOrigin==="FROM_GREGORIAN"&&isAdarText(occ.hebrewDate)){if(e.type==="BIRTHDAY"){if(!gregorianAdarBirthdays.some(x=>x.eventId===e.eventId))gregorianAdarBirthdays.push(e)}else addReview(e,"GREGORIAN_ADAR_YAHRZEIT_NEEDS_HEBREW_REVIEW",sourceDateLabel(e));continue}
     const targetYear=hebrewYearFromText(occ.hebrewDate),age=Number.isInteger(occ.anniversary)?occ.anniversary:(Number.isInteger(targetYear)&&Number.isInteger(e.hebrewYear)?targetYear-e.hebrewYear:null);
     occurrences.push(occurrenceRow(e,{occurrenceDate:occ.occurrenceDate,hebrewDate:occ.hebrewDate},generatedAt,{age}));
    }
@@ -143,7 +146,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
   if(gregorianAdarBirthdays.length){
    for(const e of gregorianAdarBirthdays){
     try{
-     const birth=await gregorianBirthdayHebrewDate(e,fetchImpl),years=targetYears.filter(y=>y>birth.hebrewYear);
+     const birth={hebrewYear:e.hebrewYear,hebrewMonth:e.hebrewMonth,hebrewDay:e.hebrewDay},years=targetYears.filter(y=>y>birth.hebrewYear);
      if(!years.length){addReview(e,"BIRTH_HEBREW_YEAR_OUT_OF_RANGE",sourceDateLabel(e));continue}
      const result=await fetchCommunityBirthdayAdarOccurrences([{eventId:e.eventId,type:"BIRTHDAY",...birth}],{targetYears:years,fetchImpl});
      for(const occ of result)if(occ.occurrenceDate>=today)occurrences.push(occurrenceRow(e,occ,generatedAt,{age:occ.age}));
