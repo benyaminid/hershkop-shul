@@ -35,9 +35,17 @@ $("logout").addEventListener("click",async()=>{
  async function start(){
   try{
    const session=await api("/api/family/auth/session");
-   if(session.authenticated&&session.role==="ADMIN"){showApp();await load();return}
-   showLogin();
-  }catch{showLogin()}
+   if(session.authenticated&&session.role==="ADMIN"){
+    showApp();
+    try{await load()}catch(error){showApp();message($("listMsg"),"החשבון אומת כמנהל, אך טעינת הנתונים נכשלה: "+error.message,true)}
+    return;
+   }
+   showLogin(session.authenticated
+    ?"החשבון מחובר, אך השרת החזיר תפקיד שאינו מנהל: "+String(session.role||"לא ידוע")+"."
+    :"לא נמצאה בדפדפן התחברות פעילה. יש להתחבר באמצעות חשבון Google שהוגדר כמנהל.");
+  }catch(error){
+   showLogin("בדיקת ההתחברות מול השרת נכשלה: "+String(error.message||error));
+  }
   initializeGoogleAdminLogin();
  }
  return {start};
