@@ -11,7 +11,8 @@ export async function onRequest({request,env}){
    const q=await env.PRODUCT_IMAGES.get(QUEUE),queue=q?JSON.parse(await q.text()):[],i=queue.findIndex(x=>x.status==="pending");
    let command=null;if(i>=0){queue[i].status="running";queue[i].startedAt=Date.now();command=queue[i];await env.PRODUCT_IMAGES.put(QUEUE,JSON.stringify(queue),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});}
    const c=await env.PRODUCT_IMAGES.get(CONFIG),config=c?JSON.parse(await c.text()):null;
-   await env.PRODUCT_IMAGES.put(STATE,JSON.stringify({lastSeen:Date.now(),enabled:config?.enabled===true}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
+   const previousObj=await env.PRODUCT_IMAGES.get(STATE),previous=previousObj?JSON.parse(await previousObj.text()):{};
+   await env.PRODUCT_IMAGES.put(STATE,JSON.stringify({lastSeen:Date.now(),enabled:config?.enabled===true,wakeStatus:body.wakeStatus||previous.wakeStatus||null}),{httpMetadata:{contentType:"application/json; charset=utf-8",cacheControl:"no-store"}});
    return json({command});
   }
   if(body.action==="result"&&typeof body.id==="string"){
