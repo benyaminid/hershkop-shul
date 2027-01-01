@@ -39,6 +39,15 @@ $desktopPath = [Environment]::GetFolderPath("Desktop")
 if (-not $desktopPath) { throw "Could not locate the current user Desktop folder." }
 $helperDir = Join-Path $desktopPath "HershkopShabbatScreen"
 New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
+# Keep a copy of the installer itself on the Desktop as well.
+$installerCopy = Join-Path $desktopPath "Hershkop-Shabbat-Screen-Setup.ps1"
+if ($PSCommandPath) {
+  $sourceInstaller = (Resolve-Path $PSCommandPath).Path
+  if ($sourceInstaller -ne $installerCopy) {
+    Copy-Item -LiteralPath $sourceInstaller -Destination $installerCopy -Force
+  }
+}
+
 $exitScript = Join-Path $helperDir "screen-exit.ps1"
 @'
 $ErrorActionPreference = "SilentlyContinue"
