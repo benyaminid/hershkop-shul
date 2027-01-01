@@ -11,6 +11,8 @@ export async function onRequest({request,env}) {
     if(!object) return json({error:"המסך עדיין לא הוגדר"},404);
     const config=JSON.parse(await object.text());
     if(typeof config.key!=="string"||config.key!==key) return json({error:"קישור המסך אינו תקף"},401);
-    return json({enabled:config.enabled===true,media:config.media||null,defaultMedia:config.defaultMedia||null});
+    const refreshObject=await env.PRODUCT_IMAGES.get("shabbat-screen-refresh.json");
+    const refresh=refreshObject?JSON.parse(await refreshObject.text()):null;
+    return json({enabled:config.enabled===true,media:config.media||null,defaultMedia:config.defaultMedia||null,refreshAt:Number(refresh?.refreshAt)||0});
   } catch { return json({error:"לא ניתן לקרוא את הגדרות המסך"},502); }
 }
