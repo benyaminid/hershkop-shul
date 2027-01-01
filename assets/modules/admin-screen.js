@@ -208,6 +208,22 @@ if ($task) {
 }
 `));
  $("screenAgentRestart").addEventListener("click",()=>queueAgent("$taskName = \"Hershkop Shabbat Screen Agent\"\n$task = Get-ScheduledTask -TaskName $taskName -ErrorAction Stop\n$scriptPath = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"HershkopShabbatScreen\\screen-agent.ps1\"\nif (-not (Test-Path -LiteralPath $scriptPath)) { throw \"Agent script missing: $scriptPath\" }\nStop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue\nStart-ScheduledTask -TaskName $taskName\nStart-Sleep -Seconds 5\nGet-ScheduledTask -TaskName $taskName | Select-Object TaskName,State | Format-List\nGet-ScheduledTaskInfo -TaskName $taskName | Select-Object LastRunTime,LastTaskResult | Format-List\n\"Wake tasks were not modified.\""));
+ $("screenTaskbarFix").addEventListener("click",()=>queueAgent(String.raw`$ErrorActionPreference = "Stop"
+$path = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StuckRects3"
+if (-not (Test-Path $path)) { throw "Taskbar settings registry key not found." }
+$settings = (Get-ItemProperty -Path $path -Name Settings -ErrorAction Stop).Settings
+if ($settings.Length -le 8) { throw "Unexpected taskbar settings data." }
+$build = [Environment]::OSVersion.Version.Build
+$value = if ($build -ge 22000) { 0x7B } else { 0x03 }
+$settings[8] = [byte]$value
+Set-ItemProperty -Path $path -Name Settings -Value $settings
+"Windows build: $build"
+"Auto-hide byte set to: $value"
+"Restarting Windows Explorer to apply the taskbar setting..."
+Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+Start-Process explorer.exe
+"Taskbar auto-hide setting applied. Chrome kiosk should remain open."`));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
  setInterval(()=>{if(!document.hidden)agentRefresh()},20000);
