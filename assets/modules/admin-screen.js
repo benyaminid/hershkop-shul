@@ -82,27 +82,6 @@ function create({$,api,message}){
   }
  }
  async function load(){
-  const psCommand=$("screenPsCommand");
-  if(psCommand)psCommand.value=String.raw`$ErrorActionPreference = "Continue"
-$taskName = "Hershkop Shabbat Screen Agent"
-$desktop = [Environment]::GetFolderPath("Desktop")
-$dir = Join-Path $desktop "HershkopShabbatScreen"
-$script = Join-Path $dir "screen-agent.ps1"
-$log = Join-Path $dir "screen-agent.log"
-"=== AGENT TASK ==="
-$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-if ($task) {
-  $task | Select-Object TaskName,State | Format-List
-  $task.Actions | Select-Object Execute,Arguments | Format-List
-  Get-ScheduledTaskInfo -TaskName $taskName | Select-Object LastRunTime,LastTaskResult | Format-List
-} else { "ERROR: Agent task not found" }
-"=== EXPECTED FILES ==="
-"Agent script exists: " + (Test-Path -LiteralPath $script)
-"Agent log exists: " + (Test-Path -LiteralPath $log)
-if (Test-Path -LiteralPath $script) { Get-Item $script | Select-Object FullName,Length,LastWriteTime | Format-List }
-"=== RECENT LOG ==="
-if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 25 } else { "No log yet" }`;
-
   root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
