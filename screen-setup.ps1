@@ -23,7 +23,9 @@ $advancedKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRe
 if (Test-Path $advancedKey) {
   $settings = (Get-ItemProperty -Path $advancedKey -Name Settings -ErrorAction Stop).Settings
   if ($settings.Length -gt 8) {
-    $settings[8] = 3
+    # Windows 11 uses 0x7B for taskbar auto-hide; Windows 10 uses 0x03.
+    $taskbarAutoHideValue = if ([Environment]::OSVersion.Version.Build -ge 22000) { 0x7B } else { 0x03 }
+    $settings[8] = [byte]$taskbarAutoHideValue
     Set-ItemProperty -Path $advancedKey -Name Settings -Value $settings
   }
 }
