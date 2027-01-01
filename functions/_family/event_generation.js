@@ -10,6 +10,15 @@ const todayIsrael=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"
 const fullName=(a,b)=>[a,b].filter(Boolean).join(" ").trim();
 const isAdarText=s=>/adar|אדר/i.test(String(s||""));
 const hebrewYearFromText=s=>{const m=String(s||"").match(/\b(5\d{3})\b/);return m?Number(m[1]):null};
+async function gregorianBirthdayHebrewDate(event,fetchImpl){
+ const params=new URLSearchParams({cfg:"json",date:event.gregorianDate,g2h:"1",strict:"1"});
+ if(event.afterSunset==="YES")params.set("gs","on");
+ const response=await fetchImpl("https://www.hebcal.com/converter?"+params.toString(),{method:"GET"});
+ if(!response.ok)throw new Error("Hebcal birthday date conversion failed with HTTP "+response.status);
+ const payload=await response.json(),months={"Adar":"ADAR","Adar I":"ADAR_I","Adar II":"ADAR_II"};
+ if(!Number.isInteger(payload?.hy)||!Number.isInteger(payload?.hd)||!months[payload?.hm])throw new Error("Hebcal returned an invalid Adar birthday source date");
+ return{hebrewYear:payload.hy,hebrewMonth:months[payload.hm],hebrewDay:payload.hd};
+}
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function fetchWithRetry(url,options){
  let last;
@@ -66,7 +75,7 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
  await db.prepare("UPDATE event_generation_runs SET status='FAILED',completed_at=?,error_code='STALE_RUN' WHERE status='RUNNING' AND julianday(started_at) < julianday('now','-15 minutes')").bind(generatedAt).run();
  const started=await db.prepare("INSERT INTO event_generation_runs(generation_id,started_at,status) SELECT ?,?,'RUNNING' WHERE NOT EXISTS(SELECT 1 FROM event_generation_runs WHERE status='RUNNING')").bind(generationId,generatedAt).run();
  if(!Number(started?.meta?.changes||0))return{generationId:null,skipped:true,reason:"ALREADY_RUNNING",generatedAt};
- const occurrences=[],reviews=[],eventMap=new Map(),standard=[],adarBirthdays=[],adarYahrzeits=[];
+ const occurrences=[],reviews=[],eventMap=new Map(),standard=[],adarBirthdays=[],gregorianAdarBirthdays=[],adarYahrzeits=[];
  try{
   const familyCount=await db.prepare("SELECT COUNT(*) AS n FROM families WHERE is_active=1 AND match_status='CONFIRMED'").first();
   if(!Number(familyCount?.n))throw new Error("NO_CONFIRMED_FAMILIES");
@@ -125,11 +134,21 @@ export async function rebuildEventOccurrences(db,{fetchImpl=fetch}={}){
     const e=eventMap.get(occ.eventId);if(!e)continue;
     if(occ.occurrenceDate<today)continue;
     futureEventIds.add(e.eventId);
-    if(e.dateOrigin==="FROM_GREGORIAN"&&isAdarText(occ.hebrewDate)){addReview(e,e.type==="YAHRZEIT"?"GREGORIAN_ADAR_YAHRZEIT_NEEDS_HEBREW_REVIEW":"GREGORIAN_ADAR_BIRTHDAY_NEEDS_HEBREW_REVIEW",sourceDateLabel(e));continue}
+    if(e.dateOrigin==="FROM_GREGORIAN"&&isAdarText(occ.hebrewDate)){if(e.type==="BIRTHDAY"){if(!gregorianAdarBirthdays.some(x=>x.eventId===e.eventId))gregorianAdarBirthdays.push(e)}else addReview(e,"GREGORIAN_ADAR_YAHRZEIT_NEEDS_HEBREW_REVIEW",sourceDateLabel(e));continue}
     const targetYear=hebrewYearFromText(occ.hebrewDate),age=Number.isInteger(occ.anniversary)?occ.anniversary:(Number.isInteger(targetYear)&&Number.isInteger(e.hebrewYear)?targetYear-e.hebrewYear:null);
     occurrences.push(occurrenceRow(e,{occurrenceDate:occ.occurrenceDate,hebrewDate:occ.hebrewDate},generatedAt,{age}));
    }
    for(const e of standard)if(!futureEventIds.has(e.eventId)&&!reviewedEventIds.has(e.eventId))addReview(e,"NO_FUTURE_OCCURRENCE_RETURNED",sourceDateLabel(e));
+  }
+  if(gregorianAdarBirthdays.length){
+   for(const e of gregorianAdarBirthdays){
+    try{
+     const birth=await gregorianBirthdayHebrewDate(e,fetchImpl),years=targetYears.filter(y=>y>birth.hebrewYear);
+     if(!years.length){addReview(e,"BIRTH_HEBREW_YEAR_OUT_OF_RANGE",sourceDateLabel(e));continue}
+     const result=await fetchCommunityBirthdayAdarOccurrences([{eventId:e.eventId,type:"BIRTHDAY",...birth}],{targetYears:years,fetchImpl});
+     for(const occ of result)if(occ.occurrenceDate>=today)occurrences.push(occurrenceRow(e,occ,generatedAt,{age:occ.age}));
+    }catch(error){addReview(e,"GREGORIAN_ADAR_BIRTHDAY_CONVERSION_FAILED",sourceDateLabel(e))}
+   }
   }
   if(adarBirthdays.length){
    for(const e of adarBirthdays){
