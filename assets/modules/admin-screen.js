@@ -7,7 +7,7 @@ function create({$,api,message}){
   $("screenEnabled").checked=state?.enabled===true;
   if(state?.key){
    const screenUrl=window.location.origin+"/screen.html#key="+state.key;
-   $("screenSetupCommand").value='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\Downloads\screen-setup.ps1" -ScreenUrl "'+screenUrl+'" -AgentKey "'+state.agentKey+'"';
+   $("screenSetupCommand").value='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\Downloads\\screen-setup.ps1" -ScreenUrl "'+screenUrl+'" -AgentKey "'+state.agentKey+'"';
   }
   const seen=Number(state?.lastSeen)||0,age=seen?Date.now()-seen:Infinity;
   $("screenConnection").textContent=age<150000?"מחובר עכשיו":seen?"לא התקבל דיווח מאז "+new Date(seen).toLocaleString("he-IL"):"טרם התקבל דיווח מהמחשב";
