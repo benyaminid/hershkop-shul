@@ -149,7 +149,7 @@ try {
 }
 
 # Remove this installer's older generated events before recreating the schedule.
-Get-ScheduledTask -TaskName "Hershkop-Shabbat-*" -ErrorAction SilentlyContinue |
+Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "Hershkop-Shabbat-*" } |
   Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
 
 $wakeAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + [char]34 + $wakeScript + [char]34)
