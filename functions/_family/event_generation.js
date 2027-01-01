@@ -15,9 +15,9 @@ function gregorianBirthdayHebrewDate(event){
  if(!Number.isFinite(date.getTime()))throw new Error("Invalid Gregorian birthday date");
  if(event.afterSunset==="YES")date.setUTCDate(date.getUTCDate()+1);
  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-u-ca-hebrew",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Jerusalem"}).formatToParts(date).map(x=>[x.type,x.value]));
- const months={"Adar":"ADAR","Adar I":"ADAR_I","Adar II":"ADAR_II"};
+ const months={"Nisan":"NISSAN","Iyar":"IYYAR","Sivan":"SIVAN","Tamuz":"TAMUZ","Av":"AV","Elul":"ELUL","Tishri":"TISHREI","Heshvan":"CHESHVAN","Kislev":"KISLEV","Tevet":"TEVET","Shevat":"SHEVAT","Adar":"ADAR","Adar I":"ADAR_I","Adar II":"ADAR_II"};
  const hebrewYear=Number(parts.year),hebrewDay=Number(parts.day),hebrewMonth=months[parts.month];
- if(!Number.isInteger(hebrewYear)||!Number.isInteger(hebrewDay)||!hebrewMonth)throw new Error("Unable to resolve Hebrew Adar birth date");
+ if(!Number.isInteger(hebrewYear)||!Number.isInteger(hebrewDay)||!hebrewMonth)throw new Error("Unable to resolve Hebrew birth date");
  return{hebrewYear,hebrewMonth,hebrewDay};
 }
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
