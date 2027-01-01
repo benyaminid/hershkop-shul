@@ -150,7 +150,44 @@ function create({$,api,message}){
  $("screenPsRun").addEventListener("click",async()=>{const field=$("screenPsCommand"),command=field.value.trim();if(command){$("screenAgentOutput").textContent="הפקודה נשלחה. ממתין לתוצאה חדשה...";if(await queueAgent(command))field.value="";}});
 
  $("screenKioskStart").addEventListener("click",()=>queueAgent("$profile = Join-Path $env:LOCALAPPDATA \"HershkopShabbatKiosk\"\n$procs = @(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($profile) -and $_.CommandLine -match '--kiosk' })\nif ($procs.Count -eq 0) {\n  $lnk = Join-Path ([Environment]::GetFolderPath(\"Startup\")) \"Hershkop Shabbat Screen.lnk\"\n  if (-not (Test-Path $lnk)) { throw \"Startup shortcut not found\" }\n  Start-Process $lnk\n  Start-Sleep -Seconds 3\n  $procs = @(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($profile) -and $_.CommandLine -match '--kiosk' })\n}\nAdd-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class KioskFocus { [DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(IntPtr hWnd); [DllImport(\"user32.dll\")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow); }' -ErrorAction SilentlyContinue\n$ws = New-Object -ComObject WScript.Shell\n$focused = $false\nfor ($try = 0; $try -lt 12 -and -not $focused; $try++) {\n  foreach ($p in $procs) {\n    $gp = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue\n    if ($gp -and $gp.MainWindowHandle -ne 0) {\n      [KioskFocus]::ShowWindowAsync($gp.MainWindowHandle, 9) | Out-Null\n      $focused = $ws.AppActivate([int]$gp.Id)\n      if (-not $focused) { $focused = [KioskFocus]::SetForegroundWindow($gp.MainWindowHandle) }\n      if ($focused) { break }\n    }\n  }\n  if (-not $focused) { Start-Sleep -Milliseconds 700 }\n}\nif ($focused) { \"חלון הקיוסק הועבר לחזית.\" } else { \"Chrome kiosk is running, but Windows did not allow foreground activation. Try clicking the screen once.\" }"));
- $("screenAgentCheck").addEventListener("click",()=>queueAgent("$ErrorActionPreference = \"Continue\"\n$taskName = \"Hershkop Shabbat Screen Agent\"\n\"`n=== SCHEDULED TASK ===\"\n$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue\nif ($task) {\n  \"TASK FOUND\"\n  $task | Select-Object TaskName,State | Format-List\n  Get-ScheduledTaskInfo -TaskName $taskName | Select-Object LastRunTime,LastTaskResult,NextRunTime | Format-List\n  $task.Actions | Select-Object Execute,Arguments | Format-List\n} else { \"TASK NOT FOUND\" }\n\"`n=== AGENT FILE ===\"\n$agentPath = Join-Path $env:LOCALAPPDATA \"HershkopShabbatScreen\\screen-agent.ps1\"\n\"Path: $agentPath\"\n\"Exists: $(Test-Path $agentPath)\"\nif (Test-Path $agentPath) { \"File size: $((Get-Item $agentPath).Length) bytes\" }\n\"`n=== AGENT PROCESS ===\"\n$agentProcesses = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like \"*screen-agent.ps1*\" })\nif ($agentProcesses.Count) { $agentProcesses | Select-Object ProcessId,Name,CommandLine | Format-List } else { \"NO AGENT PROCESS FOUND\" }\n\"`n=== SERVER CONNECTION ===\"\ntry {\n  $connection = Test-NetConnection -ComputerName \"hershkop-shul.pages.dev\" -Port 443 -WarningAction SilentlyContinue\n  $connection | Select-Object ComputerName,RemotePort,TcpTestSucceeded | Format-List\n} catch { \"CONNECTION TEST FAILED: $($_.Exception.Message)\" }"));
+ $("screenAgentCheck").addEventListener("click",()=>queueAgent(String.raw`$ErrorActionPreference = "Continue"
+$taskName = "Hershkop Shabbat Screen Agent"
+$desktop = [Environment]::GetFolderPath("Desktop")
+$dir = Join-Path $desktop "HershkopShabbatScreen"
+$log = Join-Path $dir "screen-agent.log"
+
+"`n=== SCHEDULED TASK ==="
+$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+if ($task) {
+    $task | Select-Object TaskName, State | Format-List
+    Get-ScheduledTaskInfo -TaskName $taskName |
+        Select-Object LastRunTime, LastTaskResult, NextRunTime | Format-List
+    $task.Actions | Format-List *
+} else {
+    "AGENT TASK NOT FOUND"
+}
+
+"`n=== AGENT FILES ==="
+"Directory: $dir"
+Get-ChildItem $dir -ErrorAction SilentlyContinue |
+    Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
+
+"`n=== AGENT LOG ==="
+if (Test-Path $log) {
+    Get-Content $log -Tail 30
+} else {
+    "LOG FILE NOT FOUND: $log"
+}
+
+"`n=== START AGENT TASK ==="
+if ($task) {
+    Start-ScheduledTask -TaskName $taskName
+    Start-Sleep -Seconds 5
+    Get-ScheduledTask -TaskName $taskName | Select-Object TaskName, State | Format-List
+    Get-ScheduledTaskInfo -TaskName $taskName |
+        Select-Object LastRunTime, LastTaskResult | Format-List
+}
+`));
  $("screenAgentRestart").addEventListener("click",()=>queueAgent('$task = "Hershkop Shabbat Screen Agent"\n$scheduled = Get-ScheduledTask -TaskName $task -ErrorAction Stop\nStop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue\n$oldTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "Hershkop-Shabbat-*" })\n$removed = 0\nforeach ($oldTask in $oldTasks) { Unregister-ScheduledTask -TaskName $oldTask.TaskName -TaskPath $oldTask.TaskPath -Confirm:$false -ErrorAction SilentlyContinue; $removed++ }\nGet-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*screen-agent.ps1*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }\nStart-ScheduledTask -TaskName $task\nStart-Sleep -Seconds 15\n"נמחקו $removed משימות תזמון ישנות מסוג Hershkop-Shabbat-*. משימת הסוכן נשמרה."\nGet-ScheduledTask -TaskName $task | Select-Object TaskName,State | Format-List\nGet-ScheduledTaskInfo -TaskName $task | Select-Object LastRunTime,LastTaskResult | Format-List'));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
