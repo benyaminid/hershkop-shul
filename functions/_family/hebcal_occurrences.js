@@ -10,7 +10,7 @@ const API_URL = "https://www.hebcal.com/yahrzeit";
 const MONTHS = Object.freeze({
   NISSAN:"Nisan", IYYAR:"Iyyar", SIVAN:"Sivan", TAMUZ:"Tamuz",
   AV:"Av", ELUL:"Elul", TISHREI:"Tishrei", CHESHVAN:"Cheshvan",
-  KISLEV:"Kislev", TEVET:"Tevet", SHEVAT:"Shvat",
+  KISLEV:"Kislev", TEVET:"Tevet", SHEVAT:"Sh'vat",
   ADAR:"Adar", ADAR_I:"Adar1", ADAR_II:"Adar2"
 });
 const CHUNK_SIZE = 40;
