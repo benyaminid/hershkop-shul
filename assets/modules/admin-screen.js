@@ -78,23 +78,65 @@ function create({$,api,message}){
  }
  async function load(){
   const psCommand=$("screenPsCommand");
-  if(psCommand)psCommand.value=String.raw`$task = Get-ScheduledTask -TaskName "Hershkop Shabbat Screen Agent" -ErrorAction SilentlyContinue
-if ($task) {
-    "=== TASK ACTION: FULL PATH ==="
-    foreach ($action in $task.Actions) {
-        "EXECUTABLE: " + $action.Execute
-        "ARGUMENTS: " + $action.Arguments
-        "WORKING DIRECTORY: " + $action.WorkingDirectory
-        if ($action.Arguments -match '-File\\s+"?([^"]+?\\.ps1)') {
-            "SCRIPT PATH: " + $Matches[1]
-            "SCRIPT EXISTS: " + (Test-Path -LiteralPath $Matches[1])
-        }
+  if(psCommand)psCommand.value=String.raw`$ErrorActionPreference = "Continue"
+$taskName = "Hershkop Shabbat Screen Agent"
+Write-Output "=== AGENT TASK REPAIR ==="
+$task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+if (-not $task) {
+    Write-Output "ERROR: Agent scheduled task was not found. No changes made."
+    return
+}
+$action = $task.Actions | Select-Object -First 1
+$exe = [string]$action.Execute
+$args = [string]$action.Arguments
+Write-Output ("TASK: " + $task.TaskName)
+Write-Output ("TASK STATE: " + $task.State)
+Write-Output ("EXECUTABLE PATH: " + $exe)
+Write-Output ("RAW ARGUMENTS: " + $args)
+$scriptPath = $null
+if ($args -match '(?i)-File\\s+"([^"]+\\.ps1)"') { $scriptPath = $Matches[1] }
+elseif ($args -match '(?i)-File\\s+([^\\s]+\\.ps1)') { $scriptPath = $Matches[1].Trim('"') }
+if (-not $scriptPath) {
+    Write-Output "ERROR: Could not extract the PS1 script path from task arguments. No changes made."
+    return
+}
+Write-Output ("SCRIPT FULL PATH: " + $scriptPath)
+$scriptExists = Test-Path -LiteralPath $scriptPath -PathType Leaf
+Write-Output ("SCRIPT FILE EXISTS: " + $scriptExists)
+if (-not $scriptExists) {
+    Write-Output "ERROR: The agent script is missing at the registered path. Task was not restarted and no files or wake tasks were changed."
+    Write-Output "The path above identifies exactly which installation location needs repair."
+    return
+}
+if (-not (Test-Path -LiteralPath $exe)) {
+    $resolvedExe = Join-Path $env:SystemRoot "System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+    if (Test-Path $resolvedExe) {
+        $exe = $resolvedExe
+        Write-Output ("REPAIRED EXECUTABLE PATH: " + $exe)
+    } else {
+        Write-Output "ERROR: PowerShell executable was not found. No changes made."
+        return
     }
-    "=== TASK DETAILS ==="
-    Get-ScheduledTaskInfo -TaskName "Hershkop Shabbat Screen Agent" | Format-List LastRunTime,LastTaskResult,NextRunTime
+}
+$expectedArgs = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $scriptPath + '"'
+$correct = ($action.Execute -ieq $exe -and $action.Arguments -eq $expectedArgs)
+if (-not $correct) {
+    $newAction = New-ScheduledTaskAction -Execute $exe -Argument $expectedArgs
+    Set-ScheduledTask -TaskName $taskName -Action $newAction | Out-Null
+    Write-Output "REPAIRED: Scheduled task action now points to the existing agent script."
 } else {
-    "AGENT TASK NOT FOUND"
-}`;
+    Write-Output "TASK ACTION: Already points to the existing agent script."
+}
+Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+Start-ScheduledTask -TaskName $taskName
+Start-Sleep -Seconds 4
+$check = Get-ScheduledTask -TaskName $taskName
+$info = Get-ScheduledTaskInfo -TaskName $taskName
+Write-Output "=== RESULT ==="
+$check | Select-Object TaskName,State | Format-List
+$info | Select-Object LastRunTime,LastTaskResult | Format-List
+Write-Output "Existing Hershkop-Shabbat-* wake schedule was left untouched."
+`;
   root.hidden=true;
   try{
    state=await api("/api/admin/screen-config");
