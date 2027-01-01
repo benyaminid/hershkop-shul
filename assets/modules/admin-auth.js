@@ -14,8 +14,10 @@ async function initializeGoogleAdminLogin(){
     try{
      const result=await api("/api/family/auth/google",{method:"POST",body:JSON.stringify({credential:response.credential,nonce:config.nonce})});
      const session=await api("/api/family/auth/session");
-     if(result.role!=="ADMIN"||session.role!=="ADMIN")throw new Error("חשבון Google זה אינו מוגדר כמנהל באתר.");
-     message($("loginMsg"),"");showApp();await load();
+     if(result.role!=="ADMIN")throw new Error("השרת אימת את Google אך החזיר תפקיד שאינו מנהל: "+String(result.role||"לא ידוע"));
+     if(!session.authenticated||session.role!=="ADMIN")throw new Error("ההתחברות נשמרה בשרת, אך בדיקת ההפעלה נכשלה. authenticated="+String(!!session.authenticated)+", role="+String(session.role||"null")+", email="+String(session.email||"לא זוהה")+". יש לבדוק את עוגיית ההתחברות בדפדפן.");
+     message($("loginMsg"),"");showApp();
+     try{await load()}catch(loadError){showApp();message($("listMsg"),"ההתחברות כמנהל הצליחה, אך טעינת נתוני הניהול נכשלה: "+loadError.message,true)}
     }catch(error){showLogin(error.message);button.style.opacity="1";initializeGoogleAdminLogin()}
    }});
    google.accounts.id.renderButton($("googleSignInButton"),{type:"standard",theme:"filled_black",size:"large",text:"signin_with",shape:"rectangular",locale:"he",width:280});
