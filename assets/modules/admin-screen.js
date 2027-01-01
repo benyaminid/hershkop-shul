@@ -3,6 +3,7 @@
 function create({$,api,message}){
  const root=$("screenManagerMsg");
  let state=null;
+ let activeAgentCommandId=null;
  function render(){
   $("screenEnabled").checked=state?.enabled===true;
   if(state?.key){
@@ -122,25 +123,25 @@ function create({$,api,message}){
  async function agentRefresh(){
   try{
    const data=await api("/api/admin/screen-agent");
-   const q=data.queue||[],latest=q.slice().reverse().find(x=>x.status==="complete")||q[q.length-1];
    const wake=data.state?.wakeStatus;const wakeEl=$("screenWakeStatus");if(wake?.checkedAt){const checked=new Date(wake.checkedAt).toLocaleString("he-IL");const good=Number(wake.wakeToRun)>0&&Number(wake.futureCount)>0;wakeEl.textContent=good?"תזמון התעוררות פעיל: "+wake.wakeToRun+" משימות WakeToRun, "+wake.futureCount+" מועדים עתידיים. בדיקה: "+checked:"תזמון התעוררות לא תקין: נמצאו "+(wake.wakeToRun||0)+" משימות WakeToRun ו-"+(wake.futureCount||0)+" מועדים עתידיים. בדיקה: "+checked;wakeEl.className="notice"+(good?"":" error");}else{wakeEl.textContent="טרם התקבל מהמחשב דיווח על משימות ההתעוררות. יש להתקין את גרסת הסוכן המעודכנת.";wakeEl.className="notice error";}$("screenAgentStatus").textContent=data.state?.lastSeen?"סוכן מחובר. דיווח אחרון: "+new Date(data.state.lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. הרץ את קובץ ההתקנה המעודכן במחשב.";
-   $("screenAgentOutput").textContent=latest?(latest.status==="complete"?"הפקודה הסתיימה":"סטטוס: "+latest.status)+"\n"+latest.command+"\n\n"+(latest.output||""):"אין עדיין פקודות או תוצאות.";
+   if(!activeAgentCommandId)$("screenAgentOutput").textContent="כאן תופיע תוצאה של פקודה חדשה שתשלח. תוצאות ישנות אינן מוצגות.";
   }catch(e){$("screenAgentStatus").textContent="טעינת מצב הסוכן נכשלה: "+e.message}
  }
  async function refreshAgentCommand(id,attempt=0){
   try{
    const data=await api("/api/admin/screen-agent"),item=(data.queue||[]).find(x=>x.id===id);
    if(!item){$("screenAgentStatus").textContent="הפקודה נשלחה, אך לא נמצאה בתור.";return}
-   $("screenAgentOutput").textContent=(item.status==="complete"?"הפקודה הסתיימה":"סטטוס: "+item.status)+"\\n"+item.command+"\\n\\n"+(item.output||"");
-   $("screenAgentStatus").textContent=item.status==="complete"?"הפקודה הושלמה במחשב.":"הפקודה ממתינה לביצוע או מתבצעת במחשב.";
-   if(item.status!=="complete"&&attempt<15)setTimeout(()=>refreshAgentCommand(id,attempt+1),2000);
-   else agentRefresh();
+   $("screenAgentOutput").textContent=(item.status==="complete"?"הפקודה הסתיימה":"סטטוס: "+item.status)+"\n"+item.command+"\n\n"+(item.output||"");
+   $("screenAgentStatus").textContent=item.status==="complete"?"הפקודה הושלמה במחשב.":attempt>=15?"הפקודה עדיין לא הסתיימה. התוצאה הישנה לא תוצג במקומה.":"הפקודה ממתינה לביצוע או מתבצעת במחשב.";
+   if(item.status!=="complete"&&attempt<30)setTimeout(()=>refreshAgentCommand(id,attempt+1),2000);
+   else if(item.status==="complete")activeAgentCommandId=null;
   }catch(e){$("screenAgentStatus").textContent="בדיקת תוצאת הפקודה נכשלה: "+e.message}
  }
  async function queueAgent(command){
   try{
    const data=await api("/api/admin/screen-agent",{method:"POST",body:JSON.stringify({command})});
    $("screenAgentStatus").textContent="הפקודה נשלחה למחשב. מזהה: "+data.id;
+   activeAgentCommandId=data.id;
    $("screenAgentOutput").textContent="ממתין לביצוע הפקודה החדשה...";
    refreshAgentCommand(data.id);
   }catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message}
