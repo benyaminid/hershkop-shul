@@ -232,22 +232,26 @@
   <details class="panel" style="margin:10px 0;padding:12px">
    <summary style="cursor:pointer;font-weight:800;color:#f2c75c">התקנת אייג'נט והרצת פקודות PS</summary>
    <div style="padding-top:12px">
-    <section style="padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px">
-     <h3 style="margin:0 0 10px;color:#f2c75c">1. התקנת האייג'נט</h3>
+    <details class="panel" style="margin:0 0 10px;padding:12px">
+     <summary style="cursor:pointer;font-weight:800;color:#f2c75c">1. התקנת האייג'נט</summary>
+     <div style="padding-top:12px">
      <p class="muted">הורדת קובץ ההתקנה למחשב Windows שמחובר למסך.</p>
      <a class="btn screen-upload-label" href="./screen-setup.ps1" download="screen-setup.ps1">⬇ הורדת קובץ ההתקנה</a>
      <p class="muted screen-hint">לאחר ההורדה, פתח PowerShell במחשב שמחובר למסך והדבק את הפקודה הבאה:</p>
      <textarea id="screenSetupCommand" rows="3" readonly dir="ltr" style="width:100%;text-align:left;direction:ltr;unicode-bidi:plaintext" aria-label="פקודת התקנת מסך שבת"></textarea>
      <p class="muted screen-hint">הפקודה מניחה שהקובץ נשמר בתיקיית Downloads.</p>
-    </section>
-    <section style="padding:12px;border:1px solid var(--line);border-radius:12px">
-     <h3 style="margin:0 0 10px;color:#f2c75c">2. הרצת פקודות PowerShell</h3>
+     </div>
+    </details>
+    <details class="panel" style="margin:0;padding:12px">
+     <summary style="cursor:pointer;font-weight:800;color:#f2c75c">2. הרצת פקודות PowerShell</summary>
+     <div style="padding-top:12px">
      <label for="screenPsCommand">פקודת PowerShell</label>
      <textarea id="screenPsCommand" rows="4" maxlength="8000" dir="ltr" style="width:100%;text-align:left;direction:ltr" placeholder="Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion"></textarea>
      <div class="actions screen-ps-actions"><button type="button" class="screen-ps-blue" id="screenPsRun">הרצת פקודה</button><button type="button" class="danger" id="screenPsClear">מחיקת הפקודה</button></div>
      <div class="actions screen-ps-actions"><button type="button" class="screen-ps-blue" id="screenAgentOutputCopy">העתקת הלוג</button><button type="button" class="danger" id="screenAgentOutputClear">מחיקת הלוג</button></div>
      <pre id="screenAgentOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;max-height:320px;overflow:auto;margin-top:8px"></pre>
-    </section>
+     </div>
+    </details>
    </div>
   </details>
 
