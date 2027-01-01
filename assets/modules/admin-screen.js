@@ -142,7 +142,7 @@ if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 25 } else
  async function agentRefresh(){
   try{
    const data=await api("/api/admin/screen-agent");
-   const wakeEl=$("screenWakeStatus");if(wakeEl){wakeEl.textContent="משימות התעוררות אינן חלק מהסוכן החדש.";wakeEl.className="notice";}const lastSeen=Number(data.state?.lastSeen)||0;const age=lastSeen?Date.now()-lastSeen:Infinity;const connected=age>=0&&age<150000;$("screenAgentStatus").textContent=connected?"הסוכן החדש מחובר. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):lastSeen?"הסוכן אינו מחובר כרגע. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. יש להתקין את קובץ ההתקנה החדש במחשב.";
+   const lastSeen=Number(data.state?.lastSeen)||0;const age=lastSeen?Date.now()-lastSeen:Infinity;const connected=age>=0&&age<150000;$("screenAgentStatus").textContent=connected?"הסוכן החדש מחובר. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):lastSeen?"הסוכן אינו מחובר כרגע. דיווח אחרון: "+new Date(lastSeen).toLocaleString("he-IL"):"הסוכן עדיין לא התחבר. יש להתקין את קובץ ההתקנה החדש במחשב.";
    if(!activeAgentCommandId)$("screenAgentOutput").textContent="כאן תופיע תוצאה של פקודה חדשה שתשלח. תוצאות ישנות אינן מוצגות.";
   }catch(e){$("screenAgentStatus").textContent="טעינת מצב הסוכן נכשלה: "+e.message}
  }
