@@ -90,7 +90,7 @@ while ($true) {
   if($r.command) {
    $id=$r.command.id; $cmd=[string]$r.command.command; $output=""; $exitCode=0
    try {
-    if($cmd -eq "__KIOSK_START__") { $lnk=Join-Path ([Environment]::GetFolderPath("Startup")) "Hershkop Shabbat Screen.lnk"; if(Test-Path $lnk){Start-Process $lnk;$output="Kiosk start requested"}else{throw "Startup shortcut not found"} }
+    if($cmd -eq "__KIOSK_START__") { $lnk=Join-Path ([Environment]::GetFolderPath("Startup")) "Hershkop Shabbat Screen.lnk"; if(Test-Path $lnk){Start-Process $lnk;Start-Sleep -Seconds 3;$output="Kiosk start requested"}else{throw "Startup shortcut not found"} }
     elseif($cmd -eq "__KIOSK_STOP__") { Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object {$_.CommandLine -like "*$profile*" -and $_.CommandLine -match "--kiosk"} | ForEach-Object {Stop-Process -Id $_.ProcessId -Force};$output="Kiosk stopped" }
     elseif($cmd -eq "__AUTOSTART_OFF__") { Remove-Item (Join-Path ([Environment]::GetFolderPath("Startup")) "Hershkop Shabbat Screen.lnk") -Force;$output="Autostart disabled" }
     else { $output=(& ([scriptblock]::Create($cmd)) 2>&1 | Out-String);if($LASTEXITCODE){$exitCode=$LASTEXITCODE} }
