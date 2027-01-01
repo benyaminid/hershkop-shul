@@ -131,7 +131,7 @@ function create({$,api,message}){
   try{const data=await api("/api/admin/screen-agent",{method:"POST",body:JSON.stringify({command})});$("screenAgentStatus").textContent="הפקודה נשלחה למחשב. מזהה: "+data.id;setTimeout(agentRefresh,2500);setTimeout(agentRefresh,7000);}
   catch(e){$("screenAgentStatus").textContent="שליחת הפקודה נכשלה: "+e.message}
  }
- $("screenPsRun").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(command)queueAgent(command)});
+ $("screenPsRun").addEventListener("click",()=>{const command=$("screenPsCommand").value.trim();if(command){$("screenAgentOutput").textContent="הפקודה נשלחה. ממתין לתוצאה חדשה...";queueAgent(command)}});
  $("screenKioskStart").addEventListener("click",()=>queueAgent("__KIOSK_START__"));
  $("screenKioskStop").addEventListener("click",()=>queueAgent("__KIOSK_STOP__"));
  $("screenAgentRefresh").addEventListener("click",agentRefresh);
