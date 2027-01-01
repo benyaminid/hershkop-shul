@@ -35,7 +35,9 @@ $shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $chrome
 $profile = Join-Path $env:LOCALAPPDATA "HershkopShabbatKiosk"
 New-Item -ItemType Directory -Path $profile -Force | Out-Null
-$helperDir = Join-Path $env:LOCALAPPDATA "HershkopShabbatScreen"
+$desktopPath = [Environment]::GetFolderPath("Desktop")
+if (-not $desktopPath) { throw "Could not locate the current user Desktop folder." }
+$helperDir = Join-Path $desktopPath "HershkopShabbatScreen"
 New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
 $exitScript = Join-Path $helperDir "screen-exit.ps1"
 @'
@@ -73,7 +75,20 @@ $base = "__BASE__"
 $key = "__KEY__"
 $profile = Join-Path $env:LOCALAPPDATA "HershkopShabbatKiosk"
 $headers = @{ "X-Agent-Key"=$key }
+$logPath = Join-Path $PSScriptRoot "screen-agent.log"
 $lastWakeCheck=$null
+$lastSuccessLog=[datetime]::MinValue
+$lastErrorLog=[datetime]::MinValue
+function Write-AgentLog([string]$Message) {
+ try {
+  if (Test-Path $logPath) {
+   $logFile=Get-Item $logPath -ErrorAction SilentlyContinue
+   if ($logFile -and $logFile.Length -gt 1048576) { Move-Item $logPath ($logPath + ".old") -Force }
+  }
+  Add-Content -Path $logPath -Value ("{0} {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"),$Message) -Encoding UTF8
+ } catch {}
+}
+Write-AgentLog "Agent process started."
 while ($true) {
  try {
   $wakeStatus=$null
@@ -98,7 +113,10 @@ while ($true) {
    $payload=ConvertTo-Json -Compress @{action="result";id=$id;output=$output;exitCode=$exitCode}
    Invoke-RestMethod -Uri ($base+"/api/screen-agent") -Method Post -Headers $headers -ContentType "application/json" -Body $payload -TimeoutSec 25 | Out-Null
   }
- } catch {}
+  if (((Get-Date)-$lastSuccessLog).TotalSeconds -ge 60) { Write-AgentLog "Server poll succeeded."; $lastSuccessLog=Get-Date }
+ } catch {
+  if (((Get-Date)-$lastErrorLog).TotalSeconds -ge 60) { Write-AgentLog ("Poll/command error: " + $_.Exception.Message); $lastErrorLog=Get-Date }
+ }
  Start-Sleep -Seconds 5
 }
 '@
@@ -111,11 +129,20 @@ try {
  $rule=New-Object System.Security.AccessControl.FileSystemAccessRule($identity,"FullControl","ContainerInherit,ObjectInherit","None","Allow")
  $acl.SetAccessRule($rule);Set-Acl -Path $helperDir -AclObject $acl
 } catch {}
+# Remove previous generated wake tasks and the previous agent task before rebuilding.
+$removedWakeTasks = 0
+$oldWakeTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "Hershkop-Shabbat-*" })
+foreach ($oldTask in $oldWakeTasks) {
+  Unregister-ScheduledTask -TaskName $oldTask.TaskName -TaskPath $oldTask.TaskPath -Confirm:$false -ErrorAction SilentlyContinue
+  $removedWakeTasks++
+}
 $taskName="Hershkop Shabbat Screen Agent"
+$oldAgentTask = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+if ($oldAgentTask) { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue }
 $agentAction=New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + [char]34 + $agentPath + [char]34)
 $agentTrigger=New-ScheduledTaskTrigger -AtLogOn -User ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)
 $agentPrincipal=New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
-$agentSettings=New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+$agentSettings=New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $taskName -Action $agentAction -Trigger $agentTrigger -Principal $agentPrincipal -Settings $agentSettings -Force | Out-Null
 Start-ScheduledTask -TaskName $taskName
 
@@ -159,9 +186,7 @@ try {
   Write-Warning "Could not enable Windows wake timers automatically. Check power settings."
 }
 
-# Remove this installer's older generated events before recreating the schedule.
-Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like "Hershkop-Shabbat-*" } |
-  Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+# Previous generated tasks were removed above.
 
 $wakeAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + [char]34 + $wakeScript + [char]34)
 $wakeSettings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
@@ -207,7 +232,9 @@ foreach ($dateKey in $holidayDateKeys) {
   }
 }
 
-Write-Host ("Created " + $createdCount + " wake tasks through " + $endText + ".")
+Write-Host ("Removed " + $removedWakeTasks + " previous Hershkop-Shabbat-* wake tasks.")
+Write-Host ("Created " + $createdCount + " new wake tasks through " + $endText + ".")
+Write-Host ("Agent and log location: " + $helperDir)
 Write-Host "Wake timers are configured for sleep. Power-on from full shutdown depends on BIOS/UEFI RTC support."
 
 Write-Host "Automatic startup configured successfully." -ForegroundColor Green
