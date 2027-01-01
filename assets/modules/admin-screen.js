@@ -80,8 +80,16 @@ function create({$,api,message}){
   const psCommand=$("screenPsCommand");
   if(psCommand)psCommand.value=String.raw`$task = Get-ScheduledTask -TaskName "Hershkop Shabbat Screen Agent" -ErrorAction SilentlyContinue
 if ($task) {
-    "=== TASK ACTION ==="
-    $task.Actions | Format-List Execute,Arguments,WorkingDirectory
+    "=== TASK ACTION: FULL PATH ==="
+    foreach ($action in $task.Actions) {
+        "EXECUTABLE: " + $action.Execute
+        "ARGUMENTS: " + $action.Arguments
+        "WORKING DIRECTORY: " + $action.WorkingDirectory
+        if ($action.Arguments -match '-File\\s+"?([^"]+?\\.ps1)') {
+            "SCRIPT PATH: " + $Matches[1]
+            "SCRIPT EXISTS: " + (Test-Path -LiteralPath $Matches[1])
+        }
+    }
     "=== TASK DETAILS ==="
     Get-ScheduledTaskInfo -TaskName "Hershkop Shabbat Screen Agent" | Format-List LastRunTime,LastTaskResult,NextRunTime
 } else {
