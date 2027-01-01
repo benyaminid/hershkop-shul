@@ -108,6 +108,97 @@ $agentSettings=New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (
 Register-ScheduledTask -TaskName $taskName -Action $agentAction -Trigger $agentTrigger -Principal $agentPrincipal -Settings $agentSettings -Force | Out-Null
 Start-ScheduledTask -TaskName $taskName
 
+
+# Create a rolling three-year wake schedule for Shabbat and Israeli Yom Tov.
+# Windows scheduled tasks with WakeToRun can resume the PC from sleep.
+# A fully shut-down PC requires motherboard/BIOS RTC power-on support.
+$scheduleStart = (Get-Date).Date
+$scheduleEnd = $scheduleStart.AddYears(3)
+$startText = $scheduleStart.ToString("yyyy-MM-dd")
+$endText = $scheduleEnd.ToString("yyyy-MM-dd")
+$calendarUrl = "https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&min=off&mod=off&nx=off&c=on&i=on&b=20&start=$startText&end=$endText&latitude=31.7295&longitude=34.7468&tzid=Asia%2FJerusalem&lg=he"
+try {
+  $calendar = Invoke-RestMethod -Uri $calendarUrl -Method Get -TimeoutSec 90
+} catch {
+  throw ("Could not download the three-year Jewish calendar. No wake tasks were changed. " + $_.Exception.Message)
+}
+if (-not $calendar.items) { throw "The calendar returned no events. No wake tasks were changed." }
+
+$wakeScript = Join-Path $helperDir "screen-scheduled-start.ps1"
+@'
+$ErrorActionPreference = "Stop"
+$profile = Join-Path $env:LOCALAPPDATA "HershkopShabbatKiosk"
+$running = Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" |
+  Where-Object { $_.CommandLine -and $_.CommandLine.Contains($profile) -and $_.CommandLine -match '--kiosk' }
+if (-not $running) {
+  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "Hershkop Shabbat Screen.lnk"
+  if (Test-Path $lnk) { Start-Process $lnk }
+}
+'@ | Set-Content -Path $wakeScript -Encoding ASCII
+
+# Permit wake timers on AC and battery where Windows policy allows it.
+$powerCfg = Join-Path $env:SystemRoot "System32\powercfg.exe"
+$subSleep = "238C9FA8-0AAD-41ED-83F4-97BE242C8F20"
+$wakeTimers = "BD3B718A-0680-4D9D-8AB2-E1D2B4AC806D"
+try {
+  & $powerCfg /SETACVALUEINDEX SCHEME_CURRENT $subSleep $wakeTimers 1 | Out-Null
+  & $powerCfg /SETDCVALUEINDEX SCHEME_CURRENT $subSleep $wakeTimers 1 | Out-Null
+  & $powerCfg /SETACTIVE SCHEME_CURRENT | Out-Null
+} catch {
+  Write-Warning "Could not enable Windows wake timers automatically. Check power settings."
+}
+
+# Remove this installer's older generated events before recreating the schedule.
+Get-ScheduledTask -TaskName "Hershkop-Shabbat-*" -ErrorAction SilentlyContinue |
+  Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+
+$wakeAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument ("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + [char]34 + $wakeScript + [char]34)
+$wakeSettings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+$currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+$wakePrincipal = New-ScheduledTaskPrincipal -UserId $currentUser -LogonType Interactive -RunLevel Limited
+$createdCount = 0
+$scheduledKeys = @{}
+
+function Register-ShabbatWake([datetime]$WakeAt, [string]$Kind) {
+  if ($WakeAt -le (Get-Date).AddMinutes(2)) { return }
+  $key = $WakeAt.ToString("yyyyMMdd-HHmm")
+  if ($script:scheduledKeys.ContainsKey($key)) { return }
+  $script:scheduledKeys[$key] = $true
+  $taskName = "Hershkop-Shabbat-" + $key + "-" + $Kind
+  $trigger = New-ScheduledTaskTrigger -Once -At $WakeAt
+  Register-ScheduledTask -TaskName $taskName -Action $wakeAction -Trigger $trigger -Settings $wakeSettings -Principal $wakePrincipal -Force | Out-Null
+  $script:createdCount++
+}
+
+# Two hours before every candle-lighting time (Friday and Erev Yom Tov).
+$tz = [TimeZoneInfo]::FindSystemTimeZoneById("Israel Standard Time")
+foreach ($event in @($calendar.items | Where-Object { $_.category -eq "candles" -and $_.date })) {
+  $candleInstant = [DateTimeOffset]::Parse([string]$event.date)
+  $candleLocal = [TimeZoneInfo]::ConvertTime($candleInstant, $tz).DateTime
+  Register-ShabbatWake -WakeAt $candleLocal.AddHours(-2) -Kind "before"
+}
+
+# Every Saturday at 07:00 and every major Israeli holiday date at 07:00.
+$firstSaturday = $scheduleStart
+while ($firstSaturday.DayOfWeek -ne [DayOfWeek]::Saturday) { $firstSaturday = $firstSaturday.AddDays(1) }
+for ($day = $firstSaturday; $day -lt $scheduleEnd; $day = $day.AddDays(7)) {
+  Register-ShabbatWake -WakeAt $day.AddHours(7) -Kind "morning"
+}
+$holidayDateKeys = @($calendar.items | Where-Object {
+  $_.category -eq "holiday" -and $_.date -and $_.subcat -eq "major"
+} | ForEach-Object {
+  ([string]$_.date).Substring(0,10)
+} | Sort-Object -Unique)
+foreach ($dateKey in $holidayDateKeys) {
+  $holidayDay = [datetime]::ParseExact($dateKey, "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
+  if ($holidayDay -ge $scheduleStart -and $holidayDay -lt $scheduleEnd) {
+    Register-ShabbatWake -WakeAt $holidayDay.AddHours(7) -Kind "holiday"
+  }
+}
+
+Write-Host ("Created " + $createdCount + " wake tasks through " + $endText + ".")
+Write-Host "Wake timers are configured for sleep. Power-on from full shutdown depends on BIOS/UEFI RTC support."
+
 Write-Host "Automatic startup configured successfully." -ForegroundColor Green
 Write-Host "Windows taskbar auto-hide is enabled for this account."
 Write-Host "Chrome will open in kiosk mode when the Windows account starts."
